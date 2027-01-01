@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.18.7';
+  var GAME_VERSION = '0.18.8';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -615,13 +615,13 @@
     refreshWorld(); fetchPoisAroundHero();
     return true;
   }
-  function startExpedition(n) {
+  function startExpedition(n, pendingAct) {
     var d = distFromHero(n), cost = Math.ceil(energyCost(d) / (S.nation === 'pelagia' ? 4 : 2));
     if (S.energy < cost) { toast('⚡ Energia insuficiente para a expedição.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
     var secs = Math.max(15, Math.min(180, Math.round(d / 8)));
     var now = Date.now();
-    S.expedition = { from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
+    S.expedition = { pendingAct: pendingAct || null, from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
     addLog('🧭 Expedição para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
     save(); closeSheet(); render();
     if (map) {
@@ -633,6 +633,7 @@
     var n = node(S.expedition.to) || TRAVEL_NODE ||
       { id:'travel-point', type:'travel', name:S.expedition.toName || 'Ponto escolhido',
         lat:S.expedition.toPos.lat, lng:S.expedition.toPos.lng, img:'marker_player_flag.webp' };
+    var pendingAct = S.expedition.pendingAct;
     S.expedition = null;
     if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
     else { S.pos = n.id; S.heroAt = nodePos(n); }
@@ -641,6 +642,8 @@
     addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
     toast('Você chegou a ' + n.name, 'ui_map_compass.webp');
     save(); render();
+    if (pendingAct === 'collect') { collect(n); return; }
+    if (pendingAct === 'fight') { fightMonster(n); return; }
     /* Chegou: abre o cartão do local na hora, para agir sem caçar o ícone. */
     openSheet('node');
   }
@@ -1070,6 +1073,7 @@
 
   // ---------- Cartão inferior (bottom sheet) ----------
   function openSheet(kind) {
+    if (battleState && (kind === 'node' || kind === 'resumo')) { toast('⚔️ Você está em batalha!'); return; }
     sheet = kind;
     document.getElementById('sheet-backdrop').hidden = false;
     renderSheet();
@@ -2359,8 +2363,8 @@
         var n = node(selectedId), act = b.dataset.act;
         if (act === 'travel') { if (travel(n)) { save(); render(); } }
         else if (act === 'expedition') startExpedition(n);
-        else if (act === 'goto-collect') { if (travel(n)) { save(); collect(n); } }
-        else if (act === 'goto-fight') { if (travel(n)) { save(); render(); fightMonster(n); } }
+        else if (act === 'goto-collect') { startExpedition(n, 'collect'); }
+        else if (act === 'goto-fight') { startExpedition(n, 'fight'); }
         else if (act === 'collect') collect(n);
         else if (act === 'fight') fightMonster(n);
         else if (act === 'claim') claimSite(n);
