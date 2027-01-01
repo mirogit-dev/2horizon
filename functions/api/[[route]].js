@@ -72,7 +72,7 @@ function validateState(st) {
   if (!num(st.xp, 0, 10000000)) return 'XP fora do possível.';
   if (!num(st.hp, 0, 10000)) return 'HP fora do possível.';
   if (!num(st.gold, 0, 1000000)) return 'Ouro fora do possível.';
-  if (!num(st.energy, 0, 300)) return 'Energia fora do possível.';
+  if (!num(st.energy, 0, 660)) return 'Energia fora do possível.';
   var inv = st.inv || {};
   for (var k in inv) if (!num(inv[k], 0, 100000)) return 'Inventário fora do possível.';
   if (!Array.isArray(st.buildings) || st.buildings.length > 60) return 'Construções fora do possível.';
@@ -424,7 +424,7 @@ export async function onRequest(context) {
         if (body.level != null) st.level = Math.max(1, Math.min(100, Math.floor(body.level)));
         if (body.gold != null) st.gold = Math.max(0, Math.min(1000000, Math.floor(body.gold)));
         if (body.hp != null) st.hp = Math.max(1, Math.min(10000, Math.floor(body.hp)));
-        if (body.energy != null) st.energy = Math.max(0, Math.min(240, Math.floor(body.energy)));
+        if (body.energy != null) st.energy = Math.max(0, Math.min(600, Math.floor(body.energy)));
         await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
           ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`)
           .bind(target.id, JSON.stringify(st), Date.now()).run();

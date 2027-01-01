@@ -7,7 +7,7 @@
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
   var GAME_VERSION = '0.12';
-  var ENERGY_MAX = 240, REGEN_MS = 30000; // +1 de energia a cada 30s parado
+  var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
     wood:   { name: 'Madeira',        img: 'res_wood.webp' },
@@ -129,7 +129,7 @@
     patrol: { label:'Fazer patrulha', emoji:'🚓', energy:30, goldReward:35, xp:15, cd:60 * 60,
               effect:'+35 de ouro e +15 XP', desc:'Uma ronda ajudando a cidade — e a cidade retribui.' },
     rest:   { label:'Descansar',      emoji:'🛏️', gold:50, cd:4 * 60 * 60,
-              effect:'energia de jornada cheia (240⚡)', desc:'Uma noite de sono de verdade: acorda com a energia cheia.' },
+              effect:'energia de jornada cheia (600⚡)', desc:'Uma noite de sono de verdade: acorda com a energia cheia.' },
     gym:    { label:'Treino pesado',  emoji:'🏋️', energy:40, xp:40, cd:60 * 60,
               effect:'+40 XP', desc:'Treino puxado, daqueles que rendem — mas cansa.' },
     market: { label:'Comprar ração',  emoji:'🛒', gold:20, cd:0,
@@ -1019,6 +1019,7 @@
     var html = '<button class="sheet-close" data-close type="button" aria-label="Fechar">✕</button>';
     if (sheet === 'menu') html += sheetMenu();
     else if (sheet === 'node') html += sheetNode(node(selectedId));
+    else if (sheet === 'resumo') html += sheetResumo(node(selectedId));
     else if (sheet === 'companion') html += sheetCompanion();
     else if (sheet === 'perto') html += sheetPerto();
     else if (sheet === 'natela') html += sheetNaTela();
@@ -1074,8 +1075,34 @@
       'Desenvolvedor <b>Mirolune</b> · programação e design Muse, ChatGPT, Gemini e Claude</p>';
   }
 
+
+  function sheetResumo(n) {
+    var d = distFromHero(n), cost = energyCost(d), here = d <= 150 && !S.expedition;
+    var action = '';
+    if (S.expedition) action = '<p class="muted">🧭 Expedição a caminho — aguarde a chegada.</p>';
+    else if (!here && d > 300) action =
+      '<button class="btn btn-primary btn-block" data-act="expedition" type="button">🧭 Expedição (' + Math.ceil(cost / 2) + '⚡)</button>' +
+      '<button class="btn btn-ghost btn-block" data-act="travel" type="button">🚶 Viajar agora (' + cost + '⚡)</button>';
+    else if (!here) action =
+      '<button class="btn btn-primary btn-block" data-act="travel" type="button">🚶 Viajar até lá (' + cost + '⚡)</button>';
+    else if (n.type === 'monster') action =
+      '<button class="btn btn-primary btn-block" data-act="fight" type="button">⚔️ Lutar</button>';
+    else if (n.type === 'res') action =
+      '<button class="btn btn-primary btn-block" data-act="collect" type="button">🎒 Coletar ' + RES[n.res].name + '</button>';
+    else if (n.type === 'site') action =
+      '<button class="btn btn-primary btn-block" data-act="claim" type="button">⚔️ Desafiar o guardião</button>';
+    else if (serviceOf(n)) action =
+      '<button class="btn btn-primary btn-block" data-act="service" type="button">' +
+      serviceOf(n).emoji + ' ' + serviceOf(n).label + '</button>';
+    return '<div class="entity-head"><span class="entity-art ' + n.type + '"><img src="' + ART + n.img + '" alt=""></span>' +
+      '<div class="entity-title"><h2>' + esc(n.name) + '</h2>' +
+      '<span class="type-chip">' + TYPE_LABEL[n.type] + '</span> ' +
+      '<span class="type-chip">' + (here ? '📍 perto de você' : d + ' m') + '</span></div></div>' +
+      action +
+      '<button class="btn btn-ghost btn-block" data-open="node" type="button">ℹ️ Informações</button>';
+  }
   function sheetNode(n) {
-    var d = distFromHero(n), cost = energyCost(d), here = d < 30 && !S.expedition;
+    var d = distFromHero(n), cost = energyCost(d), here = d <= 150 && !S.expedition;
     var owned = n.type === 'site' && S.sites.indexOf(n.id) >= 0;
     var dead = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
     var html = '<div class="entity-head">' +
@@ -1785,7 +1812,7 @@
       { id:'oficina', icon:'⚒️', title:'Oficina e Construir', sub:'Cada coisa no seu menu',
         body:'<p><b>Oficina</b>: poções, comida e materiais (tábuas, tijolos, lingotes) — e a futura forja de equipamentos. <b>Construir</b>: só edifícios, que ficam onde você os constrói, visíveis para todos e destruíveis. O <b>Posto de Fronteira</b> (até 2 por personagem) é a âncora de conquista: ligue os dois postos a um monumento dominado para fechar a região — ela vale <b>2 pontos por km²</b> para sua nação no ranking global.</p>' },
       { id:'energia-vida', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
-        body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera sozinha: +1 por minuto. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Oficina (1 erva + 1 madeira), compre no mercado (20 de ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou prepare na Oficina com 2 ervas.</p>' },
+        body:'<p><b>Energia de jornada</b> (máx. 600) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera sozinha: +1 por minuto. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Oficina (1 erva + 1 madeira), compre no mercado (20 de ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou prepare na Oficina com 2 ervas.</p>' },
       { id:'construcoes', icon:'🏗️', title:'Construções no mapa', sub:'Ficam onde você constrói — e podem cair',
         body:'<p>A construção fica <b>onde você a constrói</b>, visível para <b>todos os jogadores</b> no mapa. Outros jogadores podem <b>destruí-la</b> — e você pode destruir as deles chegando perto. Cada construção tem vida própria; repare a sua em Menu → Construir (15 ouro). Construir longe de tudo esconde, mas também afasta a produção da sua rotina: escolha o lugar com estratégia.</p>' },
       { id:'exploracao', icon:'🧭', title:'Exploração e descoberta', sub:'O mundo existe; você descobre',
@@ -1806,12 +1833,12 @@
           '<li><b>Escolher no mapa</b>: toque no ponto desejado, ou escolha uma cidade da lista.</li>' +
           '<li><b>Começar em Campos dos Goytacazes</b>: direto, sem localização.</li></ul>' +
           '<p>Negar a localização não trava o jogo. Para trocar depois: <b>Menu → Configurações → Trocar</b> (o progresso é mantido).</p>' },
-      { id:'energia', icon:'⚡', title:'Energia de jornada', sub:'240 no total, 1 a cada 10 m',
-        body:'<p>Andar pelo mapa gasta <b>energia de jornada</b>: você tem <b>240</b> no máximo e cada viagem custa <b>1⚡ a cada 10 m</b> (arredondado para cima). O custo aparece no cartão antes de você confirmar.</p>' +
+      { id:'energia', icon:'⚡', title:'Energia de jornada', sub:'600 no total, 1 a cada 10 m',
+        body:'<p>Andar pelo mapa gasta <b>energia de jornada</b>: você tem <b>600</b> no máximo e cada viagem custa <b>1⚡ a cada 10 m</b> (arredondado para cima). O custo aparece no cartão antes de você confirmar.</p>' +
           '<ul><li>A energia regenera sozinha: <b>+1 a cada 30 segundos</b>, mesmo com o jogo fechado.</li>' +
           '<li><b>Ração de Viagem</b> devolve <b>+60⚡</b> na hora — toque na pílula de energia no topo ou use pelo menu/inventário.</li>' +
           '<li>Expedições custam metade da energia da viagem normal (veja o guia de expedições).</li>' +
-          '<li>Serviços de lugares reais também gastam ou devolvem energia: treinar na escola custa 20⚡, descansar no hotel enche os 240⚡ por 50 de ouro.</li></ul>' }
+          '<li>Serviços de lugares reais também gastam ou devolvem energia: treinar na escola custa 20⚡, descansar no hotel enche os 600⚡ por 50 de ouro.</li></ul>' }
     ]},
     { cat:'🧭 Explorando o mapa', items:[
       { id:'viajar-expedicao', icon:'🧭', title:'Viajar × Expedição', sub:'Ir agora ou mandar o herói sozinho',
@@ -1843,7 +1870,7 @@
             ['📚 Biblioteca / museu — Estudar', '+20 XP · 10⚡ · 1 h'],
             ['🚓 Delegacia — Fazer patrulha', '+35 de ouro e +15 XP · 30⚡ · 1 h'],
             ['🏋️ Estádio / ginásio — Treino pesado', '+40 XP · 40⚡ · 1 h'],
-            ['🛏️ Hotel / pousada — Descansar', 'Energia cheia (240⚡) · 50 de ouro · 4 h'],
+            ['🛏️ Hotel / pousada — Descansar', 'Energia cheia (600⚡) · 50 de ouro · 4 h'],
             ['🛒 Mercado / shopping — Comprar ração', '+1 Ração de Viagem · 20 de ouro · sem recarga'],
             ['⚒️ Oficina / ferraria — Forjar lingote', '+1 Lingote e +4 XP · 2× Ferro + 10 de ouro · sem recarga']
           ]) +
@@ -2398,7 +2425,7 @@
       e.stopPropagation();
       var group = clusterGroups[n.id] || [n.id];
       if (group.length > 1) { clusterList = group.slice(); openSheet('cluster'); }
-      else { selectedId = n.id; openSheet('node'); }
+      else { selectedId = n.id; openSheet(n.type === 'camp' ? 'node' : 'resumo'); }
       refreshMarkers();
     });
     nodeMarkers[n.id] = new maplibregl.Marker({ element: el })
