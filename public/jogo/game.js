@@ -1013,6 +1013,7 @@
     document.getElementById('top-pills').innerHTML =
       '<button class="pill" id="pill-energy" type="button" title="Energia de jornada — toque para usar uma ração (+60)">' +
         '<img src="' + ART + 'ui_energy.webp" alt="">' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
+      '<span class="pill" title="Jogadores online agora">🟢 ' + onlineCount + ' online</span>' +
       '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver a Competição">' +
         '<img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold + '<small>ouro</small></button>';
     document.getElementById('pill-energy').addEventListener('click', function () { useItem('ration'); });
