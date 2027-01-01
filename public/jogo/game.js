@@ -250,13 +250,13 @@
   var COMPANIONS = [
     { id:'knight', name:'Valéria', role:'Bárbara', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp',
       bonus:'−25% do dano recebido', def:0.25, atk:3,
-      lore:'Ex-guarda de fronteira que largou o posto para proteger uma pessoa só: você. Jurou que nenhum monstro passa pelo escudo dela.' },
+      lore:'Bárbara das fronteiras geladas, machado maior que o medo. Largou o clã para proteger uma pessoa só: você. Nenhum monstro passa por ela.' },
     { id:'mage', name:'Luna', role:'Sacerdotisa', img:'companion_mage.webp', portrait:'companion_mage_portrait.webp',
       bonus:'+7 de dano por golpe', def:0, atk:7,
-      lore:'Estudou magia nas bibliotecas de Hikaria e fugiu dos livros para ver o mundo. Diz que o mapa inteiro é um feitiço esperando leitura.' },
+      lore:'Sacerdotisa dos templos de Hikaria que trocou o altar pela estrada. Diz que o mapa inteiro é uma oração esperando ser caminhada.' },
     { id:'archer', name:'Freya', role:'Exploradora', img:'companion_archer.webp', portrait:'companion_archer_portrait.webp',
       bonus:'+5 de dano e −10% recebido', def:0.10, atk:5,
-      lore:'Caçadora das florestas de Zahara, nunca errou um alvo que importasse. Escolheu você como o único lugar onde abaixa o arco.' }
+      lore:'Exploradora das florestas de Zahara, já mapeou lugares que nem nome têm. Escolheu você como o único destino que não quer deixar para trás.' }
   ];
 
   /* Aparência do herói (lote de arte 1): corpo inteiro para cartões e
