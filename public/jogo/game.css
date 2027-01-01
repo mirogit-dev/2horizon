@@ -21,24 +21,18 @@ img{user-select:none;-webkit-user-drag:none}
 /* ---------- Mapa ---------- */
 .map-wrap{position:fixed;inset:0}
 #map{position:absolute;inset:0;background:#141736;z-index:1}
-/* Base escura sem rótulos, tingida de índigo para ler como noite */
-.leaflet-tile{filter:brightness(1.04) contrast(1.07) saturate(.8)}
-.map-tint{
-  position:absolute;inset:0;z-index:450;pointer-events:none;
-  background:rgba(30,34,96,.22);
-}
-.leaflet-container .map-tint{z-index:450}
-.leaflet-container{font:inherit;background:#141736}
-.leaflet-control-attribution{
+/* Base vetorial noturna própria (OpenFreeMap + MapLibre, map-style.json):
+   índigo/dourado, sem POIs do mapa-base, nome de rua só no zoom alto. */
+.maplibregl-map{font:inherit;background:#10122a}
+.maplibregl-ctrl-attrib{
   background:rgba(16,18,42,.78)!important;color:#8f97c4!important;
   font-size:9px!important;padding:1px 5px;border-radius:6px 0 0 0;
 }
-.leaflet-control-attribution a{color:#aab2dd!important}
-.leaflet-tooltip{
-  background:var(--paper);border:1px solid var(--line);color:var(--ink);
-  border-radius:10px;box-shadow:var(--shadow-sm);font-weight:700;font-size:.82rem;
-}
-.leaflet-tooltip:before{display:none}
+.maplibregl-ctrl-attrib a{color:#aab2dd!important}
+.maplibregl-ctrl-attrib-button{background-color:rgba(27,30,61,.9)}
+/* Atribuição acima do botão de batalha, sempre visível e legível */
+.maplibregl-ctrl-bottom-right{bottom:calc(100px + env(safe-area-inset-bottom));right:8px}
+.maplibregl-ctrl-attrib.maplibregl-compact{max-width:64vw;text-align:right}
 #map-fallback{
   position:absolute;inset:0;z-index:350;display:grid;justify-items:center;align-items:start;
   text-align:center;padding:118px 22px 22px;pointer-events:none;color:var(--muted);line-height:1.55;
@@ -48,11 +42,12 @@ img{user-select:none;-webkit-user-drag:none}
     linear-gradient(180deg,#1a1d42,#10122a);
 }
 #map-fallback[hidden]{display:none}
-#map-fallback p{max-width:330px;background:rgba(27,30,61,.94);border-radius:16px;
+#map-fallback p{pointer-events:auto;max-width:330px;background:rgba(27,30,61,.94);border-radius:16px;
   padding:12px 16px;box-shadow:var(--shadow-sm);font-size:.92rem}
 
 /* ---------- Marcadores ---------- */
-.map-pin{background:none;border:none}
+.map-pin{width:54px;height:64px;background:none;border:none}
+.map-pin.hero-pin{width:60px;height:60px}
 .pin{position:relative;width:54px;height:64px;cursor:pointer}
 .pin .disc{
   width:48px;height:48px;margin:0 auto;border-radius:50%;overflow:hidden;

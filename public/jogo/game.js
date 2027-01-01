@@ -208,7 +208,7 @@
   if (!S.buildings) S.buildings = [];
   if (!S.claimedMissions) S.claimedMissions = [];
   if (!S.log) S.log = [];
-  var routeRemaining = null, routeDone = null, routeDest = null;
+  var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
   function node(id) { return allNodes().filter(function (n) { return n.id === id; })[0]; }
@@ -328,7 +328,7 @@
     save(); closeSheet(); render();
     if (map) {
       var a = nodePos(node(S.expedition.from)), b = nodePos(n);
-      map.fitBounds([[a.lat, a.lng], [b.lat, b.lng]], { padding: [70, 70], maxZoom: 15 });
+      map.fitBounds([[a.lng, a.lat], [b.lng, b.lat]], { padding: 70, maxZoom: 15 });
     }
   }
   function finishExpedition() {
@@ -768,7 +768,7 @@
       if (n.type === 'camp') return false;
       if (!bounds) return true;
       var p = nodePos(n);
-      return bounds.contains([p.lat, p.lng]);
+      return bounds.contains([p.lng, p.lat]);
     }).sort(function (a, b) { return distFromHero(a) - distFromHero(b); });
     var html = screenHead('Na tela agora') +
       '<p class="muted">Tudo o que está visível no mapa neste momento, por categoria ' +
@@ -968,7 +968,8 @@
           '<ul><li>Toque num ponto do mapa para ver o cartão dele: distância, custo em energia e o que dá para fazer ali.</li>' +
           '<li>Colete recursos, lute com monstros, fabrique itens e construa seu território.</li>' +
           '<li>O botão amarelo grande abre o menu; o botão de espadas leva ao monstro vivo mais perto.</li>' +
-          '<li>Subir de nível restaura sua vida e aumenta a vida máxima em <b>+15</b> por nível.</li></ul>' },
+          '<li>Subir de nível restaura sua vida e aumenta a vida máxima em <b>+15</b> por nível.</li>' +
+          '<li>Aproxime bem o zoom para ver os <b>nomes das ruas</b> — ajuda a reconhecer o bairro e achar os lugares reais que viraram pontos do jogo.</li></ul>' },
       { id:'nascimento', icon:'🏠', title:'Nascimento do herói', sub:'Onde seu herói começa no mapa',
         body:'<p>No primeiro acesso você escolhe onde o herói nasce. Os pontos do mundo nascem ao redor desse lugar.</p>' +
           '<ul><li><b>Usar minha localização</b> (opcional, uma única vez): a posição é arredondada para uma grade de ~1 km — a coordenada exata nunca é guardada nem mostrada, e não há rastreamento.</li>' +
@@ -1250,7 +1251,9 @@
     });
   }
 
-  // ---------- Mapa (Leaflet + OpenStreetMap, sem GPS) ----------
+  // ---------- Mapa (OpenFreeMap + MapLibre, estilo noturno próprio, sem GPS) ----------
+  /* Coordenadas do MapLibre são [lng, lat] — o inverso do Leaflet.
+     Todo o resto do jogo continua {lat, lng}; a conversão mora só aqui. */
   function pinHtml(n) {
     var defeated = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
     var cls = 'pin ' + n.type + (n.type === 'monster' ? ' portrait' : '') +
@@ -1274,28 +1277,39 @@
     }
     return html + '</div>';
   }
-  function pinIcon(n) {
-    return L.divIcon({
-      className: 'map-pin', html: pinHtml(n),
-      iconSize: [54, 64], iconAnchor: [27, 32]
-    });
+  function pinElement(html, extraCls, zIndex, title) {
+    var el = document.createElement('div');
+    el.className = 'map-pin' + (extraCls ? ' ' + extraCls : '');
+    if (zIndex) el.style.zIndex = zIndex;
+    if (title) el.title = title;
+    el.innerHTML = html;
+    el._pinHtml = html;
+    return el;
+  }
+  function setPinHtml(marker, html) {
+    var el = marker.getElement();
+    if (el._pinHtml !== html) { el.innerHTML = html; el._pinHtml = html; }
   }
   function refreshMarkers() {
-    if (!map || typeof L === 'undefined') return;
+    if (!map) return;
     allNodes().forEach(function (n) {
-      if (nodeMarkers[n.id]) nodeMarkers[n.id].setIcon(pinIcon(n));
+      if (nodeMarkers[n.id]) setPinHtml(nodeMarkers[n.id], pinHtml(n));
     });
   }
   function addNodeMarker(n) {
-    if (!map || typeof L === 'undefined' || nodeMarkers[n.id]) return;
+    if (!map || nodeMarkers[n.id]) return;
     var np = nodePos(n);
-    nodeMarkers[n.id] = L.marker([np.lat, np.lng], { icon: pinIcon(n) })
-      .addTo(map).bindTooltip(n.name)
-      .on('click', function () { selectedId = n.id; openSheet('node'); refreshMarkers(); });
+    var el = pinElement(pinHtml(n), '', 0, n.name);
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      selectedId = n.id; openSheet('node'); refreshMarkers();
+    });
+    nodeMarkers[n.id] = new maplibregl.Marker({ element: el })
+      .setLngLat([np.lng, np.lat]).addTo(map);
   }
   function removePoiMarkers() {
     POI_NODES.forEach(function (n) {
-      if (nodeMarkers[n.id] && map) map.removeLayer(nodeMarkers[n.id]);
+      if (nodeMarkers[n.id]) nodeMarkers[n.id].remove();
       delete nodeMarkers[n.id];
     });
   }
@@ -1487,52 +1501,54 @@
     }
   }
   function initMap() {
-    if (typeof L === 'undefined') { showFallback(); return; }
+    var retry = document.getElementById('map-retry');
+    if (retry) retry.addEventListener('click', function () { location.reload(); });
+    if (typeof maplibregl === 'undefined') { showFallback(); return; }
     try {
       var c0 = spawnCenter();
-      map = L.map('map', { zoomControl: false, maxZoom: 16 }).setView([c0.lat, c0.lng], 15);
-      var container = map.getContainer();
-      var tint = document.querySelector('.map-tint');
-      if (tint) container.appendChild(tint);
-      var fb = document.getElementById('map-fallback');
-      if (fb) container.appendChild(fb);
-      map.on('click', function (e) {
-        if (choosingSpawn) setSpawn(e.latlng.lat, e.latlng.lng, 'Local escolhido no mapa');
-        else if (sheet) closeSheet();
+      map = new maplibregl.Map({
+        container: 'map',
+        style: 'map-style.json',
+        center: [c0.lng, c0.lat],
+        zoom: 15,
+        minZoom: 5,
+        maxZoom: 18,
+        attributionControl: { compact: true,
+          customAttribution: 'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors' }
       });
-      /* Base limpa, sem rótulos/POIs: só ruas, quadras, água e verde,
-         para as entidades do jogo serem a informação do mapa. */
-      var tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 16,
-        attribution: 'Powered by <a href="https://www.esri.com">Esri</a> — Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
-      });
-      var tileErrors = 0, tilesLoaded = 0;
-      tiles.on('tileload', function () { tilesLoaded++; });
-      tiles.on('tileerror', function () {
-        if (++tileErrors >= 6 && tilesLoaded === 0) showFallback();
-      });
-      tiles.addTo(map);
-      allNodes().forEach(addNodeMarker);
-      updateHeroMarker();
-    } catch (e) { showFallback(); }
+    } catch (e) { map = null; showFallback(); return; }
+    /* Norte sempre para cima, como antes: sem girar o mapa. */
+    map.dragRotate.disable();
+    map.touchZoomRotate.disableRotation();
+    if (map.pitchWithRotate) map.pitchWithRotate.disable();
+    map.on('click', function (e) {
+      if (choosingSpawn) setSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa');
+      else if (sheet) closeSheet();
+    });
+    /* Se o estilo/tiles não vierem (rede, WebGL), avisa sem travar o
+       jogo: os cartões e o menu continuam utilizáveis. */
+    var loadTimer = setTimeout(function () { if (!mapReady) showFallback(); }, 12000);
+    map.on('load', function () {
+      mapReady = true;
+      clearTimeout(loadTimer);
+      var f = document.getElementById('map-fallback');
+      if (f) f.hidden = true;
+      addRouteLayers();
+      drawExpeditionRoute();
+    });
+    map.on('error', function () { if (!mapReady) showFallback(); });
+    allNodes().forEach(addNodeMarker);
+    updateHeroMarker();
   }
   function showFallback() {
     var f = document.getElementById('map-fallback');
     if (f) f.hidden = false;
   }
-  function heroIcon() {
-    return L.divIcon({
-      className: 'map-pin',
-      html: '<div class="pin hero portrait"><span class="disc"><img src="' + ART + 'hero_m01.webp" alt=""></span></div>',
-      iconSize: [60, 60], iconAnchor: [30, 30]
-    });
+  function heroHtml() {
+    return '<div class="pin hero portrait"><span class="disc"><img src="' + ART + 'hero_m01.webp" alt=""></span></div>';
   }
-  function companionIcon() {
-    return L.divIcon({
-      className: 'map-pin',
-      html: '<div class="pin companion portrait"><span class="disc"><img src="' + ART + companion().img + '" alt=""></span></div>',
-      iconSize: [54, 64], iconAnchor: [27, 32]
-    });
+  function companionHtml() {
+    return '<div class="pin companion portrait"><span class="disc"><img src="' + ART + companion().img + '" alt=""></span></div>';
   }
   /* Rota da expedição: o herói anda sobre a linha no ritmo exato do
      cronômetro — posição derivada dos timestamps, então recarregar a
@@ -1549,38 +1565,48 @@
     var t = expeditionProgress();
     return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
   }
+  function routeData(coords) {
+    return { type: 'FeatureCollection', features: coords.length ? [{
+      type: 'Feature', properties: {},
+      geometry: { type: coords.length === 1 ? 'Point' : 'LineString',
+        coordinates: coords.length === 1 ? coords[0] : coords }
+    }] : [] };
+  }
+  function addRouteLayers() {
+    if (!map || map.getSource('route-remaining')) return;
+    ['route-remaining', 'route-done', 'route-dest'].forEach(function (id) {
+      map.addSource(id, { type: 'geojson', data: routeData([]) });
+    });
+    map.addLayer({ id: 'route-dest-ring', type: 'circle', source: 'route-dest',
+      paint: { 'circle-radius': 34, 'circle-color': '#ffc21c', 'circle-opacity': 0.16,
+        'circle-stroke-color': '#ffc21c', 'circle-stroke-width': 3,
+        'circle-stroke-opacity': 0.95 } });
+    map.addLayer({ id: 'route-remaining-line', type: 'line', source: 'route-remaining',
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': '#ffc21c', 'line-width': 6, 'line-opacity': 0.98,
+        'line-dasharray': [0.1, 1.7] } });
+    map.addLayer({ id: 'route-done-line', type: 'line', source: 'route-done',
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': '#58d68a', 'line-width': 6, 'line-opacity': 0.98 } });
+  }
   function drawExpeditionRoute() {
-    if (!map || typeof L === 'undefined') return;
+    if (!map || !mapReady) return; // redesenha no 'load' do estilo
     if (!S.expedition) {
-      [routeRemaining, routeDone, routeDest].forEach(function (layer) {
-        if (layer) map.removeLayer(layer);
+      ['route-remaining', 'route-done', 'route-dest'].forEach(function (id) {
+        var src = map.getSource(id);
+        if (src) src.setData(routeData([]));
       });
-      routeRemaining = routeDone = routeDest = null;
       return;
     }
     var a = nodePos(node(S.expedition.from || S.pos));
     var b = nodePos(node(S.expedition.to));
     var here = expeditionPos();
-    if (!routeRemaining) {
-      routeRemaining = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
-        color: '#ffc21c', weight: 6, opacity: .98, dashArray: '2 10',
-        lineCap: 'round', interactive: false
-      }).addTo(map);
-      routeDone = L.polyline([[a.lat, a.lng], [here.lat, here.lng]], {
-        color: '#58d68a', weight: 6, opacity: .98, lineCap: 'round', interactive: false
-      }).addTo(map);
-      routeDest = L.circleMarker([b.lat, b.lng], {
-        radius: 34, color: '#ffc21c', weight: 3, opacity: .95,
-        fillColor: '#ffc21c', fillOpacity: .16, interactive: false
-      }).addTo(map);
-    } else {
-      routeRemaining.setLatLngs([[a.lat, a.lng], [b.lat, b.lng]]);
-      routeDone.setLatLngs([[a.lat, a.lng], [here.lat, here.lng]]);
-      routeDest.setLatLng([b.lat, b.lng]);
-    }
+    map.getSource('route-remaining').setData(routeData([[a.lng, a.lat], [b.lng, b.lat]]));
+    map.getSource('route-done').setData(routeData([[a.lng, a.lat], [here.lng, here.lat]]));
+    map.getSource('route-dest').setData(routeData([[b.lng, b.lat]]));
   }
   function updateHeroMarker() {
-    if (!map || typeof L === 'undefined') return;
+    if (!map) return;
     var base = expeditionPos() || nodePos(node(S.pos));
     /* Parado num local, o herói fica ao lado do ponto — nunca em cima,
        para o ícone do local continuar visível e tocável. Andando na
@@ -1588,30 +1614,36 @@
     var p = S.expedition ? base
       : { lat: base.lat + 0.00085, lng: base.lng - 0.00155 };
     if (!heroMarker) {
-      heroMarker = L.marker([p.lat, p.lng], { icon: heroIcon(), zIndexOffset: 1000 })
-        .addTo(map).bindTooltip('Você')
-        .on('click', function () { openSheet('personagem'); });
+      var hel = pinElement(heroHtml(), 'hero-pin', 1000, 'Você');
+      hel.addEventListener('click', function (e) {
+        e.stopPropagation(); openSheet('personagem');
+      });
+      heroMarker = new maplibregl.Marker({ element: hel })
+        .setLngLat([p.lng, p.lat]).addTo(map);
     } else {
-      heroMarker.setLatLng([p.lat, p.lng]);
+      heroMarker.setLngLat([p.lng, p.lat]);
     }
     // A companheira fica do outro lado do ponto, também sem tampá-lo.
     var cp = S.expedition
       ? { lat: base.lat + 0.0003, lng: base.lng + 0.0022 }
       : { lat: base.lat + 0.00085, lng: base.lng + 0.00155 };
     if (!companionMarker) {
-      companionMarker = L.marker([cp.lat, cp.lng], { icon: companionIcon(), zIndexOffset: 900 })
-        .addTo(map).bindTooltip(companion().name)
-        .on('click', function () { openSheet('companion'); });
+      var cel = pinElement(companionHtml(), '', 900, companion().name);
+      cel.addEventListener('click', function (e) {
+        e.stopPropagation(); openSheet('companion');
+      });
+      companionMarker = new maplibregl.Marker({ element: cel })
+        .setLngLat([cp.lng, cp.lat]).addTo(map);
     } else {
-      companionMarker.setLatLng([cp.lat, cp.lng]);
-      companionMarker.setIcon(companionIcon());
-      companionMarker.setTooltipContent(companion().name);
+      companionMarker.setLngLat([cp.lng, cp.lat]);
+      setPinHtml(companionMarker, companionHtml());
+      companionMarker.getElement().title = companion().name;
     }
   }
   function focusNode(id) {
     if (!map || !node(id)) return;
     var p = nodePos(node(id));
-    map.setView([p.lat, p.lng], Math.max(map.getZoom(), 15));
+    map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 450 });
   }
 
   // ---------- Nascimento (spawn) ----------
@@ -1625,9 +1657,9 @@
     if (map) {
       NODES.forEach(function (n) {
         var p = nodePos(n);
-        if (nodeMarkers[n.id]) nodeMarkers[n.id].setLatLng([p.lat, p.lng]);
+        if (nodeMarkers[n.id]) nodeMarkers[n.id].setLngLat([p.lng, p.lat]);
       });
-      map.setView([snapped.lat, snapped.lng], 15);
+      map.jumpTo({ center: [snapped.lng, snapped.lat], zoom: 15 });
     }
     var poiFresh = loadPoiCache();
     POI_NODES.forEach(addNodeMarker);
@@ -1694,7 +1726,8 @@
   document.getElementById('hero-cluster').addEventListener('click', function () { openSheet('personagem'); });
   document.getElementById('btn-recenter').addEventListener('click', function () {
     closeSheet();
-    if (map) { var p = nodePos(node(S.pos)); map.setView([p.lat, p.lng], Math.max(map.getZoom(), 15)); }
+    if (map) { var p = nodePos(node(S.pos));
+      map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 450 }); }
   });
   document.getElementById('btn-battle').addEventListener('click', function () {
     var here = node(S.pos);

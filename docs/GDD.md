@@ -40,7 +40,7 @@ territory → claim special sites → ranking points → rivals dispute everythi
   destination on the map and the hero teleports there.
 - Must have a cooldown and requirements, to be balanced later (candidates:
   journey-energy cost, arcane crystal, minimum level, building/site held).
-- Strategic layer (Pablo, 2027-01-01): because POI spawns are fixed known
+- Strategic layer (the Director, 2027-01-01): because POI spawns are fixed known
   places (below), teleport becomes strategic repositioning between known
   spawn spots — jump near the church for crystal before it respawns, or
   near the cemetery when the skeleton is due — not just fast travel.
@@ -62,10 +62,10 @@ territory → claim special sites → ranking points → rivals dispute everythi
 
 ## POI spawns and services: fixed places on the real map
 
-- Real map elements anchor game points (Pablo, 2027-01-01): the category
+- Real map elements anchor game points (the Director, 2027-01-01): the category
   of a real place decides what happens there, always at that same spot,
   so attentive players learn strategic places (and future teleport gains
-  meaning between them). Pablo's direction: use map points (school,
+  meaning between them). The Director's direction: use map points (school,
   hospital, church...) a lot and make it really good — POIs are a core
   system, not decoration.
 - Source: OpenStreetMap POIs via the Overpass API, queried around the
@@ -116,7 +116,19 @@ territory → claim special sites → ranking points → rivals dispute everythi
 
 ## World
 
-- Real street map (OpenStreetMap), fantasy green/cream styling, streets readable.
+- Real street map (OpenStreetMap data) rendered as **vector tiles by
+  MapLibre GL JS from OpenFreeMap** (free, no API key, no view limits,
+  commercial use allowed), with our own **2Horizon Night** style
+  (`public/jogo/map-style.json`): deep indigo, gold-tinted major roads,
+  building silhouettes, no basemap POIs (game spawns are the map's
+  information), street-name labels only at zoom 16+. The map is the
+  heart of the game (the Director, 2027-01-01) and gets that level of
+  care: identity, phone legibility, game points first, zoom designed
+  for play, light on modest phones, no key/quota/license dependency.
+  Attribution stays visible on the map (OpenFreeMap © OpenMapTiles ·
+  Data © OpenStreetMap contributors). Chosen over Esri raster
+  (generalized, maxZoom 16, licensing gray) and CARTO/Stadia (keys,
+  quotas).
 - Nodes: wood, stone, herbs, iron, crystal — cooldown/respawn after gathering.
 - Monsters guard points (only monsters have elements): Slime, Bat, Goblin,
   Flame Elemental, Wolf, Skeleton, Spider, Stone Golem, Dragon Whelp.
@@ -167,7 +179,7 @@ territory → claim special sites → ranking points → rivals dispute everythi
   text search, written to answer doubts without leaving the game. Not
   deep — concise, real values, future features marked "em breve", never
   presented as available.
-- **Standing rule (Pablo, 2027-01-01): every gameplay change updates the
+- **Standing rule (the Director, 2027-01-01): every gameplay change updates the
   Wiki in the same change.** If a number, rule or system changes and the
   Wiki would become wrong or incomplete, fixing the Wiki is part of that
   change, not a follow-up.

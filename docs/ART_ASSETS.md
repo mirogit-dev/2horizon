@@ -1,8 +1,8 @@
 # 2Horizon — Lista de imagens para gerar (outras IAs)
 
-Pedido do Pablo (31/12/2026): arquivo com todas as imagens que o jogo precisa, para gerar em outras IAs (ChatGPT/Gemini/etc.) sem esquecer nenhuma. A Lume padroniza o que voltar (recorte, tamanho, WebP, nome do slot).
+Pedido do Diretor (31/12/2026): arquivo com todas as imagens que o jogo precisa, para gerar em outras IAs (ChatGPT/Gemini/etc.) sem esquecer nenhuma. A Lume padroniza o que voltar (recorte, tamanho, WebP, nome do slot).
 
-**Atualização 01/01/2027 — refazer no padrão do layout**: o layout do jogo fechou (mapa noturno em tela cheia, marcadores circulares pequenos, cartões de baixo, menu em grade) e a paleta virou noturna. Decisão do Pablo: refazer as imagens otimizadas para esse layout, **estilo anime de Mushoku Tensei em tudo** (referência de estilo apenas — personagens e cenas originais, nada de copiar personagem existente). Arte nova usa o **mesmo nome de slot** e entra no lugar da antiga sem mexer no código, lote a lote. Por enquanto só esta lista foi atualizada; o pacote de prompts por imagem vem quando o Pablo pedir.
+**Atualização 01/01/2027 — refazer no padrão do layout**: o layout do jogo fechou (mapa noturno em tela cheia, marcadores circulares pequenos, cartões de baixo, menu em grade) e a paleta virou noturna. Decisão do Diretor: refazer as imagens otimizadas para esse layout, **estilo anime de Mushoku Tensei em tudo** (referência de estilo apenas — personagens e cenas originais, nada de copiar personagem existente). Arte nova usa o **mesmo nome de slot** e entra no lugar da antiga sem mexer no código, lote a lote. Por enquanto só esta lista foi atualizada; o pacote de prompts por imagem vem quando o Diretor pedir.
 
 Ordem de refazer sugerida: **1)** herói + companheiras (corpo inteiro + retrato), **2)** monstros, **3)** recursos e itens, **4)** locais especiais e construções, **5)** fundos e logo por último (já estão bons). O que ainda falta gerar (heroína, Brenna/Mina/Elowen, emblemas, ícones de menu etc.) já nasce no estilo novo.
 

@@ -3,7 +3,7 @@
 - [x] **v0.1** — Prototype: real map, gather, monsters, companions, special
   sites, simulated rivals, full menu. (Real GPS tested, then removed.)
 - [x] **v0.2** — No GPS: journey energy, travel rations, idle expeditions.
-  Approved by Pablo on 2026-12-31.
+  Approved by the Director on 2026-12-31.
 - [x] **Public guest build** (2027-01-01) — landing page at
   https://2horizon.pages.dev/ leading to the playable prototype at `/jogo/`
   (guest play, local save, real map, simulated movement). Landing shows when
@@ -19,7 +19,7 @@
   spawn, cached on-device, fixed world as offline fallback; discreet
   button listing by category everything in the current viewport.
 - [x] **POI services** (2027-01-01) — real map points used much more, at
-  Pablo's direction: hospital/clinic heal, school/university train,
+  The Director's direction: hospital/clinic heal, school/university train,
   library/museum study, police patrol, stadium/gym heavy training,
   hotel rest, market buy ration, workshop forge (same node as its iron
   spawn), each with real cost/effect/per-point cooldown; cap raised to
@@ -27,6 +27,14 @@
   group, Wiki POI article rewritten with both tables. Future layers
   (events by schedule, place collection, reputation) documented in the
   GDD, not implemented.
+- [x] **Vector map: OpenFreeMap + MapLibre** (2027-01-01) — game map
+  migrated from Leaflet + Esri raster to OpenFreeMap vector tiles with
+  the custom 2Horizon Night style (indigo/gold, no basemap POIs, street
+  labels at zoom 16+, maxZoom 18); MapLibre GL JS 4.7.1 vendored
+  locally. Pins, expedition route, on-screen list, spawn tap and
+  north-up feel preserved; friendly fallback if WebGL/tiles fail.
+  Live gate widened by the Director ("pode fazer tudo ao vivo"): map
+  work ships straight to main and is judged on the phone after.
 - [ ] **Teleport** (planned) — select a destination on the map to relocate
   to other maps/areas, with cooldown and requirements to be balanced
   (energy/crystal/level candidates). Strategic use: reposition between
@@ -43,6 +51,6 @@
 
 ## Working rules
 
-- Prototype first for visual/UI changes; Pablo judges on his phone.
-- Approval-gated: branch/PR first, merge only with Pablo's authorization.
+- Prototype first for visual/UI changes; the Director judges on his phone.
+- Approval-gated: branch/PR first, merge only with the Director's authorization.
 - Every pushed change documented (CHANGELOG + this roadmap when scope moves).

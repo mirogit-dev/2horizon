@@ -1,7 +1,32 @@
 # Changelog
 
+## Mapa vetorial OpenFreeMap + MapLibre — 2027-01-01
+- The Director's call ("pode fazer tudo ao vivo"): the game map migrates
+  from Leaflet + Esri raster tiles to **OpenFreeMap vector tiles rendered
+  by MapLibre GL JS 4.7.1** (vendored locally, BSD license included; no
+  API key, no view limits, commercial use allowed). The heart of the
+  game now has its own base: **2Horizon Night** style
+  (`public/jogo/map-style.json`, derived from the OpenFreeMap dark
+  style) — deep indigo background, gold-tinted major roads, building
+  silhouettes, no basemap POIs competing with game spawns, street-name
+  labels only at zoom 16+. Sharper at every zoom (max 18, was 16) and
+  no licensing gray area. Attribution on the map: OpenFreeMap ©
+  OpenMapTiles · Data © OpenStreetMap contributors.
+- Everything gameplay-facing preserved: HTML pins (dead skull, service
+  seals, status dots, HP bars), hero/companion flanking the point,
+  expedition route (gold dotted remaining, green travelled, destination
+  ring) now GeoJSON layers updated per tick, on-screen list bounds,
+  tap-to-focus, recenter, battle focus, spawn choice by map tap,
+  north-up (rotation disabled). If WebGL/style/tiles fail, a friendly
+  message with retry shows and sheets/menu keep working; save untouched.
+- Leaflet files stay in `public/jogo/vendor/` unreferenced for now
+  (removal is a separate cleanup). Wiki "Como começar" gained the
+  street-names-at-high-zoom tip.
+- Privacy scrub: public files no longer carry the Director's personal
+  name — he is "o Diretor" / "the Director" in repo text from now on.
+
 ## POIs com serviços — 2027-01-01
-- Pablo's call ("Expandir os POIs com serviços agora"): real map points
+- the Director's call ("Expandir os POIs com serviços agora"): real map points
   (escola, hospital, igreja...) become a core system. New OSM categories
   are **services** with real cost/effect/per-point cooldown on the card:
   hospital/clinic heal to full (25 gold, 20 min), school/university
@@ -26,7 +51,7 @@
   (existing art reused meanwhile, no 404s).
 
 ## Wiki no menu — 2027-01-01
-- Pablo's request: the menu now has a **Wiki** with short guides grouped by
+- the Director's request: the menu now has a **Wiki** with short guides grouped by
   category (Começando, Explorando o mapa, Batalhas, Território, Sua conta
   e o futuro, Dicas e dúvidas) and text search — spawn/birth, journey
   energy, travel vs expedition, collecting, monster rarity/kind/spawn
@@ -40,7 +65,7 @@
   `ui_menu_wiki.webp` slot art arrives; slot registered in ART_ASSETS).
 
 ## Monstro morto, raridade, spawns em lugares reais e lista na tela — 2027-01-01
-- Pablo's three ideas, implemented together:
+- the Director's three ideas, implemented together:
   - **Dead monster + rarity + spawn time:** monsters now have species,
     kind (Monstro/Semi-humano; goblin and skeleton are semi-human) and
     rarity — Comum 60 s, Incomum 2 min, Raro 4 min, Épico 8 min spawn
@@ -67,7 +92,7 @@
   teleport as strategic repositioning between known spawn spots.
 
 ## Recarga dos monstros — 2027-01-01
-- Pablo's field report: a defeated monster stayed on the map and could be
+- the Director's field report: a defeated monster stayed on the map and could be
   farmed click after click. Monsters now respawn on a 60s cooldown like
   resource points: on victory the pin goes grey with an empty HP bar and
   grey dot, the fight button disables with the countdown, and fighting
@@ -75,7 +100,7 @@
   in place, as it should.
 
 ## Visual noturno — 2027-01-01
-- Pablo's call: no night-mode toggle — the game's one palette becomes
+- the Director's call: no night-mode toggle — the game's one palette becomes
   night, replacing the light brown outright. Deep indigo surfaces,
   moonlight text, warm gold kept for the menu button and highlights,
   green/red/blue semantics preserved. Base map switched to the dark
@@ -86,14 +111,14 @@
   modal followed; gameplay, spawn and guest save untouched.
 
 ## Chegada da expedição — 2027-01-01
-- Pablo's field report: on arrival the hero icon sat on top of the place,
+- the Director's field report: on arrival the hero icon sat on top of the place,
   hiding it, and nothing happened. Fixed both: standing at a place, hero
   and companion now flank the node (northwest/northeast) so its icon stays
   visible and tappable — on the route they still walk the line — and
   arriving by expedition opens the place's card immediately.
 
 ## Rota da expedição no mapa — 2027-01-01
-- Sending an expedition now draws its route on the map (Pablo's idea):
+- Sending an expedition now draws its route on the map (the Director's idea):
   orange dotted line to the destination with a highlight ring, the
   travelled stretch turns solid green, and hero + companion walk along
   the line at the exact pace of the expedition timer — position derives
@@ -105,14 +130,14 @@
 - Base map switched from standard OpenStreetMap tiles (labels, POIs and
   clutter baked in, washed out by a sepia filter) to a clean light base
   with no labels at all (Esri World Light Gray Base): only streets, blocks,
-  water and green, so game entities are the map's information. Pablo's
+  water and green, so game entities are the map's information. The Director's
   call: the tone should be whichever is sharpest and most pleasant to play,
   and unnecessary map information stays out. Warm tint kept very light,
   contrast raised; max zoom 16 (the base's native limit).
 
 ## Layout limpo + artes lotes 1/3/5 — 2027-01-01
 - Game layout overhauled to a clean, organized, practical style inspired by
-  Layer2 (Pablo's verdict: previous layout was far from what he envisioned;
+  Layer2 (the Director's verdict: previous layout was far from what he envisioned;
   inspired, not identical, no copied assets/text): light beige full-screen
   map, avatar + "Nv. X" badge + HP/XP bars, small circular entity markers,
   big round yellow menu button, white bottom-sheet cards and 4-column menu
@@ -136,14 +161,14 @@
   sites with boss guardians, companions, missions, simulated rivals/ranking
   and compendium. Guest save stays in the browser (localStorage) until
   accounts + D1 cloud save land; it will migrate to the account.
-- First-access spawn (Pablo's design, 2027-01-01): the hero is born where the
+- First-access spawn (the Director's design, 2027-01-01): the hero is born where the
   player chooses — optional one-time real location, tap on the map / pick a
   city, or Campos dos Goytacazes by default. Exact coordinates are never
   stored or shown: spawn is snapped to a coarse ~1 km grid, no tracking, and
   movement stays simulated. Re-choose spawn in settings (Mochila).
 - Teleport to other maps documented as planned (destination selected on the
   map, cooldown + requirements to balance) in GDD/ROADMAP — not implemented.
-- Approved by Pablo ("Vamos em frente").
+- Approved by the Director ("Vamos em frente").
 
 ## v0.2 — 2026-12-31
 - Removed GPS entirely: the virtual hero on the real map is the game.
@@ -151,7 +176,7 @@
   travel ration (+60).
 - Idle expeditions beyond 300 m at half energy, timer, cancel, auto-resolve.
 - Positioning: "RPG de mapa para jogar de casa — sem GPS, sem sair de casa."
-- Approved by Pablo.
+- Approved by the Director.
 
 ## v0.1 — 2026-12-31
 - First playable prototype: real street map, simulated hero in Campos dos
