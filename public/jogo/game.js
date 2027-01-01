@@ -126,6 +126,7 @@
   if (!S.inv) S = freshState();
 
   var selectedId = S.pos, sheet = null, map = null, heroMarker = null, companionMarker = null, nodeMarkers = {}, choosingSpawn = false;
+  var routeRemaining = null, routeDone = null, routeDest = null;
 
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
   function node(id) { return NODES.filter(function (n) { return n.id === id; })[0]; }
@@ -230,9 +231,14 @@
     if (S.energy < cost) { toast('⚡ Energia insuficiente para a expedição.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
     var secs = Math.max(15, Math.min(180, Math.round(d / 8)));
-    S.expedition = { to: n.id, endsAt: Date.now() + secs * 1000, total: secs * 1000 };
+    var now = Date.now();
+    S.expedition = { from: S.pos, to: n.id, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
     addLog('🧭 Expedição para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
-    save(); render();
+    save(); closeSheet(); render();
+    if (map) {
+      var a = nodePos(node(S.expedition.from)), b = nodePos(n);
+      map.fitBounds([[a.lat, a.lng], [b.lat, b.lng]], { padding: [70, 70], maxZoom: 15 });
+    }
   }
   function finishExpedition() {
     var n = node(S.expedition.to); S.expedition = null;
@@ -718,7 +724,7 @@
   function render() {
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
     if (sheet) renderSheet();
-    updateHeroMarker();
+    updateHeroMarker(); drawExpeditionRoute();
   }
   function renderLog() { if (sheet === 'diario') renderSheet(); }
   function renderExpedition() {
@@ -731,7 +737,7 @@
       Math.ceil(left / 1000) + 's</span><span class="track"><i style="width:' + pctDone + '%"></i></span>' +
       '<button id="exp-cancel" type="button">Cancelar</button>';
     document.getElementById('exp-cancel').addEventListener('click', function () {
-      addLog('🧭 Expedição cancelada. A energia gasta não volta.');
+      addLog('🧭 Expedição cancelada — o herói voltou ao ponto de partida. A energia gasta não volta.');
       S.expedition = null; save(); render();
     });
   }
@@ -867,9 +873,54 @@
       iconSize: [54, 64], iconAnchor: [27, 32]
     });
   }
+  /* Rota da expedição: o herói anda sobre a linha no ritmo exato do
+     cronômetro — posição derivada dos timestamps, então recarregar a
+     página no meio do caminho retoma do ponto certo. */
+  function expeditionProgress() {
+    if (!S.expedition) return 0;
+    var started = S.expedition.startedAt || (S.expedition.endsAt - S.expedition.total);
+    return Math.max(0, Math.min(1, (Date.now() - started) / S.expedition.total));
+  }
+  function expeditionPos() {
+    if (!S.expedition) return null;
+    var a = nodePos(node(S.expedition.from || S.pos));
+    var b = nodePos(node(S.expedition.to));
+    var t = expeditionProgress();
+    return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
+  }
+  function drawExpeditionRoute() {
+    if (!map || typeof L === 'undefined') return;
+    if (!S.expedition) {
+      [routeRemaining, routeDone, routeDest].forEach(function (layer) {
+        if (layer) map.removeLayer(layer);
+      });
+      routeRemaining = routeDone = routeDest = null;
+      return;
+    }
+    var a = nodePos(node(S.expedition.from || S.pos));
+    var b = nodePos(node(S.expedition.to));
+    var here = expeditionPos();
+    if (!routeRemaining) {
+      routeRemaining = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
+        color: '#ff9f2e', weight: 5, opacity: .95, dashArray: '2 10',
+        lineCap: 'round', interactive: false
+      }).addTo(map);
+      routeDone = L.polyline([[a.lat, a.lng], [here.lat, here.lng]], {
+        color: '#43a047', weight: 5, opacity: .95, lineCap: 'round', interactive: false
+      }).addTo(map);
+      routeDest = L.circleMarker([b.lat, b.lng], {
+        radius: 34, color: '#ff9f2e', weight: 3, opacity: .9,
+        fillColor: '#ffc21c', fillOpacity: .18, interactive: false
+      }).addTo(map);
+    } else {
+      routeRemaining.setLatLngs([[a.lat, a.lng], [b.lat, b.lng]]);
+      routeDone.setLatLngs([[a.lat, a.lng], [here.lat, here.lng]]);
+      routeDest.setLatLng([b.lat, b.lng]);
+    }
+  }
   function updateHeroMarker() {
     if (!map || typeof L === 'undefined') return;
-    var p = nodePos(node(S.pos));
+    var p = expeditionPos() || nodePos(node(S.pos));
     if (!heroMarker) {
       heroMarker = L.marker([p.lat, p.lng], { icon: heroIcon(), zIndexOffset: 1000 })
         .addTo(map).bindTooltip('Você')
@@ -991,4 +1042,11 @@
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
     if (sheet === 'node') renderSheet(); // atualiza custos/cooldowns
   }, 5000);
+  /* Passo da rota: move herói + companheira sobre a linha e pinta o
+     trecho já andado, no ritmo certinho do tempo da expedição. */
+  setInterval(function () {
+    if (!S.expedition) return;
+    if (S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
+    updateHeroMarker(); drawExpeditionRoute(); renderExpedition();
+  }, 250);
 })();

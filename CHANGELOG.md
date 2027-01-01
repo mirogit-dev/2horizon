@@ -1,5 +1,14 @@
 # Changelog
 
+## Rota da expedição no mapa — 2027-01-01
+- Sending an expedition now draws its route on the map (Pablo's idea):
+  orange dotted line to the destination with a highlight ring, the
+  travelled stretch turns solid green, and hero + companion walk along
+  the line at the exact pace of the expedition timer — position derives
+  from the timestamps, so reloading mid-route resumes at the right spot.
+  Starting an expedition closes the sheet and frames the whole route;
+  cancelling sends the hero back to the start (energy still spent).
+
 ## Mapa mais nítido e limpo — 2027-01-01
 - Base map switched from standard OpenStreetMap tiles (labels, POIs and
   clutter baked in, washed out by a sepia filter) to a clean light base
