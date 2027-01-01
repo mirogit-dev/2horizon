@@ -465,3 +465,15 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 .wiki-table thead th{background:var(--soft);color:#ffd98a;font-weight:800}
 .wiki-table tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
 .wiki-table tbody tr+tr td{border-top:1px solid var(--line)}
+
+/* Construção inteira no mapa, sem círculo, tamanho moderado */
+.map-pin.building-pin{width:62px;height:62px}
+.pin.building{width:62px;height:62px;display:grid;place-items:center}
+.pin.building .building-art{width:58px;height:58px;object-fit:contain;
+  filter:drop-shadow(0 4px 8px rgba(2,3,16,.7))}
+.pin.building .dot{top:auto;bottom:2px;right:2px}
+/* Selo +N dos ícones agrupados */
+.cluster-badge{position:absolute;top:-8px;right:-8px;z-index:3;min-width:22px;height:22px;
+  padding:0 5px;border-radius:99px;background:var(--yellow);color:#241a05;
+  font-size:12px;font-weight:800;display:grid;place-items:center;
+  border:2px solid #141736;box-shadow:0 2px 8px rgba(2,3,16,.6)}

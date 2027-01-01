@@ -683,7 +683,7 @@
       '<button class="pill" id="pill-energy" type="button" title="Energia de jornada — toque para usar uma ração (+60)">' +
         '<img src="' + ART + 'ui_energy.webp" alt="">' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
       '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver as classificações">' +
-        '<img src="' + ART + 'guild_trophy.webp" alt="">' + S.gold + '<small>ouro</small></button>';
+        '<img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold + '<small>ouro</small></button>';
     document.getElementById('pill-energy').addEventListener('click', function () { useItem('ration'); });
     document.getElementById('pill-gold').addEventListener('click', function () { openSheet('classificacoes'); });
     var claimable = MISSIONS.some(function (m) {
@@ -723,6 +723,7 @@
     else if (sheet === 'configuracoes') html += sheetConfig();
     else if (sheet === 'diario') html += sheetDiario();
     else if (sheet === 'nacoes') html += sheetNacoes();
+    else if (sheet === 'cluster') html += sheetCluster();
     c.innerHTML = html;
     bindActions(c);
   }
@@ -738,7 +739,7 @@
       '<img class="logo" src="' + ART + 'logo_2horizon_icon.webp" alt="">' +
       '<span class="brand"><span class="two">2</span>Horizon</span>';
     html += '<span class="spacer"></span>' +
-      '<span class="pill"><img src="' + ART + 'guild_trophy.webp" alt="">' + S.gold +
+      '<span class="pill"><img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold +
       '<small>ouro</small></span>' +
       '<span class="pill pts-pill">' + playerPoints() + '<small>pts</small></span></div>';
     html += '<div class="quick-row">' +
@@ -950,6 +951,12 @@
     return html;
   }
 
+  function sheetCluster() {
+    var html = screenHead('Neste ponto (' + clusterList.length + ')') +
+      '<p class="muted">Estes lugares estão sobrepostos no mapa. Toque num deles para abrir.</p><div class="node-list">';
+    clusterList.forEach(function (id) { var n = node(id); if (n) html += nodeRow(n); });
+    return html + '</div>';
+  }
   function sheetCompanion() {
     var c = companion();
     var html = '<div class="entity-head">' +
@@ -1673,8 +1680,8 @@
     function marker(key, b, lat, lng, rival) {
       seen[key] = 1;
       if (!buildingMarkers[key]) {
-        var el = pinElement('<div class="pin site"><span class="disc"><img src="' + ART + b.img + '" alt=""></span>' +
-          '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>', '', 800, b.name);
+        var el = pinElement('<div class="pin building"><img class="building-art" src="' + ART + b.img + '" alt="">' +
+          '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>', 'building-pin', 800, b.name);
         el.addEventListener('click', function (e) { e.stopPropagation(); openSheet('construir'); });
         buildingMarkers[key] = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
       } else buildingMarkers[key].setLngLat([lng, lat]);
@@ -1691,11 +1698,46 @@
       if (!seen[k]) { buildingMarkers[k].remove(); delete buildingMarkers[k]; }
     });
   }
+  var clusterGroups = {}, clusterList = [];
+  function declutter() {
+    if (!map || !map.project) return;
+    var nodes = allNodes().filter(function (n) { return nodeMarkers[n.id]; });
+    var pts = nodes.map(function (n) {
+      var pos = nodePos(n); var px = map.project([pos.lng, pos.lat]);
+      return { n:n, x:px.x, y:px.y };
+    });
+    var used = {}, groups = {};
+    pts.forEach(function (a) {
+      if (used[a.n.id]) return;
+      var group = [a];
+      pts.forEach(function (b) {
+        if (b !== a && !used[b.n.id] && Math.hypot(a.x - b.x, a.y - b.y) < 46) group.push(b);
+      });
+      group.forEach(function (g) { used[g.n.id] = 1; });
+      groups[a.n.id] = group.map(function (g) { return g.n.id; });
+    });
+    clusterGroups = groups;
+    nodes.forEach(function (n) {
+      var el = nodeMarkers[n.id].getElement();
+      var isHead = !!groups[n.id];
+      el.style.display = isHead ? '' : 'none';
+      if (isHead) {
+        var extra = groups[n.id].length - 1;
+        var badge = el.querySelector('.cluster-badge');
+        if (extra > 0 && !badge) {
+          badge = document.createElement('span'); badge.className = 'cluster-badge';
+          el.firstChild.appendChild(badge);
+        }
+        if (badge) { badge.textContent = '+' + extra; badge.style.display = extra > 0 ? '' : 'none'; }
+      }
+    });
+  }
   function refreshMarkers() {
     if (!map) return;
     allNodes().forEach(function (n) {
       if (nodeMarkers[n.id]) setPinHtml(nodeMarkers[n.id], pinHtml(n));
     });
+    declutter();
   }
   function addNodeMarker(n) {
     if (!map || nodeMarkers[n.id]) return;
@@ -1703,7 +1745,10 @@
     var el = pinElement(pinHtml(n), '', 0, n.name);
     el.addEventListener('click', function (e) {
       e.stopPropagation();
-      selectedId = n.id; openSheet('node'); refreshMarkers();
+      var group = clusterGroups[n.id] || [n.id];
+      if (group.length > 1) { clusterList = group.slice(); openSheet('cluster'); }
+      else { selectedId = n.id; openSheet('node'); }
+      refreshMarkers();
     });
     nodeMarkers[n.id] = new maplibregl.Marker({ element: el })
       .setLngLat([np.lng, np.lat]).addTo(map);
@@ -2053,6 +2098,8 @@
       drawConquest();
     });
     map.on('error', function () { if (!mapReady) showFallback(); });
+    map.on('moveend', declutter);
+    map.on('zoomend', declutter);
     allNodes().forEach(addNodeMarker);
     updateHeroMarker();
   }
@@ -2128,7 +2175,7 @@
        para o ícone do local continuar visível e tocável. Andando na
        rota, ele vai sobre a linha. */
     var p = S.expedition ? base
-      : { lat: base.lat + 0.00085, lng: base.lng - 0.00155 };
+      : { lat: base.lat + 0.00045, lng: base.lng - 0.00045 };
     if (!heroMarker) {
       var hel = pinElement(heroHtml(), 'hero-pin', 1000, 'Você');
       hel.addEventListener('click', function (e) {
@@ -2141,8 +2188,8 @@
     }
     // A companheira fica do outro lado do ponto, também sem tampá-lo.
     var cp = S.expedition
-      ? { lat: base.lat + 0.0003, lng: base.lng + 0.0022 }
-      : { lat: base.lat + 0.00085, lng: base.lng + 0.00155 };
+      ? { lat: base.lat + 0.00025, lng: base.lng + 0.00055 }
+      : { lat: base.lat + 0.00045, lng: base.lng + 0.00045 };
     if (!companionMarker) {
       var cel = pinElement(companionHtml(), '', 900, companion().name);
       cel.addEventListener('click', function (e) {
