@@ -1362,18 +1362,21 @@
     return html;
   }
 
+  var COSPLAY_PRICE = 1000; // ouro por avatar cosplay (regra do Diretor)
   function avatarGrid(cat) {
     var keys = Object.keys(HEROES).filter(function (k) { return HEROES[k].cat === cat; });
     if (!keys.length)
       return '<div class="create-heroes">' + [1,2,3].map(function () {
         return '<div class="create-hero locked"><span class="locked-icon">🎭</span>' +
-          '<b>Em breve</b><small>cosplay</small></div>';
+          '<b>Em breve</b><small>🪙 ' + COSPLAY_PRICE + ' ouro</small></div>';
       }).join('') + '</div>';
     return '<div class="create-heroes">' + keys.map(function (k) {
       var h = HEROES[k];
       return '<button type="button" class="create-hero' + (S.hero === k ? ' selected' : '') +
         '" data-hero="' + k + '"><img src="' + ART + h.portrait + '?v=3" alt="">' +
-        '<b>' + h.label + '</b>' + (S.hero === k ? '<small>Atual ✅</small>' : '') + '</button>';
+        '<b>' + h.label + '</b>' + (S.hero === k ? '<small>Atual ✅</small>'
+          : (h.cat === 'cosplay' && !(S.unlockedAvatars || []).includes(k)
+             ? '<small>🪙 ' + COSPLAY_PRICE + ' ouro</small>' : '')) + '</button>';
     }).join('') + '</div>';
   }
 
@@ -2034,7 +2037,19 @@
     });
     root.querySelectorAll('[data-hero]').forEach(function (b) {
       b.addEventListener('click', function () {
-        S.hero = b.dataset.hero === 'f' ? 'f' : 'm';
+        var k = b.dataset.hero;
+        if (!HEROES[k]) return;
+        if (HEROES[k].cat === 'cosplay' && !(S.unlockedAvatars || []).includes(k)) {
+          if (S.gold < COSPLAY_PRICE) {
+            toast('Faltam ' + (COSPLAY_PRICE - S.gold) + ' ouro para este cosplay 🪙');
+            return;
+          }
+          if (!confirm('Desbloquear este avatar cosplay por ' + COSPLAY_PRICE + ' ouro?')) return;
+          S.gold -= COSPLAY_PRICE;
+          S.unlockedAvatars = (S.unlockedAvatars || []).concat(k);
+          addLog('🎭 Avatar cosplay desbloqueado por <b>' + COSPLAY_PRICE + ' ouro</b>!');
+        }
+        S.hero = k;
         save(); render();
       });
     });
