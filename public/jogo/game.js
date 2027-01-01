@@ -2497,7 +2497,7 @@
     var pressTimer = null, pressStart = null, pressFired = false;
     map.on('click', function (e) {
       if (pressFired) { pressFired = false; return; }
-      if (choosingSpawn) setSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa', true);
+      if (choosingSpawn || pendingSpawn) proposeSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa');
       else if (sheet) closeSheet();
     });
     map.on('contextmenu', function (e) {
@@ -2647,6 +2647,23 @@
   }
 
   // ---------- Nascimento (spawn) ----------
+  var pendingSpawn = null, pendingMarker = null;
+  function proposeSpawn(lat, lng, label) {
+    pendingSpawn = { lat:lat, lng:lng, label:label };
+    document.getElementById('spawn-modal').hidden = true;
+    var banner = document.getElementById('spawn-banner');
+    banner.hidden = false;
+    document.getElementById('spawn-banner-text').textContent =
+      '🏕️ Construir seu acampamento aqui? Toque em outro ponto para ajustar.';
+    document.getElementById('spawn-confirm').hidden = false;
+    if (map && window.maplibregl) {
+      if (pendingMarker) pendingMarker.remove();
+      var el = document.createElement('div');
+      el.className = 'pending-pin'; el.textContent = '🏕️';
+      pendingMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+      map.flyTo({ center:[lng, lat], zoom: Math.max(map.getZoom(), 15), duration: 900 });
+    }
+  }
   function setSpawn(lat, lng, label, exact) {
     /* Escolha no mapa/cidade: ponto exato que o jogador quis.
        Localização real: continua arredondada ~1 km por privacidade. */
@@ -2655,7 +2672,8 @@
     S.buildings = (S.buildings || []).filter(function (b) { return b.id !== 'camp'; });
     S.buildings.push({ uid:'camp_' + (account ? account.username : 'heroi'), id:'camp',
       lat: snapped.lat, lng: snapped.lng, hp:500, level:1, place:label });
-    S.pos = 'camp'; S.heroAt = null; selectedId = 'camp'; choosingSpawn = false;
+    S.pos = 'camp'; S.heroAt = null; selectedId = 'camp'; choosingSpawn = false; pendingSpawn = null;
+    if (pendingMarker) { pendingMarker.remove(); pendingMarker = null; }
     document.getElementById('spawn-modal').hidden = true;
     document.getElementById('spawn-banner').hidden = true;
     removePoiMarkers(); POI_NODES = []; lastPoiFetch = null;
@@ -2684,7 +2702,7 @@
     document.querySelectorAll('[data-city]').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = b.dataset.city.split(',');
-        setSpawn(parseFloat(p[0]), parseFloat(p[1]), p[2], true);
+        proposeSpawn(parseFloat(p[0]), parseFloat(p[1]), p[2]);
       });
     });
     document.getElementById('spawn-map').addEventListener('click', function () {
@@ -2697,8 +2715,15 @@
       document.getElementById('spawn-modal').hidden = true;
       document.getElementById('spawn-banner').hidden = false;
     });
+    document.getElementById('spawn-confirm').addEventListener('click', function () {
+      if (pendingSpawn) setSpawn(pendingSpawn.lat, pendingSpawn.lng, pendingSpawn.label, true);
+    });
     document.getElementById('spawn-banner-cancel').addEventListener('click', function () {
-      choosingSpawn = false;
+      choosingSpawn = false; pendingSpawn = null;
+      if (pendingMarker) { pendingMarker.remove(); pendingMarker = null; }
+      document.getElementById('spawn-confirm').hidden = true;
+      document.getElementById('spawn-banner-text').textContent =
+        '🗺️ Toque no mapa no ponto exato onde quer construir seu acampamento.';
       document.getElementById('spawn-banner').hidden = true;
       showSpawnModal();
     });
@@ -2733,8 +2758,8 @@
             b.type = 'button';
             b.textContent = '📍 ' + place.display_name;
             b.addEventListener('click', function () {
-              setSpawn(parseFloat(place.lat), parseFloat(place.lon),
-                place.display_name.split(',')[0], true);
+              proposeSpawn(parseFloat(place.lat), parseFloat(place.lon),
+                place.display_name.split(',')[0]);
             });
             box.appendChild(b);
           });

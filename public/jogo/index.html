@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#10122a">
 <link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="game.css?v=0.12.7">
+<link rel="stylesheet" href="game.css?v=0.12.8">
 </head>
 <body>
 <!-- Mapa em tela cheia -->
@@ -79,7 +79,8 @@
   <div id="map-search-results"></div>
 </div>
 <div class="spawn-banner" id="spawn-banner" hidden>
-  <span>🗺️ Toque no mapa onde seu herói vai nascer.</span>
+  <span id="spawn-banner-text">🗺️ Toque no mapa no ponto exato onde quer construir seu acampamento.</span>
+  <button class="btn btn-primary" id="spawn-confirm" type="button" hidden>🏕️ Construir aqui</button>
   <button class="btn btn-ghost" id="spawn-banner-cancel" type="button">Voltar</button>
 </div>
 
@@ -115,7 +116,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="game.js?v=0.12.7"></script>
+<script src="game.js?v=0.12.8"></script>
 <div id="login-gate" hidden>
   <div class="gate-card">
     <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">

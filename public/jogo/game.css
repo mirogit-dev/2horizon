@@ -582,3 +582,6 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 #map-search-results{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 #map-search-results button{text-align:left;padding:11px 14px;border-radius:12px;
   border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}
+
+.pending-pin{font-size:34px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));animation:pending-bounce 1s infinite alternate}
+@keyframes pending-bounce{from{transform:translateY(0)}to{transform:translateY(-6px)}}
