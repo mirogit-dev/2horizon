@@ -135,6 +135,7 @@ const CATALOG = {
   boss_temple:   { hp:160, atk:19, xp:120, gold:160 },
   boss_fortress: { hp:230, atk:24, xp:180, gold:260 },
   boss_portal:   { hp:195, atk:21, xp:150, gold:200 },
+  bld_camp:     { hp:100, atk:10, xp:30, gold:40 },
   bld_sawmill:  { hp:60,  atk:10, xp:30, gold:40 },
   bld_mine:     { hp:80,  atk:10, xp:30, gold:40 },
   bld_sanctuary:{ hp:70,  atk:10, xp:30, gold:40 },

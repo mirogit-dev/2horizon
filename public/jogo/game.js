@@ -275,6 +275,9 @@
   ];
 
   var BUILDINGS = [
+    { id:'camp', name:'Acampamento', hp:200, img:'build_base.webp', cost:{},
+      points:50, produces:null, hidden:true,
+      desc:'Sua base: onde seu herói nasceu e onde você construiu seu acampamento.' },
     { id:'sawmill', name:'Serraria', hp:120, img:'place_moinho_vento.webp', cost:{ planks:4, stone:2 },
       points:60, produces:'wood', desc:'Produz madeira com o tempo.' },
     { id:'mine', name:'Mina', hp:160, img:'place_mina_cristais.webp', cost:{ planks:3, bricks:3 },
@@ -1371,7 +1374,7 @@
     html += '<p class="muted">Construções: <b>' + S.buildings.length + '/' + buildingCap() +
       '</b> no seu nível · mínimo 150 m entre elas · UP até o nível 5 (mais vida, produção e defesa).</p>';
     html += '<h3>🏗️ Construir no seu território</h3>';
-    BUILDINGS.forEach(function (b) {
+    BUILDINGS.filter(function (b) { return !b.hidden; }).forEach(function (b) {
       var ownedCount = S.buildings.filter(function (x) { return x.id === b.id; }).length;
       var owned = ownedCount >= (b.max || 1);
       html += '<div class="row"><img src="' + ART + b.img + '" alt=""><div class="grow"><b>' + b.name +
@@ -2494,7 +2497,7 @@
     var pressTimer = null, pressStart = null, pressFired = false;
     map.on('click', function (e) {
       if (pressFired) { pressFired = false; return; }
-      if (choosingSpawn) setSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa');
+      if (choosingSpawn) setSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa', true);
       else if (sheet) closeSheet();
     });
     map.on('contextmenu', function (e) {
@@ -2644,9 +2647,14 @@
   }
 
   // ---------- Nascimento (spawn) ----------
-  function setSpawn(lat, lng, label) {
-    var snapped = snap(lat, lng);
+  function setSpawn(lat, lng, label, exact) {
+    /* Escolha no mapa/cidade: ponto exato que o jogador quis.
+       Localização real: continua arredondada ~1 km por privacidade. */
+    var snapped = exact ? { lat: lat, lng: lng } : snap(lat, lng);
     S.spawn = { lat: snapped.lat, lng: snapped.lng, label: label };
+    S.buildings = (S.buildings || []).filter(function (b) { return b.id !== 'camp'; });
+    S.buildings.push({ uid:'camp_' + (account ? account.username : 'heroi'), id:'camp',
+      lat: snapped.lat, lng: snapped.lng, hp:200, level:1, place:label });
     S.pos = 'camp'; S.heroAt = null; selectedId = 'camp'; choosingSpawn = false;
     document.getElementById('spawn-modal').hidden = true;
     document.getElementById('spawn-banner').hidden = true;
@@ -2661,7 +2669,7 @@
     var poiFresh = loadPoiCache();
     POI_NODES.forEach(addNodeMarker);
     if (!poiFresh) fetchPois();
-    addLog('🌱 Seu herói nasceu em <b>' + esc(label) + '</b> (posição aproximada, ~1 km). Boa jornada!');
+    addLog('🏕️ Seu acampamento foi construído em <b>' + esc(label) + '</b>. É aqui que sua jornada começa!');
     toast('Herói nasceu: ' + label, hero().portrait);
     save(); render();
   }
@@ -2671,12 +2679,12 @@
   }
   function initSpawn() {
     document.getElementById('spawn-default').addEventListener('click', function () {
-      setSpawn(CENTER[0], CENTER[1], 'Campos dos Goytacazes');
+      setSpawn(CENTER[0], CENTER[1], 'Campos dos Goytacazes', true);
     });
     document.querySelectorAll('[data-city]').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = b.dataset.city.split(',');
-        setSpawn(parseFloat(p[0]), parseFloat(p[1]), p[2]);
+        setSpawn(parseFloat(p[0]), parseFloat(p[1]), p[2], true);
       });
     });
     document.getElementById('spawn-map').addEventListener('click', function () {
