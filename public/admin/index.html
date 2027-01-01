@@ -6,27 +6,29 @@
 <meta name="robots" content="noindex">
 <title>2Horizon — Admin</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#10122e;color:#eef0ff;padding:14px;max-width:900px;margin-inline:auto}
-h1{font-family:Georgia,serif} .card{background:#1b1e3d;border:1px solid #34386b;border-radius:16px;padding:16px;margin:14px 0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#10122e;color:#eef0ff;padding:14px;max-width:980px;margin-inline:auto}
+h1{font-family:Georgia,serif;font-size:1.5rem;margin:.2em 0}
+.card{background:#1b1e3d;border:1px solid #34386b;border-radius:16px;padding:16px;margin:14px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stat{background:#23265c;border-radius:12px;padding:12px;text-align:center}.stat b{font-size:1.5rem;display:block}
-table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid #34386b;text-align:left}
 button{background:#f2c94c;border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;margin:3px;min-height:44px;font-size:.95rem}
 button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8}button.danger{background:#e05252;color:#fff}
-input{padding:13px;border-radius:12px;border:1px solid #565ca8;background:#14163a;color:#fff;font-size:1rem;width:min(100%,320px);box-sizing:border-box}
+input,select{padding:13px;border-radius:12px;border:1px solid #565ca8;background:#14163a;color:#fff;font-size:1rem}
 .muted{color:#a8add8}.ban{color:#ff9c8a;font-weight:700}
-
-.user-card{background:#23265c;border:1px solid #34386b;border-radius:14px;padding:14px;margin:10px 0}
-.user-card h4{margin:0 0 6px;font-size:1.05rem}
-.user-meta{color:#a8add8;font-size:.9rem;line-height:1.5}
-.user-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
-.user-actions button{flex:1 1 30%}
-@media (max-width:640px){
-  table{display:none}
-  .grid{grid-template-columns:repeat(2,1fr)}
-  h1{font-size:1.35rem}
-}
-@media (min-width:641px){#user-cards{display:none}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tabs button{flex:1 1 22%;background:#23265c;color:#a8add8;border:1px solid #34386b}
+.tabs button.active{background:#f2c94c;color:#14163a}
+.search{width:100%;margin-bottom:10px}
+.user-card,.item-card{background:#23265c;border:1px solid #34386b;border-radius:14px;padding:14px;margin:10px 0}
+.user-card h4,.item-card h4{margin:0 0 6px}
+.meta{color:#a8add8;font-size:.9rem;line-height:1.5}
+.actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.actions button{flex:1 1 30%}
+.item-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:8px}
+.item-fields label{font-size:.8rem;color:#a8add8;display:flex;flex-direction:column;gap:4px}
+.item-fields input{width:100%;padding:10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid #34386b;text-align:left}
+@media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr)}h1{font-size:1.3rem}}
 </style>
 </head>
 <body>
@@ -38,19 +40,97 @@ input{padding:13px;border-radius:12px;border:1px solid #565ca8;background:#14163
   <input id="code" placeholder="Código de ativação"> <button id="claim-btn">Virar admin</button>
   <p id="claim-msg"></p>
 </div>
-<div class="card"><h3>Estatísticas</h3><div class="grid" id="stats"></div><p class="muted" id="nations"></p></div>
-<div class="card"><h3>Contas</h3><div id="user-cards"></div><div style="overflow-x:auto"><table id="users">
-<thead><tr><th>Login</th><th>Nível</th><th>Ouro</th><th>Nação</th><th>Constr.</th><th>Último login</th><th>Ações</th></tr></thead>
-<tbody></tbody></table></div></div>
+<nav class="tabs">
+  <button data-tab="stats" class="active">📊 Estatísticas</button>
+  <button data-tab="players">👥 Jogadores</button>
+  <button data-tab="catalog">🗡️ Itens</button>
+  <button data-tab="db">🗄️ Banco</button>
+</nav>
+<section id="tab-stats" class="card"><h3>Estatísticas</h3>
+  <div class="grid" id="stats"></div><p class="muted" id="nations"></p></section>
+<section id="tab-players" class="card" hidden><h3>Jogadores</h3>
+  <input class="search" id="player-search" type="search" placeholder="🔎 Buscar jogador pelo login ou nação…">
+  <div id="user-cards"></div></section>
+<section id="tab-catalog" class="card" hidden><h3>Itens do catálogo (servidor)</h3>
+  <p class="muted">Editar aqui muda o jogo de verdade: batalhas passam a usar os novos valores.</p>
+  <input class="search" id="catalog-search" type="search" placeholder="🔎 Buscar item pelo ID (mon_, boss_, bld_, wife_)…">
+  <div id="catalog-list"></div></section>
+<section id="tab-db" class="card" hidden><h3>Banco de dados (D1)</h3>
+  <div class="grid" id="db-tables"></div>
+  <h4>Saves na nuvem</h4><div style="overflow-x:auto"><table id="db-saves">
+  <thead><tr><th>Jogador</th><th>Tamanho</th><th>Atualizado</th></tr></thead><tbody></tbody></table></div></section>
 <script>
 const $=id=>document.getElementById(id);
+let allUsers=[],catalogData=null;
 async function api(path,opts){const r=await fetch('/api/'+path,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},opts||{}));
 const d=await r.json();if(!r.ok)throw new Error(d.error||'Erro');return d;}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  ['stats','players','catalog','db'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);
+  if(b.dataset.tab==='catalog')loadCatalog();
+  if(b.dataset.tab==='db')loadDb();
+});
 async function action(username,act,extra){
   if(!confirm(act+' em '+username+'?'))return;
   try{const d=await api('admin/action',{method:'POST',body:JSON.stringify(Object.assign({username,action:act},extra||{}))});
   if(d.recoveryCode)alert('Novo código de recuperação de '+username+':\n\n'+d.recoveryCode);
   load();}catch(e){alert(e.message);}}
+window.action=action;
+window.editUser=function(username){
+  const level=prompt('Nível de '+username+' (vazio = manter):');if(level===null)return;
+  const gold=prompt('Ouro de '+username+' (vazio = manter):');if(gold===null)return;
+  const extra={};if(level!=='')extra.level=+level;if(gold!=='')extra.gold=+gold;
+  action(username,'edit',extra);};
+function renderUsers(){
+  const q=($('player-search').value||'').toLowerCase();
+  const list=allUsers.filter(u=>!q||u.username.includes(q)||(u.nation||'').includes(q));
+  $('user-cards').innerHTML=list.length?list.map(u=>
+    '<div class="user-card"><h4>'+u.username+(u.admin?' 👑':'')+(u.banned?' <span class="ban">BANIDO</span>':'')+'</h4>'+
+    '<div class="meta">Nv. '+(u.level??'—')+' · '+(u.gold??'—')+' ouro · '+(u.nation||'sem nação')+
+    '<br>'+u.buildings+' construções · último login '+(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleDateString('pt-BR'):'—')+'</div>'+
+    '<div class="actions">'+
+    '<button class="ghost" onclick="editUser(\''+u.username+'\')">Editar</button>'+
+    (u.banned?'<button onclick="action(\''+u.username+'\',\'unban\')">Desbanir</button>'
+             :'<button class="danger" onclick="action(\''+u.username+'\',\'ban\')">Banir</button>')+
+    '<button class="ghost" onclick="action(\''+u.username+'\',\'reset-password\')">Reset senha</button>'+
+    '<button class="ghost" onclick="action(\''+u.username+'\',\'delete-character\')">Zerar personagem</button>'+
+    '<button class="danger" onclick="action(\''+u.username+'\',\'delete\')">Deletar conta</button>'+
+    '</div></div>').join(''):'<p class="muted">Nenhum jogador encontrado.</p>';
+}
+$('player-search').addEventListener('input',renderUsers);
+async function loadCatalog(){
+  try{catalogData=await api('admin/catalog');renderCatalog();}
+  catch(e){$('catalog-list').innerHTML='<p class="muted">'+e.message+'</p>';}
+}
+function renderCatalog(){
+  if(!catalogData)return;
+  const q=($('catalog-search').value||'').toLowerCase();
+  const items=Object.assign({},catalogData.catalog,catalogData.wives);
+  $('catalog-list').innerHTML=Object.keys(items).filter(id=>!q||id.includes(q)).map(id=>{
+    const base=items[id],ov=catalogData.overrides[id]||{};
+    const val=k=>ov[k]!=null?ov[k]:(base[k]!=null?base[k]:'');
+    const fields=['hp','atk','xp','gold','def'].filter(k=>base[k]!=null).map(k=>
+      '<label>'+k.toUpperCase()+'<input type="number" step="any" id="cat-'+id+'-'+k+'" value="'+val(k)+'"></label>').join('');
+    return '<div class="item-card"><h4>'+id+(Object.keys(ov).length?' <span class="muted">(editado)</span>':'')+'</h4>'+
+      '<div class="item-fields">'+fields+'</div>'+
+      '<div class="actions"><button onclick="saveCatalog(\''+id+'\')">Salvar</button></div></div>';
+  }).join('')||'<p class="muted">Nenhum item encontrado.</p>';
+}
+$('catalog-search').addEventListener('input',renderCatalog);
+window.saveCatalog=async function(id){
+  const values={};
+  ['hp','atk','xp','gold','def'].forEach(k=>{const el=$('cat-'+id+'-'+k);if(el)values[k]=+el.value;});
+  try{await api('admin/catalog',{method:'PUT',body:JSON.stringify({id,values})});
+  alert(id+' atualizado no servidor.');loadCatalog();}catch(e){alert(e.message);}};
+async function loadDb(){
+  try{const d=await api('admin/db');
+    $('db-tables').innerHTML=Object.entries(d.tables).map(([k,v])=>
+      '<div class="stat"><b>'+v+'</b>'+k+'</div>').join('');
+    document.querySelector('#db-saves tbody').innerHTML=d.saves.map(s=>
+      '<tr><td>'+s.username+'</td><td>'+(s.bytes/1024).toFixed(1)+' KB</td><td>'+
+      new Date(s.updated_at).toLocaleString('pt-BR')+'</td></tr>').join('');
+  }catch(e){$('db-tables').innerHTML='<p class="muted">'+e.message+'</p>';}
+}
 async function load(){
   try{const me=await api('me');$('who').textContent=me.user?('Logado como '+me.user.username):'Sem login — entre no jogo primeiro.';}catch(e){}
   try{const s=await api('admin/stats');$('claim').hidden=true;
@@ -58,36 +138,8 @@ async function load(){
       .map(x=>'<div class="stat"><b>'+x[1]+'</b>'+x[0]+'</div>').join('');
     $('nations').textContent='Nações: '+Object.entries(s.nations).map(([k,v])=>k+' '+v).join(' · ');
   }catch(e){$('claim').hidden=false;$('stats').innerHTML='<p class="muted">'+e.message+'</p>';return;}
-  const d=await api('admin/users');
-  document.getElementById('user-cards').innerHTML=d.users.map(u=>
-    '<div class="user-card"><h4>'+u.username+(u.admin?' 👑':'')+(u.banned?' <span class="ban">BANIDO</span>':'')+'</h4>'+
-    '<div class="user-meta">Nv. '+(u.level??'—')+' · '+(u.gold??'—')+' ouro · '+(u.nation||'sem nação')+
-    '<br>'+u.buildings+' construções · último login '+(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleDateString('pt-BR'):'—')+'</div>'+
-    '<div class="user-actions">'+
-    '<button class="ghost" onclick="editUser(\''+u.username+'\')">Editar</button>'+
-    (u.banned?'<button onclick="action(\''+u.username+'\',\'unban\')">Desbanir</button>'
-             :'<button class="danger" onclick="action(\''+u.username+'\',\'ban\')">Banir</button>')+
-    '<button class="ghost" onclick="action(\''+u.username+'\',\'reset-password\')">Reset senha</button>'+
-    '<button class="ghost" onclick="action(\''+u.username+'\',\'delete-character\')">Zerar personagem</button>'+
-    '<button class="danger" onclick="action(\''+u.username+'\',\'delete\')">Deletar conta</button>'+
-    '</div></div>').join('');
-  document.querySelector('#users tbody').innerHTML=d.users.map(u=>'<tr><td><b>'+u.username+'</b>'+(u.admin?' 👑':'')+(u.banned?' <span class="ban">BANIDO</span>':'')+
-    '</td><td>'+(u.level??'—')+'</td><td>'+(u.gold??'—')+'</td><td>'+(u.nation||'—')+'</td><td>'+u.buildings+'</td><td>'+
-    (u.lastLoginAt?new Date(u.lastLoginAt).toLocaleDateString('pt-BR'):'—')+'</td><td>'+
-    '<button class="ghost" onclick="editUser(\''+u.username+'\')">Editar</button>'+
-    (u.banned?'<button onclick="action(\''+u.username+'\',\'unban\')">Desbanir</button>'
-             :'<button class="danger" onclick="action(\''+u.username+'\',\'ban\')">Banir</button>')+
-    '<button class="ghost" onclick="action(\''+u.username+'\',\'reset-password\')">Reset senha</button>'+
-    '<button class="ghost" onclick="action(\''+u.username+'\',\'delete-character\')">Zerar personagem</button>'+
-    '<button class="danger" onclick="action(\''+u.username+'\',\'delete\')">Deletar conta</button>'+
-    '</td></tr>').join('');
+  const d=await api('admin/users');allUsers=d.users;renderUsers();
 }
-window.action=action;
-window.editUser=function(username){
-  const level=prompt('Nível de '+username+' (vazio = manter):');if(level===null)return;
-  const gold=prompt('Ouro de '+username+' (vazio = manter):');if(gold===null)return;
-  const extra={};if(level!=='')extra.level=+level;if(gold!=='')extra.gold=+gold;
-  action(username,'edit',extra);};
 $('claim-btn').onclick=async()=>{try{await api('admin/claim',{method:'POST',body:JSON.stringify({code:$('code').value})});
   $('claim-msg').textContent='✅ Admin ativado!';load();}catch(e){$('claim-msg').textContent='⚠️ '+e.message;}};
 load();

@@ -332,13 +332,16 @@ export async function onRequest(context) {
       let st = {};
       try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
       let foe = CATALOG[body.foeId];
+      const ovRow = await db.prepare("SELECT value FROM settings WHERE key = 'catalog_overrides'").first();
+      let overrides = {}; try { overrides = JSON.parse(ovRow ? ovRow.value : '{}'); } catch (e) {}
+      if (foe && overrides[body.foeId]) foe = Object.assign({}, foe, overrides[body.foeId]);
       if (body.foeId === 'guardian_marco') {
         const ms = (st.marcos || {})[body.marcoId] || {};
         const lvl = Math.max(1, Math.min(5, ms.level || 1));
         foe = { hp: 40 + lvl * 30, atk: 6 + lvl * 4, xp: 20 + lvl * 10, gold: 15 + lvl * 10 };
       }
       if (!foe) return json({ error: 'Oponente desconhecido.' }, 400);
-      const wife = WIVES[body.wifeId] || WIVES.wife_knight;
+      const wife = Object.assign({}, WIVES[body.wifeId] || WIVES.wife_knight, overrides[body.wifeId] || {});
       const level = Math.max(1, Math.min(100, st.level || 1));
       let foeHp = foe.hp, heroHp = Math.max(1, st.hp || 100);
       const steps = [];
@@ -445,6 +448,45 @@ export async function onRequest(context) {
         return json({ ok: true });
       }
       return json({ error: 'Ação desconhecida.' }, 400);
+    }
+
+    if (route === 'admin/catalog' && method === 'GET') {
+      if (!(await requireAdmin(db, request))) return json({ error: 'Acesso de admin necessário.' }, 403);
+      const row = await db.prepare("SELECT value FROM settings WHERE key = 'catalog_overrides'").first();
+      let overrides = {}; try { overrides = JSON.parse(row ? row.value : '{}'); } catch (e) {}
+      return json({ catalog: CATALOG, wives: WIVES, overrides: overrides });
+    }
+    if (route === 'admin/catalog' && method === 'PUT') {
+      if (!(await requireAdmin(db, request))) return json({ error: 'Acesso de admin necessário.' }, 403);
+      const body = await request.json();
+      const id = String(body.id || '');
+      if (!CATALOG[id] && !WIVES[id]) return json({ error: 'Item desconhecido.' }, 404);
+      const row = await db.prepare("SELECT value FROM settings WHERE key = 'catalog_overrides'").first();
+      let overrides = {}; try { overrides = JSON.parse(row ? row.value : '{}'); } catch (e) {}
+      const clean = {};
+      ['hp','atk','xp','gold'].forEach(function (k) {
+        if (body.values && body.values[k] != null)
+          clean[k] = Math.max(0, Math.min(100000, Math.floor(body.values[k])));
+      });
+      if (body.values && body.values.def != null)
+        clean.def = Math.max(0, Math.min(0.9, Number(body.values.def)));
+      overrides[id] = clean;
+      await db.prepare(`INSERT INTO settings (key, value) VALUES ('catalog_overrides', ?)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
+        .bind(JSON.stringify(overrides)).run();
+      return json({ ok: true, id: id, values: clean });
+    }
+    if (route === 'admin/db' && method === 'GET') {
+      if (!(await requireAdmin(db, request))) return json({ error: 'Acesso de admin necessário.' }, 403);
+      const tables = {};
+      for (const name of ['users','sessions','saves','settings']) {
+        const r = await db.prepare('SELECT COUNT(*) AS n FROM ' + name).first();
+        tables[name] = r.n;
+      }
+      const saves = await db.prepare(
+        `SELECT u.username, s.updated_at, LENGTH(s.state) AS bytes
+         FROM saves s JOIN users u ON u.id = s.user_id ORDER BY s.updated_at DESC LIMIT 100`).all();
+      return json({ tables: tables, saves: saves.results || [] });
     }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
