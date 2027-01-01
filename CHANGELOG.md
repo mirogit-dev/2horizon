@@ -1,5 +1,12 @@
 # Changelog
 
+## Chegada da expedição — 2027-01-01
+- Pablo's field report: on arrival the hero icon sat on top of the place,
+  hiding it, and nothing happened. Fixed both: standing at a place, hero
+  and companion now flank the node (northwest/northeast) so its icon stays
+  visible and tappable — on the route they still walk the line — and
+  arriving by expedition opens the place's card immediately.
+
 ## Rota da expedição no mapa — 2027-01-01
 - Sending an expedition now draws its route on the map (Pablo's idea):
   orange dotted line to the destination with a highlight ring, the

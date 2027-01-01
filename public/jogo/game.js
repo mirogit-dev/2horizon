@@ -246,6 +246,8 @@
     addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
     toast('Você chegou a ' + n.name, 'ui_map_compass.webp');
     save(); render();
+    /* Chegou: abre o cartão do local na hora, para agir sem caçar o ícone. */
+    openSheet('node');
   }
   function collect(n) {
     var now = Date.now();
@@ -920,7 +922,12 @@
   }
   function updateHeroMarker() {
     if (!map || typeof L === 'undefined') return;
-    var p = expeditionPos() || nodePos(node(S.pos));
+    var base = expeditionPos() || nodePos(node(S.pos));
+    /* Parado num local, o herói fica ao lado do ponto — nunca em cima,
+       para o ícone do local continuar visível e tocável. Andando na
+       rota, ele vai sobre a linha. */
+    var p = S.expedition ? base
+      : { lat: base.lat + 0.00085, lng: base.lng - 0.00155 };
     if (!heroMarker) {
       heroMarker = L.marker([p.lat, p.lng], { icon: heroIcon(), zIndexOffset: 1000 })
         .addTo(map).bindTooltip('Você')
@@ -928,8 +935,10 @@
     } else {
       heroMarker.setLatLng([p.lat, p.lng]);
     }
-    // A companheira fica ao lado do herói no mapa.
-    var cp = { lat: p.lat + 0.0003, lng: p.lng + 0.0022 };
+    // A companheira fica do outro lado do ponto, também sem tampá-lo.
+    var cp = S.expedition
+      ? { lat: base.lat + 0.0003, lng: base.lng + 0.0022 }
+      : { lat: base.lat + 0.00085, lng: base.lng + 0.00155 };
     if (!companionMarker) {
       companionMarker = L.marker([cp.lat, cp.lng], { icon: companionIcon(), zIndexOffset: 900 })
         .addTo(map).bindTooltip(companion().name)
