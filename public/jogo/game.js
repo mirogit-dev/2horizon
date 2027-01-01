@@ -1014,6 +1014,7 @@
     else if (sheet === 'personagem') html += sheetPersonagem();
     else if (sheet === 'personalizar') html += sheetPersonalizar();
     else if (sheet === 'esposa') html += sheetEsposa();
+    else if (sheet === 'amizades') html += sheetAmizades();
     else if (sheet === 'inventario') html += sheetInventario();
     else if (sheet === 'equipamento') html += sheetEquipamento();
     else if (sheet === 'construir') html += sheetConstruir();
@@ -1403,6 +1404,29 @@
     });
     return html;
   }
+
+  function sheetAmizades() {
+    var html = '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
+      '<h2>👥 Amizades</h2></div>' +
+      '<p class="muted">👍 Like = aura azul no mapa · 👎 Dislike = aura vermelha. Toque de novo para remover.</p>' +
+      '<div class="btn-row"><input id="friend-nick" type="text" placeholder="Nick do jogador (login)" ' +
+      'style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)">' +
+      '<button class="btn btn-primary" data-act="friend-add" type="button">Adicionar 👍</button></div>';
+    var names = Object.keys(S.reactions || {});
+    if (!names.length) html += '<p class="muted">Nenhum jogador marcado ainda. Adicione pelo nick ou na Competição.</p>';
+    names.forEach(function (u) {
+      var r = S.reactions[u];
+      html += '<div class="row"><div class="grow"><b><a class="player-link" href="/jogador/' + u +
+        '" target="_blank" rel="noopener">@' + esc(u) + '</a></b><small>' +
+        (r === 'like' ? '👍 Like · aura azul' : '👎 Dislike · aura vermelha') + '</small></div>' +
+        '<button class="btn btn-ghost react-btn' + (r === 'like' ? ' liked' : '') +
+        '" data-react="like|' + u + '" type="button">👍</button>' +
+        '<button class="btn btn-ghost react-btn' + (r === 'dislike' ? ' disliked' : '') +
+        '" data-react="dislike|' + u + '" type="button">👎</button>' +
+        '<button class="btn btn-ghost react-btn" data-react-remove="' + u + '" type="button">✕</button></div>';
+    });
+    return html;
+  }
   function sheetPersonalizar() {
     return '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
       '<h2>🎨 Personalizar</h2></div>' +
@@ -1428,6 +1452,7 @@
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
       '<button class="btn btn-primary btn-block" data-open="personalizar" type="button">🎨 Personalizar</button>' +
+      '<button class="btn btn-ghost btn-block" data-open="amizades" type="button">👥 Amizades</button>' +
       '';
     return html;
   }
@@ -2219,6 +2244,24 @@
         if (S.reactions[parts[1]] === parts[0]) delete S.reactions[parts[1]];
         else S.reactions[parts[1]] = parts[0];
         toast(parts[0] === 'like' ? '👍 Aura azul para esse jogador!' : '👎 Aura vermelha para esse jogador!');
+        save(); renderSheet(); refreshBuildings();
+      });
+    });
+    root.querySelectorAll('[data-react-remove]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (S.reactions) delete S.reactions[b.dataset.reactRemove];
+        save(); renderSheet(); refreshBuildings();
+      });
+    });
+    root.querySelectorAll('[data-act="friend-add"]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var input = document.getElementById('friend-nick');
+        var nick = (input.value || '').trim().toLowerCase().replace(/^@/, '');
+        if (!/^[a-z0-9_]{3,20}$/.test(nick)) { toast('Nick inválido.'); return; }
+        if (account && nick === account.username) { toast('Esse é você 😄'); return; }
+        S.reactions = S.reactions || {};
+        S.reactions[nick] = 'like';
+        toast('👍 @' + nick + ' adicionado com aura azul!');
         save(); renderSheet(); refreshBuildings();
       });
     });
