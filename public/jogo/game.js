@@ -569,7 +569,7 @@
     if (S.energy < cost) { toast('⚡ Energia insuficiente — descanse ou use uma ração (+60).'); return false; }
     S.energy -= cost; S.energyTs = Date.now();
     if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
-    else { S.pos = n.id; S.heroAt = null; }
+    else { S.pos = n.id; S.heroAt = nodePos(n); }
     selectedId = n.id; discover(n);
     addLog('🧭 Você viajou para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡).');
     refreshWorld(); fetchPoisAroundHero();
@@ -595,7 +595,7 @@
         lat:S.expedition.toPos.lat, lng:S.expedition.toPos.lng, img:'marker_player_flag.webp' };
     S.expedition = null;
     if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
-    else { S.pos = n.id; S.heroAt = null; }
+    else { S.pos = n.id; S.heroAt = nodePos(n); }
     selectedId = n.id; discover(n);
     refreshWorld(); fetchPoisAroundHero();
     addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
@@ -1548,7 +1548,7 @@
       '<div class="stat-line"><span>⚡ Energia de jornada</span><b>' + S.energy + ' / ' + ENERGY_MAX + '</b></div>' +
       '<div class="stat-line"><span>🪙 Ouro</span><b>' + S.gold + '</b></div>' +
       '<div class="stat-line"><span>🏆 Pontos de território</span><b>' + playerPoints() + ' pts</b></div>' +
-      '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc(node(S.pos).name) + '</b></div>' +
+      '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc((node(S.pos) || {}).name || 'Explorando o mapa') + '</b></div>' +
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
       '<button class="btn btn-primary btn-block" data-open="personalizar" type="button">🎨 Personalizar</button>' +
