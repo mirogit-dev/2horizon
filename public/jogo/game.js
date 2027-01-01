@@ -805,6 +805,45 @@
     return cost;
   }
   function buildingCap() { return 3 + Math.floor(S.level / 2); }
+
+  /* Círculos de segurança (50 m): ajudam a posicionar sem sobrepor.
+     Verde = pode construir; vermelho = proibido. */
+  function circlePolygon(lat, lng, radiusM) {
+    var pts = [];
+    for (var i = 0; i <= 48; i++) {
+      var ang = (i / 48) * 2 * Math.PI;
+      var dLat = (radiusM * Math.cos(ang)) / 111320;
+      var dLng = (radiusM * Math.sin(ang)) / (111320 * Math.cos(lat * Math.PI / 180));
+      pts.push([lng + dLng, lat + dLat]);
+    }
+    return pts;
+  }
+  function drawSafetyCircles(spot, forbidden) {
+    if (!map || !map.getSource) return;
+    var features = (S.buildings || []).concat(S.rivalBuildings || []).map(function (x) {
+      return { type:'Feature', properties:{ kind:'existing' },
+        geometry:{ type:'Polygon', coordinates:[circlePolygon(x.lat, x.lng, 50)] } };
+    });
+    if (spot) features.push({ type:'Feature',
+      properties:{ kind: forbidden ? 'forbidden' : 'ok' },
+      geometry:{ type:'Polygon', coordinates:[circlePolygon(spot.lat, spot.lng, 50)] } });
+    var data = { type:'FeatureCollection', features:features };
+    if (map.getSource('safety-circles')) { map.getSource('safety-circles').setData(data); return; }
+    if (!map.isStyleLoaded || !map.isStyleLoaded()) return;
+    map.addSource('safety-circles', { type:'geojson', data:data });
+    map.addLayer({ id:'safety-circles-fill', type:'fill', source:'safety-circles',
+      paint:{ 'fill-color':['match', ['get','kind'],
+        'forbidden', '#e05252', 'ok', '#57c785', '#f2c94c'],
+        'fill-opacity':0.22 } });
+    map.addLayer({ id:'safety-circles-line', type:'line', source:'safety-circles',
+      paint:{ 'line-color':['match', ['get','kind'],
+        'forbidden', '#e05252', 'ok', '#57c785', '#f2c94c'],
+        'line-width':2, 'line-dasharray':[2,1.5] } });
+  }
+  function clearSafetyCircles() {
+    if (!map || !map.getSource || !map.getSource('safety-circles')) return;
+    map.getSource('safety-circles').setData({ type:'FeatureCollection', features:[] });
+  }
   var pendingBuild = null;
   function build(b) {
     var count = S.buildings.filter(function (x) { return x.id === b.id; }).length;
@@ -822,6 +861,7 @@
       '🏗️ Toque no mapa no ponto exato onde quer construir: ' + b.name + ' (mín. 50 m de outra construção).';
     document.getElementById('build-confirm').hidden = true;
     document.getElementById('build-banner').hidden = false;
+    drawSafetyCircles(null, false);
     if (map) { var p = heroPos(); map.flyTo({ center:[p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 700 }); }
   }
   function proposeBuildSpot(lat, lng) {
@@ -832,6 +872,7 @@
     var near = all.filter(function (x) { return haversineM(spot, x) < 50; })[0];
     var text = document.getElementById('build-banner-text');
     var confirmBtn = document.getElementById('build-confirm');
+    drawSafetyCircles(spot, !!near);
     if (near) {
       text.textContent = '🚫 Muito perto de outra construção (' +
         Math.round(haversineM(spot, near)) + ' m). Mínimo 50 m — toque em outro ponto.';
@@ -849,6 +890,7 @@
   }
   function cancelBuild() {
     pendingBuild = null;
+    clearSafetyCircles();
     if (pendingMarker) { pendingMarker.remove(); pendingMarker = null; }
     document.getElementById('build-banner').hidden = true;
   }
@@ -2690,6 +2732,9 @@
   // ---------- Nascimento (spawn) ----------
   var pendingSpawn = null, pendingMarker = null;
   function proposeSpawn(lat, lng, label) {
+    var spot = { lat:lat, lng:lng };
+    var nearSpawn = (S.rivalBuildings || []).some(function (x) { return haversineM(spot, x) < 50; });
+    drawSafetyCircles(spot, nearSpawn);
     pendingSpawn = { lat:lat, lng:lng, label:label };
     document.getElementById('spawn-modal').hidden = true;
     var banner = document.getElementById('spawn-banner');
