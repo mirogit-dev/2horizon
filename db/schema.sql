@@ -1,11 +1,11 @@
 -- 2Horizon — esquema inicial do Cloudflare D1 (SQLite)
--- Decisão do Pablo (31/12/2026): D1 + registro simples,
+-- Decisão do Diretor (31/12/2026): D1 + registro simples,
 -- um personagem por conta, exclusão de personagem bem feita
 -- para não estimular contas múltiplas.
 
 PRAGMA foreign_keys = ON;
 
--- Conta (registro simples: só login + senha, sem e-mail — decisão do Pablo)
+-- Conta (registro simples: só login + senha, sem e-mail — decisão do Diretor)
 CREATE TABLE users (
   id            TEXT PRIMARY KEY,              -- uuid
   username      TEXT NOT NULL UNIQUE,          -- login único, sempre minúsculo

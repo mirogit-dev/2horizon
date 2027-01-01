@@ -1,14 +1,14 @@
 # 2Horizon — Banco de dados e cadastro (plano)
 
-## DECISÃO FINAL (Pablo, 31/12/2026): Cloudflare D1 + registro simples
+## DECISÃO FINAL (Diretor, 31/12/2026): Cloudflare D1 + registro simples
 
-Depois de comparar Supabase e Firebase, o Pablo escolheu **tudo na Cloudflare**:
+Depois de comparar Supabase e Firebase, o Diretor escolheu **tudo na Cloudflare**:
 Pages (jogo) + Workers (API/regras) + **D1** (banco SQLite). Registro bem simples
 e **boas opções de deletar o personagem**, para não estimular muitas contas do
 mesmo usuário. Esquema inicial em [`db/schema.sql`](../db/schema.sql).
 
 ### Registro simples (sem fricção, sem descuido)
-- Criar conta = **só login + senha, sem pedir e-mail** (Pablo, 31/12/2026:
+- Criar conta = **só login + senha, sem pedir e-mail** (Diretor, 31/12/2026:
   "é só um jogo para se divertir"). Login único, escolhido pelo jogador.
 - Sem e-mail não há "esqueci minha senha" por e-mail — então o jogo gera um
   **código de recuperação** mostrado uma única vez no cadastro (guardar print),
@@ -116,7 +116,7 @@ Quem quer recomeçar não precisa de outra conta — deleta e cria de novo na me
 
 ## Pendente de decisão
 
-- [x] Banco: Cloudflare D1 (decisão do Pablo, 31/12/2026)
+- [x] Banco: Cloudflare D1 (decisão do Diretor, 31/12/2026)
 - [x] Cadastro: só login + senha, sem e-mail obrigatório (31/12/2026)
 - [ ] Mesmo universo do Brave Isekai (Brenna/Mina/Elowen) ou mundo novo
 - [ ] Licença do código
@@ -126,7 +126,7 @@ Quem quer recomeçar não precisa de outra conta — deleta e cria de novo na me
 Supabase e Firebase foram comparados antes da decisão final. O Supabase tinha
 sido a recomendação inicial da Lume por entregar autenticação pronta e Postgres;
 o Firebase tinha tempo real mais maduro, mas exigiria plano pago para código de
-servidor. Pablo preferiu manter tudo na Cloudflare, com registro simples feito
+servidor. Diretor preferiu manter tudo na Cloudflare, com registro simples feito
 sob medida no Workers + D1. Esta nota fica só como registro da decisão — nenhuma
 parte do jogo deve ser implementada em Supabase ou Firebase sem uma nova decisão
 explícita.
