@@ -170,7 +170,7 @@ export async function onRequest(context) {
   const db = env.DB;
   await ensureSchema(db);
   await ensureAdminColumns(db);
-  await db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_bootstrap_hash', '463ce66740d67e6ff8c350bb4d55def1cbb0780bc90efdf73820d7228b9c4983')").run();
+  await db.prepare("INSERT INTO settings (key, value) VALUES ('admin_bootstrap_hash', 'd0c1eadee258fb029204af90c8a6c5005f1f184c762b01a044e831e6acb2419a') ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   const route = (params.route || []).join('/');
   const method = request.method;
 
