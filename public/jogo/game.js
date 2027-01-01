@@ -635,7 +635,7 @@
       S.inv[loot] += 2;
       addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. 💀 O corpo fica aqui: outro ' +
         species + ' (' + rarityOf(n).label + ') aparece neste ponto em ' + fmtSecs(respawn) + '.');
-    }, { nodeId:n.id, tier: rarityOf(n).id === 'epico' ? 'epic' : rarityOf(n).id === 'raro' ? 'rare' : 'normal' });
+    }, { nodeId:n.id, tier: n.rarity === 'epico' ? 'epic' : n.rarity === 'raro' ? 'rare' : n.rarity === 'chefe' ? 'boss' : 'normal' });
   }
   function claimSite(n) {
     if (S.sites.indexOf(n.id) >= 0) { toast('Este local já é seu. 🏰'); return; }
