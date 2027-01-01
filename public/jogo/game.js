@@ -1428,7 +1428,7 @@
         if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
           '</b><small>' + esc(built.place || '') + ' · Nv. ' + (built.level || 1) + '/' + BUILDING_MAX_LEVEL +
           ' · vida ' + built.hp + '/' + buildingMaxHp(bb, built) +
-          (bb.produces ? ' · produz ' + (built.level || 1) + 'x ' + RES[bb.produces].name + '/min' : ' · âncora de conquista') +
+          (bb.produces ? ' · produz ' + (built.level || 1) + 'x ' + RES[bb.produces].name + '/min' : bb.id === 'camp' ? ' · sua base fortificada' : ' · âncora de conquista') +
           '</small></div>' +
           ((built.level || 1) < BUILDING_MAX_LEVEL
             ? '<button class="btn btn-primary" data-upgrade="' + (built.uid || built.id) + '" type="button">⬆️ UP (' +
@@ -1462,7 +1462,7 @@
       });
     }
     html += '<p class="muted">Construções: <b>' + S.buildings.length + '/' + buildingCap() +
-      '</b> no seu nível · mínimo 150 m entre elas · UP até o nível 5 (mais vida, produção e defesa).</p>';
+      '</b> no seu nível · mínimo 50 m entre construções · UP até o nível 5 (mais vida, produção e defesa).</p>';
     html += '<h3>🏗️ Construir no seu território</h3>';
     BUILDINGS.filter(function (b) { return !b.hidden || (b.id === 'camp' && !(S.buildings || []).some(function (x) { return x.id === 'camp'; })); }).forEach(function (b) {
       var ownedCount = S.buildings.filter(function (x) { return x.id === b.id; }).length;
@@ -1699,7 +1699,7 @@
       { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
         body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
       { id:'limites', icon:'🏰', title:'Limites e upgrades', sub:'Nada de apelão — fortaleza se constrói',
-        body:'<p>Para ninguém dominar o mapa sozinho: cada edifício tem limite por personagem (Posto de Fronteira: 2; os demais: 1), o total de construções cresce com seu nível e construções próprias precisam de 150 m entre si. Em compensação, cada edifício sobe até o <b>nível 5</b> com UP: mais vida, produção multiplicada e defesa que reduz o dano dos ataques. Um Posto de Fronteira nível 5 é um desafio de verdade para derrubar — e derrubar remove a construção e seus elos do mapa.</p>' },
+        body:'<p>Para ninguém dominar o mapa sozinho: cada edifício tem limite por personagem (Posto de Fronteira: 2; os demais: 1), o total de construções cresce com seu nível e construções precisam de 50 m entre si, com círculos de segurança para posicionar. Em compensação, cada edifício sobe até o <b>nível 5</b> com UP: mais vida, produção multiplicada e defesa que reduz o dano dos ataques. Um Posto de Fronteira nível 5 é um desafio de verdade para derrubar — e derrubar remove a construção e seus elos do mapa.</p>' },
       { id:'oficina', icon:'⚒️', title:'Oficina e Construir', sub:'Cada coisa no seu menu',
         body:'<p><b>Oficina</b>: poções, comida e materiais (tábuas, tijolos, lingotes) — e a futura forja de equipamentos. <b>Construir</b>: só edifícios, que ficam onde você os constrói, visíveis para todos e destruíveis. O <b>Posto de Fronteira</b> (até 2 por personagem) é a âncora de conquista: ligue os dois postos a um monumento dominado para fechar a região — ela vale <b>2 pontos por km²</b> para sua nação no ranking global.</p>' },
       { id:'energia-vida', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
