@@ -347,7 +347,7 @@
   if (S.hero !== 'f') S.hero = 'm'; // save antigo: masculino
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
-  var account = null, cloudTimer = null, serverPlayers = null;
+  var account = null, cloudTimer = null, serverPlayers = null, serverNations = null;
   function save() {
     if (account) {
       clearTimeout(cloudTimer);
@@ -1130,6 +1130,9 @@
       '. Alcance o nível 3 para jurar lealdade a uma nação.</p>';
     html += '<h3>🏆 Ranking global das nações</h3>';
     var nationBase = { tawara:1240, eldana:1510, hikaria:1385, zahara:980, pelagia:860, glacien:0 };
+    if (serverNations) Object.keys(serverNations).forEach(function (id) {
+      nationBase[id] = (nationBase[id] || 0) + serverNations[id];
+    });
     NATIONS.slice().sort(function (a, b) {
       return ((nationBase[b.id] || 0) + (mine && mine.id === b.id ? conquestPoints() : 0)) -
              ((nationBase[a.id] || 0) + (mine && mine.id === a.id ? conquestPoints() : 0));
@@ -1413,12 +1416,17 @@
       });
       var simulated = (S.rivalBuildings || []).filter(function (rb) { return !rb.real; });
       S.rivalBuildings = simulated.concat(real);
+      Object.keys(d.marcos || {}).forEach(function (id) {
+        var remote = d.marcos[id];
+        var local = S.marcos[id];
+        if (!local || (remote.ts || 0) > (local.ts || 0)) S.marcos[id] = remote;
+      });
       refreshMarkers(); render();
     }).catch(function () {});
   }
   function loadLeaderboard() {
     api('leaderboard').then(function (d) {
-      serverPlayers = d.players || [];
+      serverPlayers = d.players || []; serverNations = d.nations || null;
       if (sheet === 'ranking') renderSheet();
     }).catch(function () {});
   }

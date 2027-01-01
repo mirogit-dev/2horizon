@@ -186,7 +186,11 @@ export async function onRequest(context) {
         return { username: r.username, nation: st.nation || null,
           level: st.level || 1, points: points };
       }).sort(function (a, b) { return b.points - a.points; }).slice(0, 50);
-      return json({ players: list });
+      const nationPoints = {};
+      list.forEach(function (pl) {
+        if (pl.nation) nationPoints[pl.nation] = (nationPoints[pl.nation] || 0) + pl.points;
+      });
+      return json({ players: list, nations: nationPoints });
     }
     if (route === 'world' && method === 'GET') {
       const user = await currentUser(db, request);
@@ -204,7 +208,18 @@ export async function onRequest(context) {
             nation: st.nation || null, place: b.place || '' });
         });
       });
-      return json({ buildings: buildings.slice(0, 300) });
+      const marcos = {};
+      (rows.results || []).forEach(function (r) {
+        let st = {};
+        try { st = JSON.parse(r.state); } catch (e) {}
+        if (!st.nation) return;
+        Object.keys(st.marcos || {}).forEach(function (id) {
+          const m = st.marcos[id];
+          if (m && m.owner === st.nation && (!marcos[id] || (m.ts || 0) > (marcos[id].ts || 0)))
+            marcos[id] = { owner: st.nation, level: m.level || 1, ts: m.ts || 0, by: r.username };
+        });
+      });
+      return json({ buildings: buildings.slice(0, 300), marcos: marcos });
     }
     if (route === 'attack-building' && method === 'POST') {
       const user = await currentUser(db, request);
