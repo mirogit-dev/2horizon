@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.18.2';
+  var GAME_VERSION = '0.18.3';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -428,11 +428,8 @@
     fetch('/version.json?t=' + Date.now(), { cache:'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.version && d.version !== GAME_VERSION &&
-            sessionStorage.getItem('2h-reloaded') !== d.version) {
-          sessionStorage.setItem('2h-reloaded', d.version);
-          toast('🔄 Atualizando o jogo para a versão ' + d.version + '…');
-          setTimeout(function () { location.reload(); }, 600);
+        if (d.version && d.version !== GAME_VERSION) {
+          toast('🔄 Nova versão ' + d.version + ' disponível. Feche e abra o jogo para atualizar.');
         }
       }).catch(function () {});
   }
