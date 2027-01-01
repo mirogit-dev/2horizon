@@ -1580,7 +1580,7 @@
     var rows;
     if (serverPlayers && serverPlayers.length) {
       rows = serverPlayers.map(function (p) {
-        return { name:p.username, pts:p.points, me: account && p.username === account.username };
+        return { name:(p.heroName || p.username), pts:p.points, me: account && p.username === account.username };
       });
       if (!rows.some(function (r) { return r.me; }))
         rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
