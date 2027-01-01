@@ -95,6 +95,26 @@ function validateState(st) {
   return null;
 }
 
+
+/* Anti-salto: compara com o save anterior. Progresso tem ritmo —
+   nível, XP, ouro e itens não pulam de uma vez. */
+function validateDelta(prev, next, elapsedSec) {
+  if (!prev || !prev.level) return null;
+  var t = Math.max(60, elapsedSec || 0);
+  if (next.level - prev.level > 2) return 'Nível subiu rápido demais.';
+  if (next.xp - prev.xp > 2000 + t * 20) return 'XP subiu rápido demais.';
+  if (next.gold - prev.gold > 5000 + t * 50) return 'Ouro subiu rápido demais.';
+  var pinv = prev.inv || {}, ninv = next.inv || {};
+  for (var k in ninv) {
+    if ((ninv[k] || 0) - (pinv[k] || 0) > 500 + t * 5) return 'Itens surgiram rápido demais.';
+  }
+  if ((next.buildings || []).length - (prev.buildings || []).length > 1)
+    return 'Construções surgiram rápido demais.';
+  if (prev.nation && next.nation && prev.nation !== next.nation &&
+      (next.links || []).length > 0) return 'Troca de nação mantém links.';
+  return null;
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: 'Banco de dados ainda não conectado (binding DB).' }, 503);
@@ -156,6 +176,14 @@ export async function onRequest(context) {
       const body = await request.json();
       const problem = validateState(body.state);
       if (problem) return json({ error: 'Save recusado pelo servidor: ' + problem }, 422);
+      const prevRow = await db.prepare('SELECT state, updated_at FROM saves WHERE user_id = ?')
+        .bind(user.id).first();
+      if (prevRow) {
+        let prev = null;
+        try { prev = JSON.parse(prevRow.state); } catch (e) {}
+        const jump = validateDelta(prev, body.state, (Date.now() - prevRow.updated_at) / 1000);
+        if (jump) return json({ error: 'Save recusado pelo servidor: ' + jump }, 422);
+      }
       const state = JSON.stringify(body.state || {});
       if (state.length > 512 * 1024) return json({ error: 'Save muito grande.' }, 413);
       await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
