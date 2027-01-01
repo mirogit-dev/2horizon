@@ -1006,6 +1006,7 @@
     else if (sheet === 'perto') html += sheetPerto();
     else if (sheet === 'natela') html += sheetNaTela();
     else if (sheet === 'personagem') html += sheetPersonagem();
+    else if (sheet === 'personalizar') html += sheetPersonalizar();
     else if (sheet === 'inventario') html += sheetInventario();
     else if (sheet === 'equipamento') html += sheetEquipamento();
     else if (sheet === 'construir') html += sheetConstruir();
@@ -1362,15 +1363,21 @@
   }
 
   function heroRows() {
-    var html = '';
+    var html = '<div class="create-heroes">';
     Object.keys(HEROES).forEach(function (k) {
       var h = HEROES[k];
-      html += '<div class="row"><img class="portrait-img" src="' + ART + h.portrait + '" alt=""><div class="grow"><b>' + h.label + '</b>' +
-        '<small>' + h.name + '</small></div>' +
-        (S.hero === k ? '<span class="tag">Atual ✅</span>'
-          : '<button class="btn btn-ghost" data-hero="' + k + '" type="button">Escolher</button>') + '</div>';
+      html += '<button type="button" class="create-hero' + (S.hero === k ? ' selected' : '') +
+        '" data-hero="' + k + '"><img src="' + ART + h.portrait + '?v=2" alt="">' +
+        '<b>' + h.label + '</b>' + (S.hero === k ? '<small>Atual ✅</small>' : '') + '</button>';
     });
-    return html;
+    return html + '</div>';
+  }
+
+  function sheetPersonalizar() {
+    return '<div class="screen-head"><button class="back-btn" data-sheet="personagem" type="button">‹ Personagem</button>' +
+      '<h2>🎨 Personalizar</h2></div>' +
+      '<h3 style="margin-top:0">Avatar</h3>' + heroRows() +
+      '<p class="muted">Trocar o avatar não muda nome, nível nem progresso.</p>';
   }
 
   function sheetPersonagem() {
@@ -1389,7 +1396,7 @@
       '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc(node(S.pos).name) + '</b></div>' +
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
-      '<h3>Aparência</h3>' + heroRows() +
+      '<button class="btn btn-primary btn-block" data-sheet="personalizar" type="button">🎨 Personalizar</button>' +
       '<h3>💍 Esposas</h3>' + companionRows();
     return html;
   }
@@ -1716,7 +1723,7 @@
           '<li>Colete recursos, lute com monstros, fabrique itens e construa seu território.</li>' +
           '<li>O botão amarelo grande abre o menu; o botão de espadas leva ao monstro vivo mais perto.</li>' +
           '<li>Subir de nível restaura sua vida e aumenta a vida máxima em <b>+15</b> por nível.</li>' +
-          '<li>Em <b>Menu → Personagem → Aparência</b> você escolhe entre herói e heroína — troca a arte sem perder progresso.</li>' +
+          '<li>Em <b>Menu → Personagem → Personalizar</b> você escolhe seu avatar entre 6 personagens — troca a arte sem perder progresso.</li>' +
           '<li>Aproxime bem o zoom para ver os <b>nomes das ruas</b> — ajuda a reconhecer o bairro e achar os lugares reais que viraram pontos do jogo.</li></ul>' },
       { id:'nascimento', icon:'🏠', title:'Nascimento do herói', sub:'Onde seu herói começa no mapa',
         body:'<p>No primeiro acesso você escolhe onde o herói nasce. Os pontos do mundo nascem ao redor desse lugar.</p>' +
