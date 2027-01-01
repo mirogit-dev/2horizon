@@ -322,6 +322,7 @@
     }
     return b;
   });
+  if (!S.stats) S.stats = { buildingsDestroyed:0, marcosDominated:0 };
   if (!S.rivalBuildings) {
     S.rivalBuildings = [
       { id:'tower', owner:'Kael', nation:'eldana', lat:CENTER[0]+0.004, lng:CENTER[1]-0.003, hp:220, place:'perto da Fortaleza' },
@@ -773,7 +774,6 @@
     { id:'construir',      label:'Construir',      img:'item_tabuas_madeira.webp' },
     { id:'oficina',        label:'Oficina',        img:'place_forja_ferreiro.webp' },
     { id:'missoes',        label:'Missões',        img:'item_pergaminho_selo.webp' },
-    { id:'classificacoes', label:'Classificações', img:'guild_trophy.webp' },
     { id:'compendio',      label:'Compêndio',      img:'item_livro_magico.webp' },
     { id:'wiki',           label:'Wiki',           img:'item_pergaminho.webp' },
     { id:'nacoes',         label:'Nações',         img:'ui_brasoes_espadas.webp' },
@@ -1341,17 +1341,54 @@
   }
 
   function sheetRanking() {
-    var rows = Object.keys(S.rivals).map(function (k) { return { name: k, pts: S.rivals[k], me: false }; });
-    rows.push({ name: 'Você (visitante)', pts: playerPoints(), me: true });
+    var rows = Object.keys(S.rivals).map(function (k) { return { name:k, pts:S.rivals[k], me:false }; });
+    rows.push({ name:'Você (visitante)', pts:playerPoints(), me:true });
     rows.sort(function (a, b) { return b.pts - a.pts; });
-    var html = screenHead('Classificações') +
-      '<p class="muted">Ranking da temporada. Rivais simulados por enquanto — ' +
-      'no mundo compartilhado, serão jogadores de verdade.</p><div style="height:12px"></div>';
+    var myPos = rows.findIndex(function (r) { return r.me; }) + 1;
+    var above = myPos > 1 ? rows[myPos - 2] : null;
+    var mine = myNation();
+    var fields = fieldList();
+    var area = fields.reduce(function (sum, f) { return sum + fieldAreaKm2(f); }, 0);
+    var marcosMine = Object.keys(S.marcos).filter(function (id) {
+      return S.nation && S.marcos[id].owner === S.nation; }).length;
+    var html = screenHead('🏆 Classificações') +
+      '<div class="rank-hero"><b>' + myPos + 'º lugar</b><span>' + playerPoints() + ' pts' +
+      (mine ? ' · ' + mine.name : ' · sem nação ainda (Nv. 3)') + '</span>' +
+      (above ? '<small>Faltam <b>' + (above.pts - playerPoints() + 1) + ' pts</b> para passar ' +
+        esc(above.name) + '!</small>' : '<small>👑 Você lidera. Defenda o topo!</small>') + '</div>' +
+      '<h3>🌍 Ranking global das nações</h3>';
+    var nationBase = { tawara:1240, eldana:1510, hikaria:1385, zahara:980, pelagia:860, glacien:0 };
+    NATIONS.slice().sort(function (a, b) {
+      return ((nationBase[b.id] || 0) + (mine && mine.id === b.id ? conquestPoints() : 0)) -
+             ((nationBase[a.id] || 0) + (mine && mine.id === a.id ? conquestPoints() : 0));
+    }).forEach(function (n, i) {
+      html += '<div class="row' + (mine && mine.id === n.id ? ' rank-me' : '') + '">' +
+        '<img src="' + ART + n.crest + '" alt=""><div class="grow"><b>' + (i + 1) + 'º · ' +
+        '<span style="color:' + n.color + '">' + n.name + '</span></b><small>' + n.continent +
+        (mine && mine.id === n.id ? ' · a sua nação' : '') + (n.sealed ? ' · selada' : '') +
+        '</small></div><b>' + ((nationBase[n.id] || 0) + (mine && mine.id === n.id ? conquestPoints() : 0)) + ' pts</b></div>';
+    });
+    html += '<h3>⚔️ Jogadores</h3>';
     rows.forEach(function (r, i) {
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
         (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +
-        '<div class="grow"><b>' + (i + 1) + 'º · ' + esc(r.name) + '</b></div><b>' + r.pts + ' pts</b></div>';
+        '<div class="grow"><b>' + (i === 0 ? '👑 ' : '') + (i + 1) + 'º · ' + esc(r.name) + '</b></div>' +
+        '<b>' + r.pts + ' pts</b></div>';
     });
+    html += '<h3>🎖️ Seus feitos</h3><div class="feat-grid">' +
+      '<div class="feat"><b>' + fields.length + '</b><small>regiões fechadas</small></div>' +
+      '<div class="feat"><b>' + area.toFixed(2) + ' km²</b><small>de território</small></div>' +
+      '<div class="feat"><b>' + marcosMine + '</b><small>marcos da sua nação</small></div>' +
+      '<div class="feat"><b>' + (S.stats ? S.stats.buildingsDestroyed : 0) + '</b><small>construções derrubadas</small></div>' +
+      '<div class="feat"><b>' + S.progress.win3 + '</b><small>batalhas vencidas</small></div>' +
+      '<div class="feat"><b>' + Object.keys(S.discovered || {}).length + '</b><small>lugares descobertos</small></div>' +
+      '</div>' +
+      '<h3>🏅 Títulos históricos</h3>' +
+      '<p class="muted">Sem temporadas: o mundo é contínuo e os títulos ficam para sempre. ' +
+      'Primeira região fechada, maior território, derrubador de fortalezas, explorador de ' +
+      'lugares remotos — quem fizer primeiro, entra para a história do mapa.</p>' +
+      '<p class="muted">Rivais simulados por enquanto — no mundo compartilhado, ' +
+      'serão jogadores de verdade, de qualquer lugar do planeta.</p>';
     return html;
   }
 
@@ -1836,7 +1873,8 @@
         battle(foe, foe.name, function () {
           S.rivalBuildings = S.rivalBuildings.filter(function (x) { return x !== rb; });
           S.inv[tpl.produces] += 5;
-          addLog('💥 Você destruiu a <b>' + tpl.name + ' de ' + esc(rb.owner) + '</b>! Saque: 5x ' + RES[tpl.produces].name + '.');
+          if (!S.stats) S.stats = { buildingsDestroyed:0, marcosDominated:0 }; S.stats.buildingsDestroyed++;
+          addLog('💥 Você destruiu a <b>' + tpl.name + ' de ' + esc(rb.owner) + '</b>! Saque: 5x ' + (tpl.produces ? RES[tpl.produces].name : 'ouro') + '.');
           toast('💥 Construção rival destruída!', tpl.img);
           save(); render();
         });
@@ -2500,6 +2538,8 @@
     if (sheet === 'menu') closeSheet(); else openSheet('menu');
   });
   document.getElementById('btn-quests').addEventListener('click', function () { openSheet('missoes'); });
+    var rankBtn = document.getElementById('btn-ranking');
+    if (rankBtn) rankBtn.addEventListener('click', function () { openSheet('classificacoes'); });
   document.getElementById('btn-onscreen').addEventListener('click', function () {
     if (sheet === 'natela') closeSheet(); else openSheet('natela');
   });

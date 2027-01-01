@@ -524,3 +524,13 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 #battle-bar .track i{display:block;height:100%;background:linear-gradient(90deg,#e05244,#ffd166)}
 
 .menu-footer{text-align:center;color:var(--muted);font-size:.72rem;line-height:1.5;margin:18px 0 4px}
+
+#btn-ranking img{width:30px;height:30px;object-fit:contain}
+.rank-hero{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:18px;
+  background:linear-gradient(135deg,rgba(232,193,90,.22),rgba(232,193,90,.06));
+  border:1px solid rgba(232,193,90,.45);margin-bottom:6px}
+.rank-hero b{font-size:1.25rem}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.feat b{font-size:1.05rem}.feat small{color:var(--muted);font-size:.68rem;line-height:1.2}
