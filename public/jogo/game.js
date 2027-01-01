@@ -1104,11 +1104,15 @@
     var d = distFromHero(n), cost = energyCost(d), here = d <= 250 && !S.expedition;
     var action = '';
     if (S.expedition) action = '<p class="muted">🧭 Expedição a caminho — aguarde a chegada.</p>';
-    else if (!here && d > 300) action =
-      '<button class="btn btn-primary btn-block" data-act="expedition" type="button">🧭 Expedição (' + Math.ceil(cost / 2) + '⚡)</button>' +
-      '<button class="btn btn-ghost btn-block" data-act="travel" type="button">🚶 Viajar agora (' + cost + '⚡)</button>';
-    else if (!here) action =
-      '<button class="btn btn-primary btn-block" data-act="travel" type="button">🚶 Viajar até lá (' + cost + '⚡)</button>';
+    else if (!here) {
+      var goLabel = n.type === 'res' ? '🎒 Ir e coletar ' + RES[n.res].name
+        : n.type === 'monster' ? '⚔️ Ir e lutar' : '🚶 Viajar até lá';
+      var goAct = n.type === 'res' ? 'goto-collect' : n.type === 'monster' ? 'goto-fight' : 'travel';
+      action = '<button class="btn btn-primary btn-block" data-act="' + goAct +
+        '" type="button">' + goLabel + ' (' + cost + '⚡)</button>' +
+        (d > 300 ? '<button class="btn btn-ghost btn-block" data-act="expedition" type="button">🧭 Expedição idle (' +
+          Math.ceil(cost / 2) + '⚡)</button>' : '');
+    }
     else if (n.type === 'monster') {
       var mcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
       action = '<p class="muted">' + esc(n.species || n.name) + ' · ' + rarityOf(n).label +
@@ -2169,6 +2173,8 @@
         var n = node(selectedId), act = b.dataset.act;
         if (act === 'travel') { if (travel(n)) { save(); render(); } }
         else if (act === 'expedition') startExpedition(n);
+        else if (act === 'goto-collect') { if (travel(n)) { save(); collect(n); } }
+        else if (act === 'goto-fight') { if (travel(n)) { save(); render(); fightMonster(n); } }
         else if (act === 'collect') collect(n);
         else if (act === 'fight') fightMonster(n);
         else if (act === 'claim') claimSite(n);
