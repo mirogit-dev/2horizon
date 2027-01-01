@@ -553,7 +553,7 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 .account-form input{padding:12px 14px;border-radius:14px;border:1px solid var(--line);
   background:rgba(255,255,255,.06);color:var(--ink);font-size:1rem}
 
-#login-gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+#login-gate{position:fixed;inset:0;z-index:5000;overflow-y:auto;display:grid;place-items:center;
   background:radial-gradient(120% 120% at 50% 0%,#23265c 0%,#10122e 60%,#0a0c22 100%);padding:20px}
 #login-gate[hidden]{display:none}
 .gate-card{width:min(380px,100%);display:flex;flex-direction:column;gap:10px;text-align:center;

@@ -365,8 +365,14 @@
     }
   }
   function api(path, opts) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
     return fetch('/api/' + path, Object.assign({ credentials:'same-origin',
+      signal: ctrl ? ctrl.signal : undefined,
       headers:{ 'content-type':'application/json' } }, opts || {}))
+      .then(function (r) { if (timer) clearTimeout(timer); return r; },
+            function (e) { if (timer) clearTimeout(timer);
+              throw new Error('Sem resposta do servidor. Confira a conexão e tente de novo.'); })
       .then(function (r) { return r.json().then(function (d) {
         if (!r.ok) throw new Error(d.error || 'Erro. Tente de novo.');
         return d;
@@ -398,16 +404,17 @@
     }).catch(function () { showGate(true); });
   }
   function gateAuth(action) {
-    var user = (document.getElementById('gate-user') || {}).value || '';
+    var user = ((document.getElementById('gate-user') || {}).value || '').trim().toLowerCase();
     var pass = (document.getElementById('gate-pass') || {}).value || '';
     var msg = document.getElementById('gate-msg');
+    if (msg) msg.textContent = action === 'register' ? '⏳ Criando conta…' : '⏳ Entrando…';
     api(action, { method:'POST', body: JSON.stringify({ username:user, password:pass }) })
       .then(function (d) {
         if (d.recoveryCode) alert('Conta criada! Seu código de recuperação (guarde print):\n\n' + d.recoveryCode +
           '\n\nSem ele, senha esquecida = conta perdida.');
         return api('me');
       })
-      .then(function (d) { enterGame(d.user.username, d.save); })
+      .then(function (d) { if (msg) msg.textContent = ''; enterGame(d.user.username, d.save); })
       .catch(function (e) { if (msg) msg.textContent = '⚠️ ' + e.message; });
   }
   function node(id) { return allNodes().filter(function (n) { return n.id === id; })[0]; }
