@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10122a">
+<title>2Horizon — Protótipo de mapa (OpenFreeMap + MapLibre)</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #10122a;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #f2ecff; }
+  #map { position: fixed; inset: 0; }
+  .maplibregl-ctrl-attrib { background: rgba(16,18,42,.75) !important; color: #aaa4cc; font-size: 10px; }
+  .maplibregl-ctrl-attrib a { color: #cfc9ee; }
+
+  .topbar { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); z-index: 5; background: rgba(27,30,61,.92);
+    border: 1px solid #353b6e; border-radius: 999px; padding: 7px 14px;
+    font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,.45);
+    max-width: calc(100vw - 16px); overflow: hidden; text-overflow: ellipsis; }
+  .topbar small { color: #aaa4cc; font-weight: 400; }
+
+  .hud { position: fixed; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 12px; z-index: 5;
+    display: flex; align-items: center; gap: 8px; background: rgba(27,30,61,.88);
+    border: 1px solid #353b6e; border-radius: 16px; padding: 8px 12px 8px 8px; }
+  .hud .avatar { width: 48px; height: 48px; border-radius: 50%; overflow: hidden;
+    border: 2px solid #ffc21c; background: #232850; flex: none; }
+  .hud .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transform: scale(1.6); }
+  .hud .meta { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+  .hud .badge { background: #ff8c1a; color: #1b1e3d; font-weight: 800; border-radius: 6px;
+    padding: 0 5px; font-size: 11px; margin-right: 5px; }
+  .bar { width: 118px; height: 9px; border-radius: 5px; background: #10122a; overflow: hidden; position: relative; }
+  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+  .bar.hp i { width: 82%; background: #e5484d; }
+  .bar.xp i { width: 45%; background: #4c8dff; }
+
+  .pin { width: 48px; height: 48px; border-radius: 50%; cursor: pointer;
+    border: 2.5px solid #f2ecff; box-shadow: 0 3px 10px rgba(0,0,0,.55);
+    overflow: hidden; background: #232850; }
+  .pin img { width: 100%; height: 100%; object-fit: cover; }
+  .pin.monster { border-color: #ff7a7a; background: #4a2030; }
+  .pin.res { border-color: #8fe3ae; background: #1d3a2a; }
+  .pin.site { width: 56px; height: 56px; border-color: #ffc21c; background: #3d3410; }
+  .pin.hero { width: 44px; height: 44px; border-color: #ffc21c; }
+  .pin.hero img { object-position: top center; transform: scale(1.6); }
+  .pin.companion { width: 38px; height: 38px; border-color: #cfc9ee; }
+  .pin.companion img { object-position: top center; transform: scale(1.6); }
+
+  .zoomctl { position: fixed; right: 12px; top: 38%; z-index: 5; display: flex;
+    flex-direction: column; gap: 8px; }
+  .zoomctl button, .variants button { background: rgba(27,30,61,.92); color: #f2ecff;
+    border: 1px solid #353b6e; cursor: pointer; font: inherit; }
+  .zoomctl button { width: 42px; height: 42px; border-radius: 50%; font-size: 20px; }
+
+  .variants { position: fixed; left: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+    z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+  .variants button { border-radius: 999px; padding: 7px 13px; font-size: 12.5px; text-align: left; }
+  .variants button.on { background: #ffc21c; color: #1b1e3d; border-color: #ffc21c; font-weight: 700; }
+
+  .menubtn { position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5;
+    width: 64px; height: 64px; border-radius: 50%; border: 3px solid #f2ecff;
+    background: #ffc21c; color: #1b1e3d; font-size: 26px; font-weight: 800;
+    box-shadow: 0 6px 20px rgba(0,0,0,.5); cursor: pointer; }
+  .hint { position: fixed; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+    z-index: 5; max-width: 180px; background: rgba(27,30,61,.88); border: 1px solid #353b6e;
+    border-radius: 12px; padding: 8px 10px; font-size: 11.5px; color: #cfc9ee; line-height: 1.45; }
+  #fail { position: fixed; inset: 0; z-index: 20; display: none; place-items: center;
+    background: #10122a; padding: 24px; text-align: center; }
+  #fail p { max-width: 340px; line-height: 1.55; color: #cfc9ee; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="topbar">Protótipo de mapa <small>· OpenFreeMap + MapLibre · Campos dos Goytacazes</small></div>
+
+<div class="hud" aria-hidden="true">
+  <span class="avatar"><img src="../art/hero_m01.webp" alt=""></span>
+  <span class="meta">
+    <span><span class="badge">Nv. 7</span><b>Herói visitante</b></span>
+    <span class="bar hp"><i></i></span>
+    <span class="bar xp"><i></i></span>
+  </span>
+</div>
+
+<div class="zoomctl">
+  <button id="zin" type="button" aria-label="Aproximar">+</button>
+  <button id="zout" type="button" aria-label="Afastar">−</button>
+</div>
+
+<div class="variants" role="group" aria-label="Estilo do mapa">
+  <button type="button" data-style="style.json" class="on">🌙 2Horizon Night</button>
+  <button type="button" data-style="https://tiles.openfreemap.org/styles/dark">Dark (original)</button>
+  <button type="button" data-style="https://tiles.openfreemap.org/styles/fiord">Fiord (original)</button>
+</div>
+
+<div class="hint">Pins e rota são de mentira, só para julgar o mapa no contexto do jogo. Aproxime até o zoom 16+ para ver os nomes das ruas.</div>
+<button class="menubtn" type="button" aria-label="Menu (protótipo)">☰</button>
+
+<div id="fail"><p><b>Não consegui carregar o mapa vetorial.</b><br>
+Pode ser o navegador sem WebGL ou a rede bloqueando os tiles do OpenFreeMap.
+Tente recarregar; se continuar, me avise qual aparelho/navegador você usou.</p></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(function () {
+  'use strict';
+  var CENTER = [-41.3244, -21.7545]; // Campos dos Goytacazes [lng, lat]
+  var map;
+  try {
+    map = new maplibregl.Map({
+      container: 'map',
+      style: 'style.json',
+      center: CENTER,
+      zoom: 15,
+      minZoom: 11,
+      maxZoom: 18,
+      attributionControl: { compact: false,
+        customAttribution: 'OpenFreeMap © OpenMapTiles · Data © OpenStreetMap contributors' }
+    });
+  } catch (e) {
+    document.getElementById('fail').style.display = 'grid';
+    return;
+  }
+  map.dragRotate.disable();
+  map.touchZoomRotate.disableRotation();
+
+  var loaded = false;
+  map.on('load', function () { loaded = true; });
+  setTimeout(function () {
+    if (!loaded) document.getElementById('fail').style.display = 'grid';
+  }, 12000);
+
+  // Rota falsa de expedição: pontilhada dourada + trecho andado verde.
+  var ROUTE = [[-41.3244, -21.7545], [-41.3228, -21.7538], [-41.3206, -21.7531], [-41.3179, -21.7524]];
+  function addRoute() {
+    if (map.getSource('proto-route')) return;
+    map.addSource('proto-route', { type: 'geojson', data: { type: 'Feature',
+      geometry: { type: 'LineString', coordinates: ROUTE } } });
+    map.addSource('proto-route-done', { type: 'geojson', data: { type: 'Feature',
+      geometry: { type: 'LineString', coordinates: ROUTE.slice(0, 2) } } });
+    map.addLayer({ id: 'proto-route-line', type: 'line', source: 'proto-route',
+      paint: { 'line-color': '#ffc21c', 'line-width': 5, 'line-dasharray': [0.1, 1.6],
+               'line-opacity': 0.95 },
+      layout: { 'line-cap': 'round' } });
+    map.addLayer({ id: 'proto-route-done-line', type: 'line', source: 'proto-route-done',
+      paint: { 'line-color': '#58d68a', 'line-width': 5 },
+      layout: { 'line-cap': 'round' } });
+  }
+  map.on('style.load', addRoute);
+
+  // Pins falsos com as artes reais do jogo (marcadores HTML, como no jogo).
+  function pin(lngLat, img, cls, label) {
+    var el = document.createElement('div');
+    el.className = 'pin ' + cls;
+    el.title = label;
+    el.innerHTML = '<img src="../art/' + img + '" alt="">';
+    new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
+  }
+  pin([-41.3259, -21.7540], 'hero_m01.webp', 'hero', 'Herói');
+  pin([-41.3229, -21.7540], 'companion_knight.webp', 'companion', 'Companheira');
+  pin([-41.3196, -21.7529], 'monster_slime.webp', 'monster', 'Slime Azul');
+  pin([-41.3218, -21.7531], 'res_wood.webp', 'res', 'Bosque de Pinheiros');
+  pin([-41.3179, -21.7524], 'site_old_guild.webp', 'site', 'Guilda Antiga');
+  pin([-41.3271, -21.7568], 'res_wood.webp', 'res', 'Recurso');
+
+  document.getElementById('zin').addEventListener('click', function () { map.zoomIn(); });
+  document.getElementById('zout').addEventListener('click', function () { map.zoomOut(); });
+
+  var btns = document.querySelectorAll('.variants button');
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      btns.forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      map.setStyle(b.getAttribute('data-style'));
+    });
+  });
+})();
+</script>
+</body>
+</html>
