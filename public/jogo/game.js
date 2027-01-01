@@ -368,7 +368,13 @@
       Math.cos(pa.lat*Math.PI/180)*Math.cos(pb.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
     return Math.round(2 * R * Math.asin(Math.sqrt(h)));
   }
-  function heroPos() { return expeditionPos() || S.heroAt || nodePos(node(S.pos) || node('camp')); }
+  function heroPos() {
+    if (battleState && battleState.nodeId) {
+      var bn = node(battleState.nodeId);
+      if (bn) { var bp = nodePos(bn); return { lat: bp.lat, lng: bp.lng - 0.00055 }; }
+    }
+    return expeditionPos() || S.heroAt || nodePos(node(S.pos) || node('camp'));
+  }
   function distFromHero(n) { return haversineM(heroPos(), nodePos(n)); }
   function energyCost(m) { return Math.ceil(m / 10); }
   function tickEnergy() {
@@ -520,27 +526,96 @@
     toast(RES[n.res].name + ' +' + q, RES[n.res].img);
     save(); render();
   }
-  function battle(foe, foeName, onWin) {
-    var comp = companion(), foeHp = foe.hp, rounds = 0;
-    addLog('⚔️ Batalha contra <b>' + foeName + '</b> (' + foeHp + ' de vida), com a ' + comp.name + ' ao seu lado.');
-    while (foeHp > 0 && S.hp > 0 && rounds < 40) {
-      rounds++;
+  /* Batalha com duração real (regra do Diretor): ~15s comum até
+     10min chefe. O herói encosta ao lado do marcador do monstro e o
+     contato é discreto: tremidas e números de dano. O cálculo fino
+     dos golpes será definido depois; por ora, o mesmo de antes,
+     distribuído no tempo. */
+  var battleState = null;
+  function battleDurationMs(foe, tier) {
+    if (tier === 'boss') return 10 * 60 * 1000;
+    if (tier === 'epic') return 2 * 60 * 1000;
+    if (tier === 'rare') return 45 * 1000;
+    if (tier === 'guardian') return 60 * 1000;
+    return 15 * 1000;
+  }
+  function battle(foe, foeName, onWin, opts) {
+    opts = opts || {};
+    if (battleState) { toast('⚔️ Você já está em batalha!'); return; }
+    var comp = companion(), foeHp = foe.hp, simHp = S.hp, steps = [];
+    while (foeHp > 0 && simHp > 0 && steps.length < 200) {
       var dmg = 11 + S.level * 2 + comp.atk + Math.floor(Math.random() * 7);
       foeHp -= dmg;
+      steps.push({ side:'foe', dmg:dmg, foeHp:Math.max(0, foeHp) });
       if (foeHp <= 0) break;
       var taken = Math.max(1, Math.round((foe.atk + Math.floor(Math.random() * 5)) * (1 - comp.def)));
-      S.hp -= taken;
+      simHp -= taken;
+      steps.push({ side:'hero', dmg:taken, heroHp:Math.max(0, simHp) });
     }
-    if (S.hp <= 0) {
-      S.hp = 1; S.pos = 'camp'; selectedId = 'camp';
-      addLog('💀 <b>' + foeName + '</b> venceu. Você acordou no Acampamento com 1 de vida — descanse e tente de novo.');
+    var won = foeHp <= 0 && simHp > 0;
+    var totalMs = battleDurationMs(foe, opts.tier);
+    battleState = { foe:foe, foeName:foeName, onWin:onWin, nodeId:opts.nodeId || null,
+      steps:steps, idx:0, totalMs:totalMs, startedAt:Date.now(), won:won,
+      foeHpNow:foe.hp, timer:null };
+    addLog('⚔️ Batalha contra <b>' + foeName + '</b> (' + foe.hp + ' de vida), com a ' +
+      comp.name + ' ao seu lado. Duração estimada: ' + fmtSecs(totalMs / 1000) + '.');
+    closeSheet(); render();
+    var stepMs = Math.max(350, totalMs / steps.length);
+    battleState.timer = setInterval(battleTick, stepMs);
+    battleTick();
+  }
+  function battleTick() {
+    if (!battleState) return;
+    var b = battleState;
+    if (b.idx >= b.steps.length) { endBattle(); return; }
+    var step = b.steps[b.idx++];
+    if (step.side === 'foe') { b.foeHpNow = step.foeHp; hitEffect(b.nodeId, '-' + step.dmg, 'foe'); }
+    else { S.hp = Math.max(1, step.heroHp); hitEffect('__hero', '-' + step.dmg, 'hero'); }
+    renderHud(); renderBattleBar();
+    if (b.idx >= b.steps.length) endBattle();
+  }
+  function hitEffect(targetId, text, side) {
+    var el = null;
+    if (targetId === '__hero' && heroMarker) el = heroMarker.getElement();
+    else if (targetId && nodeMarkers[targetId]) el = nodeMarkers[targetId].getElement();
+    if (!el) return;
+    var pin = el.firstChild; if (!pin) return;
+    pin.classList.remove('hit-shake'); void pin.offsetWidth; pin.classList.add('hit-shake');
+    var floater = document.createElement('span');
+    floater.className = 'dmg-float ' + side; floater.textContent = text;
+    pin.appendChild(floater);
+    setTimeout(function () { floater.remove(); }, 1100);
+  }
+  function renderBattleBar() {
+    var bar = document.getElementById('battle-bar');
+    if (!bar) return;
+    if (!battleState) { bar.hidden = true; bar.innerHTML = ''; return; }
+    var b = battleState;
+    var left = Math.max(0, Math.ceil((b.totalMs - (Date.now() - b.startedAt)) / 1000));
+    bar.hidden = false;
+    bar.innerHTML = '<span>⚔️ <b>' + esc(b.foeName) + '</b> · vida ' + b.foeHpNow + '/' + b.foe.hp +
+      ' · ' + fmtCountdown(left) + '</span>' +
+      '<span class="track"><i style="width:' + Math.round(b.idx / b.steps.length * 100) + '%"></i></span>' +
+      '<button class="btn btn-ghost" id="battle-flee" type="button">🏃 Fugir</button>';
+    var flee = document.getElementById('battle-flee');
+    if (flee) flee.addEventListener('click', function () {
+      addLog('🏃 Você fugiu da batalha contra <b>' + esc(b.foeName) + '</b>.');
+      clearInterval(b.timer); battleState = null; save(); render();
+    });
+  }
+  function endBattle() {
+    var b = battleState; if (!b) return;
+    clearInterval(b.timer); battleState = null;
+    if (!b.won) {
+      S.hp = 1; S.pos = 'camp'; S.heroAt = null; selectedId = 'camp';
+      addLog('💀 <b>' + b.foeName + '</b> venceu. Você acordou no Acampamento com 1 de vida — descanse e tente de novo.');
       toast('Derrota… você voltou ao Acampamento.', 'scenery_campfire.webp');
     } else {
-      S.gold += foe.gold; S.progress.win3++;
-      gainXp(foe.xp);
-      addLog('🏆 Vitória sobre <b>' + foeName + '</b> em ' + rounds + ' golpes! +' + foe.gold + ' de ouro, +' + foe.xp + ' XP.');
-      toast('Vitória! Ouro +' + foe.gold, 'guild_trophy.webp');
-      if (onWin) onWin();
+      S.gold += b.foe.gold; S.progress.win3++;
+      gainXp(b.foe.xp);
+      addLog('🏆 Vitória sobre <b>' + b.foeName + '</b>! +' + b.foe.gold + ' de ouro, +' + b.foe.xp + ' XP.');
+      toast('Vitória! Ouro +' + b.foe.gold, 'guild_trophy.webp');
+      if (b.onWin) b.onWin();
     }
     save(); render();
   }
@@ -560,7 +635,7 @@
       S.inv[loot] += 2;
       addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. 💀 O corpo fica aqui: outro ' +
         species + ' (' + rarityOf(n).label + ') aparece neste ponto em ' + fmtSecs(respawn) + '.');
-    });
+    }, { nodeId:n.id, tier: rarityOf(n).id === 'epico' ? 'epic' : rarityOf(n).id === 'raro' ? 'rare' : 'normal' });
   }
   function claimSite(n) {
     if (S.sites.indexOf(n.id) >= 0) { toast('Este local já é seu. 🏰'); return; }
@@ -568,7 +643,7 @@
       S.sites.push(n.id); S.progress.site1++;
       addLog('🏰 <b>' + n.name + '</b> agora é seu! +' + n.points + ' pontos de território.');
       toast(n.name + ' conquistado!', n.img);
-    });
+    }, { nodeId:n.id, tier:'boss' });
   }
   function dominateMarco(n) {
     var ms = marcoState(n);
@@ -582,7 +657,7 @@
       addLog('🏰 <b>' + esc(n.name) + '</b> agora é de <b>' + myNation().name + '</b>!');
       toast('🏰 Marco conquistado!', myNation().crest);
       save(); render(); drawConquest();
-    });
+    }, { nodeId:n.id, tier:'guardian' });
   }
   function reinforceMarco(n) {
     if (S.gold < 20) { toast('🪙 Ouro insuficiente (20).'); return; }
