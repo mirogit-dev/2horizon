@@ -246,10 +246,17 @@
     return p;
   }
 
+  /* Esposas (regra do Diretor): cada uma com nome e lore própria. */
   var COMPANIONS = [
-    { id:'knight', name:'Cavaleira', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp', bonus:'−25% do dano recebido', def:0.25, atk:3 },
-    { id:'mage',   name:'Maga',      img:'companion_mage.webp',   portrait:'companion_mage_portrait.webp',   bonus:'+7 de dano por golpe',   def:0,    atk:7 },
-    { id:'archer', name:'Arqueira',  img:'companion_archer.webp', portrait:'companion_archer_portrait.webp', bonus:'+5 de dano e −10% recebido', def:0.10, atk:5 }
+    { id:'knight', name:'Valéria', role:'Cavaleira', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp',
+      bonus:'−25% do dano recebido', def:0.25, atk:3,
+      lore:'Ex-guarda de fronteira que largou o posto para proteger uma pessoa só: você. Jurou que nenhum monstro passa pelo escudo dela.' },
+    { id:'mage', name:'Luna', role:'Maga', img:'companion_mage.webp', portrait:'companion_mage_portrait.webp',
+      bonus:'+7 de dano por golpe', def:0, atk:7,
+      lore:'Estudou magia nas bibliotecas de Hikaria e fugiu dos livros para ver o mundo. Diz que o mapa inteiro é um feitiço esperando leitura.' },
+    { id:'archer', name:'Freya', role:'Arqueira', img:'companion_archer.webp', portrait:'companion_archer_portrait.webp',
+      bonus:'+5 de dano e −10% recebido', def:0.10, atk:5,
+      lore:'Caçadora das florestas de Zahara, nunca errou um alvo que importasse. Escolheu você como o único lugar onde abaixa o arco.' }
   ];
 
   /* Aparência do herói (lote de arte 1): corpo inteiro para cartões e
@@ -782,9 +789,9 @@
 
   var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial', service:'Serviço', travel:'Destino' };
   var COMPANION_LINES = {
-    knight: '“Atrás do meu escudo, você está seguro. Para onde vamos?”',
-    mage: '“Sinto cristais por perto… ou é só o meu entusiasmo. Vamos explorar!”',
-    archer: '“Vi pegadas na trilha. Se aparecer um monstro, eu atiro primeiro.”'
+    knight: '“Atrás do meu escudo, meu amor, você está seguro. Para onde vamos?”',
+    mage: '“Sinto cristais por perto… ou é só o coração acelerado. Vamos explorar, amor!”',
+    archer: '“Vi pegadas na trilha, amor. Se aparecer um monstro, eu atiro primeiro.”'
   };
 
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
@@ -942,7 +949,7 @@
             fmtCountdown(((S.cooldowns[n.id] || 0) - Date.now()) / 1000) +
             ' (tempo de spawn ' + fmtSecs(rarityOf(n).respawn) + ' pela raridade ' + rarityOf(n).label + ').'
           : 'Vida do monstro: ' + n.hp + ' · a sua: ' + S.hp + '/' + maxHp() +
-            ' · companheira: ' + companion().name + ' (' + companion().bonus + ')') + '</p>';
+            ' · esposa: ' + companion().name + ' (' + companion().bonus + ')') + '</p>';
     }
     if (n.type === 'site') {
       html += '<div class="boss-row"><img src="' + ART + n.boss.img + '" alt="">' +
@@ -1100,11 +1107,12 @@
     var c = companion();
     var html = '<div class="entity-head">' +
       '<span class="entity-art companion"><img src="' + ART + c.img + '" alt=""></span>' +
-      '<div class="entity-title"><h2>' + c.name + '</h2>' +
+       '<div class="entity-title"><h2>' + c.name + '</h2>' +
       '<span class="type-chip">Companheira · ao seu lado</span></div></div>' +
+       '<p class="muted"><i>' + c.lore + '</i></p>' +
       '<p class="dialogue">' + COMPANION_LINES[c.id] + '</p>' +
       '<div class="stat-pills"><span>Em batalha: <b>' + c.bonus + '</b></span></div>' +
-      '<button class="btn btn-primary btn-block" data-open="personagem" type="button">🤝 Trocar de companheira</button>' +
+      '<button class="btn btn-primary btn-block" data-open="personagem" type="button">💍 Trocar de esposa</button>' +
       '<div class="btn-row"><button class="btn btn-ghost" data-open="perto" type="button">🗺️ Para onde vamos?</button></div>';
     return html;
   }
@@ -1178,7 +1186,8 @@
   function companionRows() {
     var html = '';
     COMPANIONS.forEach(function (c) {
-      html += '<div class="row"><img class="portrait-img" src="' + ART + c.portrait + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
+      html += '<div class="row"><img class="portrait-img" src="' + ART + c.portrait + '" alt=""><div class="grow"><b>' +
+        c.name + ' · ' + c.role + '</b><small><i>' + c.lore + '</i></small>' +
         '<small>' + c.bonus + ' em batalha</small></div>' +
         (S.companion === c.id ? '<span class="tag">Ao seu lado ✅</span>'
           : '<button class="btn btn-ghost" data-companion="' + c.id + '" type="button">Escolher</button>') + '</div>';
@@ -1215,7 +1224,7 @@
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
       '<h3>Aparência</h3>' + heroRows() +
-      '<h3>Companheira</h3>' + companionRows();
+      '<h3>💍 Esposas</h3>' + companionRows();
     return html;
   }
 
@@ -1234,7 +1243,7 @@
   function sheetEquipamento() {
     var html = screenHead('Equipamento') +
       '<p class="muted">As armas e armaduras chegam com as contas — por enquanto, ' +
-      'quem faz a diferença em batalha é a sua companheira.</p><div style="height:12px"></div>' +
+      'quem faz a diferença em batalha é a sua esposa.</p><div style="height:12px"></div>' +
       '<div class="grid">';
     [['equip_sword.webp','Espada'],['equip_shield.webp','Escudo'],['equip_bow.webp','Arco'],
      ['equip_staff.webp','Cajado'],['equip_armor.webp','Armadura']].forEach(function (e) {
@@ -1567,7 +1576,7 @@
             ['Épico', '8 min', 'Elemental de Chamas, Golem de Pedra'],
             ['Chefe', 'não renasce', 'Guardiões dos locais especiais']
           ]) +
-          '<p>Vencer rende <b>ouro, XP e saque</b> (2× um recurso). A luta é automática, com sua companheira ao lado. Se perder, você acorda no Acampamento com <b>1 de vida</b> — descanse na fogueira ou use uma Poção de Vida (<b>+50❤️</b>).</p>' },
+          '<p>Vencer rende <b>ouro, XP e saque</b> (2× um recurso). A luta é automática, com sua esposa ao lado. Se perder, você acorda no Acampamento com <b>1 de vida</b> — descanse na fogueira ou use uma Poção de Vida (<b>+50❤️</b>).</p>' },
       { id:'monstro-morto', icon:'💀', title:'O monstro morto no mapa', sub:'A caveira marca onde ele caiu',
         body:'<p>Quando você derrota um monstro, o corpo fica no mapa: ícone cinza, <b>caveira 💀</b> e barra de vida vazia. Não é bug — é o tempo de spawn correndo.</p>' +
           '<p>Toque no ícone para ver a ficha: espécie, tipo, raridade e a <b>contagem exata</b> para outro aparecer. Enquanto isso, o botão de lutar fica desabilitado. O botão de espadas sempre aponta para o monstro <b>vivo</b> mais perto.</p>' },
@@ -1579,15 +1588,15 @@
             ['Portal Ancestral', '180 pts', 'Sentinela de Cristal · 195 de vida'],
             ['Fortaleza', '200 pts', 'Dragão · 230 de vida']
           ]) +
-          '<p>Venha preparado: vida cheia, poção no bolso e a companheira certa. Local conquistado soma pontos de território para sempre.</p>' },
-      { id:'companheiras', icon:'🤝', title:'Companheiras', sub:'Quem luta ao seu lado',
-        body:'<p>Uma companheira luta com você em toda batalha. Troque quando quiser em <b>Menu → Personagem</b> ou tocando nela no mapa.</p>' +
-          wikiTable(['Companheira', 'Em batalha'], [
-            ['Cavaleira', '−25% do dano recebido'],
-            ['Maga', '+7 de dano por golpe'],
-            ['Arqueira', '+5 de dano e −10% do dano recebido']
+          '<p>Venha preparado: vida cheia, poção no bolso e a esposa certa. Local conquistado soma pontos de território para sempre.</p>' },
+      { id:'companheiras', icon:'🤝', title:'Esposas', sub:'Quem luta ao seu lado — e dorme na mesma fogueira',
+        body:'<p>Sua esposa luta com você em toda batalha. Troque quando quiser em <b>Menu → Personagem</b> ou tocando nela no mapa.</p>' +
+          wikiTable(['Esposa', 'Em batalha'], [
+            ['Valéria, a Cavaleira', '−25% do dano recebido'],
+            ['Luna, a Maga', '+7 de dano por golpe'],
+            ['Freya, a Arqueira', '+5 de dano e −10% do dano recebido']
           ]) +
-          '<p>Contra monstros fortes, a Cavaleira segura o dano; para farmar rápido os fracos, a Maga encurta a luta.</p>' }
+          '<p>Contra monstros fortes, Valéria segura o dano; para farmar rápido os fracos, Luna encurta a luta; Freya é o equilíbrio.</p>' }
     ]},
     { cat:'🏗️ Território', items:[
       { id:'fabricar-construir', icon:'🔨', title:'Fabricar e construir', sub:'Do recurso bruto ao território',
