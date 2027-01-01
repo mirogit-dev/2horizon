@@ -594,6 +594,18 @@ export async function onRequest(context) {
         const jump = validateDelta(prev, body.state, (Date.now() - prevRow.updated_at) / 1000);
         if (jump) return json({ error: 'Save recusado pelo servidor: ' + jump }, 422);
       }
+      const heroName = String((body.state || {}).heroName || '').trim();
+      if (heroName) {
+        const others = await db.prepare(
+          'SELECT state FROM saves WHERE user_id != ? LIMIT 1000').bind(user.id).all();
+        for (const r of (others.results || [])) {
+          try {
+            const other = JSON.parse(r.state);
+            if (String(other.heroName || '').trim().toLowerCase() === heroName.toLowerCase())
+              return json({ error: 'Nome de personagem já em uso: ' + heroName + '. Escolha outro.' }, 409);
+          } catch (e) {}
+        }
+      }
       const state = JSON.stringify(body.state || {});
       if (state.length > 512 * 1024) return json({ error: 'Save muito grande.' }, 413);
       await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
