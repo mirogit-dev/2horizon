@@ -2,11 +2,14 @@
 // Contas login+senha (D1), save só na nuvem, servidor valida e decide batalhas por IDs.
 // Mapa real do mundo inteiro: qualquer lugar vira palco.
 (function () {
+  window.addEventListener('error', function (e) {
+    try { console.warn('2Horizon', e.message); } catch (x) {}
+  });
   'use strict';
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.17.8';
+  var GAME_VERSION = '0.17.9';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -3441,6 +3444,7 @@ var cp = base;
   });
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
+    if (document.hidden) return;
     if (battleState && Date.now() - battleState.startedAt > battleState.totalMs + 3000) endBattle();
     if (S.resting && S.resting.endsAt <= Date.now()) finishRest();
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
@@ -3450,9 +3454,9 @@ var cp = base;
   /* Passo da rota: move herói + companheira sobre a linha e pinta o
      trecho já andado, no ritmo certinho do tempo da expedição. */
   sendPresence();
-  setInterval(function () { sendPresence(); loadWorld(); }, 5000);
+  setInterval(function () { if (document.hidden || !account) return; sendPresence(); loadWorld(); }, 5000);
   setInterval(function () {
-    if (!S.expedition) return;
+    if (document.hidden || !S.expedition) return;
     if (S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
     updateHeroMarker(); drawExpeditionRoute(); renderExpedition();
   }, 250);
