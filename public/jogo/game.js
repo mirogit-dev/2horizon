@@ -2826,28 +2826,25 @@
     /* Parado num local, o herói fica ao lado do ponto — nunca em cima,
        para o ícone do local continuar visível e tocável. Andando na
        rota, ele vai sobre a linha. */
-    var p = S.expedition ? base
-      : { lat: base.lat + 0.00055, lng: base.lng - 0.00075 };
+    var p = base;
     if (!heroMarker) {
       var hel = pinElement(heroHtml(), 'hero-pin', 1000, 'Você');
       hel.addEventListener('click', function (e) {
         e.stopPropagation(); openSheet('personagem');
       });
-      heroMarker = new maplibregl.Marker({ element: hel })
+      heroMarker = new maplibregl.Marker({ element: hel, offset:[-52,-14] })
         .setLngLat([p.lng, p.lat]).addTo(map);
     } else {
       heroMarker.setLngLat([p.lng, p.lat]);
     }
     // A companheira fica do outro lado do ponto, também sem tampá-lo.
-    var cp = S.expedition
-      ? { lat: base.lat + 0.00025, lng: base.lng + 0.00055 }
-      : { lat: base.lat + 0.00055, lng: base.lng + 0.00015 };
+var cp = base;
     if (!companionMarker) {
       var cel = pinElement(companionHtml(), '', 900, companion().name);
       cel.addEventListener('click', function (e) {
         e.stopPropagation(); openSheet('companion');
       });
-      companionMarker = new maplibregl.Marker({ element: cel })
+      companionMarker = new maplibregl.Marker({ element: cel, offset:[52,-14] })
         .setLngLat([cp.lng, cp.lat]).addTo(map);
     } else {
       companionMarker.setLngLat([cp.lng, cp.lat]);
