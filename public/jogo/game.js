@@ -653,23 +653,32 @@
     var totalMs = battleDurationMs(foe, opts.tier);
     battleState = { foe:foe, foeName:foeName, onWin:onWin, nodeId:opts.nodeId || null,
       steps:steps, idx:0, totalMs:totalMs, startedAt:Date.now(), won:won,
-      foeHpNow:result.foeHp || foe.hp, timer:null };
+      foeHpNow:foe.hp, timer:null };
     addLog('⚔️ Batalha contra <b>' + foeName + '</b> (' + foe.hp + ' de vida), com a ' +
       comp.name + ' ao seu lado. Duração estimada: ' + fmtSecs(totalMs / 1000) + '.');
-    closeSheet(); render();
-    var stepMs = Math.max(350, totalMs / steps.length);
-    battleState.timer = setInterval(battleTick, stepMs);
-    battleTick();
+    closeSheet(); render(); renderBattleBar();
+    battleState.timer = setInterval(battleTick, 250);
   }
   function battleTick() {
     if (!battleState) return;
     var b = battleState;
-    if (b.idx >= b.steps.length) { endBattle(); return; }
-    var step = b.steps[b.idx++];
-    if (step.side === 'foe') { b.foeHpNow = step.foeHp; hitEffect(b.nodeId, '-' + step.dmg, 'foe'); }
-    else { S.hp = Math.max(1, step.heroHp); hitEffect('__hero', '-' + step.dmg, 'hero'); }
+    var frac = Math.min(1, (Date.now() - b.startedAt) / b.totalMs);
+    var target = Math.floor(frac * b.steps.length);
+    while (b.idx < target && b.idx < b.steps.length) {
+      var step = b.steps[b.idx++];
+      if (step.side === 'foe') { b.foeHpNow = step.foeHp; hitEffect(b.nodeId, '-' + step.dmg, 'foe'); }
+      else { S.hp = Math.max(1, step.heroHp); hitEffect('__hero', '-' + step.dmg, 'hero'); }
+    }
+    if (frac >= 1) {
+      while (b.idx < b.steps.length) {
+        var last = b.steps[b.idx++];
+        if (last.side === 'foe') b.foeHpNow = last.foeHp;
+        else S.hp = Math.max(1, last.heroHp);
+      }
+      endBattle();
+      return;
+    }
     renderHud(); renderBattleBar();
-    if (b.idx >= b.steps.length || b.foeHpNow <= 0) endBattle();
   }
   function hitEffect(targetId, text, side) {
     var el = null;
