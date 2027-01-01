@@ -6,7 +6,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.10';
+  var GAME_VERSION = '0.11';
   var ENERGY_MAX = 240, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
