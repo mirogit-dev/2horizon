@@ -713,7 +713,7 @@
   }
   function endBattle() {
     var b = battleState; if (!b) return;
-    clearInterval(b.timer); battleState = null;
+    clearInterval(b.timer); battleState = null; renderBattleBar();
     if (!b.won) {
       S.hp = 1; S.pos = 'camp'; S.heroAt = null; selectedId = 'camp';
       addLog('💀 <b>' + b.foeName + '</b> venceu. Você acordou no Acampamento com 1 de vida — descanse e tente de novo.');
