@@ -1599,7 +1599,7 @@
         var bb = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
         var d = Math.round(haversineM(heroPos(), rb));
         if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
-          ' de ' + esc(rb.owner) + '</b><small>' + esc(rb.place) + ' - vida ' + rb.hp + '/' + bb.hp + ' - ' + d + ' m</small></div>' +
+          ' de ' + esc(rb.ownerName || rb.owner) + '</b><small>' + esc(rb.place) + ' - vida ' + rb.hp + '/' + bb.hp + ' - ' + d + ' m</small></div>' +
           '<button class="btn btn-primary" data-attack-building="' + i + '" type="button"' +
           (d > 120 ? ' disabled' : '') + '>' + (d > 120 ? 'Chegue perto' : 'Destruir') + '</button></div>';
       });
@@ -1722,7 +1722,7 @@
     var rows;
     if (serverPlayers && serverPlayers.length) {
       rows = serverPlayers.map(function (p) {
-        return { name:(p.heroName || p.username), username:p.username, publicId:p.publicId, pts:p.points, me: account && p.username === account.username };
+        return { name:(p.heroName || p.username), username:p.username, publicId:p.publicId, heroId:p.heroId, pts:p.points, me: account && p.username === account.username };
       });
       if (!rows.some(function (r) { return r.me; }))
         rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
@@ -1759,7 +1759,7 @@
     rows.forEach(function (r, i) {
       var reaction = r.username && S.reactions ? S.reactions[r.username] : null;
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
-        (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +
+        (r.me ? hero().portrait : (r.heroId ? r.heroId + '_portrait.webp' : 'marker_rival_flag.webp')) + '" alt="">' +
         '<div class="grow"><b>' + (i === 0 ? '👑 ' : '') + (i + 1) + 'º · ' +
         (r.username ? '<a class="player-link" href="/jogador/' + (r.publicId || r.username) + '" target="_blank" rel="noopener">' + esc(r.name) + '</a>' : esc(r.name)) +
         '</b><small>' + r.pts + ' pts</small></div>' +
@@ -1775,7 +1775,7 @@
     (S.rivalBuildings || []).forEach(function (rb) {
       var tpl = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
       targets.push({ img: tpl ? tpl.img : 'guild_trophy.webp',
-        title: (tpl ? tpl.name : 'Construção') + ' de ' + rb.owner,
+        title: (tpl ? tpl.name : 'Construção') + ' de ' + (rb.ownerName || rb.owner),
         sub: rb.place + ' · vida ' + rb.hp + ' · ' + Math.round(haversineM(heroPos(), rb)) + ' m — derrube e some no ranking' });
     });
     allNodes().filter(function (n) {

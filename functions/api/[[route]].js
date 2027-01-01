@@ -270,7 +270,7 @@ export async function onRequest(context) {
           marcos * 120 + (st.links || []).length * 25 +
           ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
         return { username: r.username, publicId: await publicId(r.uid), heroName: st.heroName || r.username, nation: st.nation || null,
-          level: st.level || 1, points: points };
+          level: st.level || 1, points: points, heroId: st.heroId || ('hero_' + (st.hero || 'm01')) };
       })).then(function (arr) { return arr.sort(function (a, b) { return b.points - a.points; }).slice(0, 50); });
       const nationPoints = {};
       list.forEach(function (pl) {
