@@ -1640,6 +1640,43 @@
     return html + '<p class="muted">Novas missões a caminho.</p>';
   }
 
+  var presenceMarkers = {};
+  function sendPresence() {
+    if (!account || !S.spawn) return;
+    var p = heroPos();
+    api('presence', { method:'POST', body: JSON.stringify({
+      lat: p.lat, lng: p.lng, heroName: S.heroName || account.username,
+      heroId: S.heroId || 'hero_m01' }) }).catch(function () {});
+  }
+  function refreshPresence(players) {
+    if (!map) return;
+    var seen = {};
+    (players || []).forEach(function (pl) {
+      seen[pl.username] = 1;
+      var reaction = S.reactions ? S.reactions[pl.username] : null;
+      var portrait = (pl.heroId || 'hero_m01') + '_portrait.webp';
+      var html = '<div class="pin portrait player-online' + (reaction ? ' aura-' + reaction : '') +
+        '"><span class="disc"><img src="' + ART + portrait + '" alt=""></span>' +
+        '<span class="player-name">' + esc(pl.heroName || pl.username) + '</span></div>';
+      if (!presenceMarkers[pl.username]) {
+        var el = pinElement(html, '', 950, pl.heroName || pl.username);
+        el.addEventListener('click', function (e) {
+          e.stopPropagation();
+          rivalSel = { id:'camp', owner:pl.username, ownerName:pl.heroName || pl.username,
+            lat:pl.lat, lng:pl.lng, hp:'—', level:'—', real:true };
+          openSheet('rival');
+        });
+        presenceMarkers[pl.username] = new maplibregl.Marker({ element: el })
+          .setLngLat([pl.lng, pl.lat]).addTo(map);
+      } else {
+        presenceMarkers[pl.username].setLngLat([pl.lng, pl.lat]);
+        setPinHtml(presenceMarkers[pl.username], html);
+      }
+    });
+    Object.keys(presenceMarkers).forEach(function (k) {
+      if (!seen[k]) { presenceMarkers[k].remove(); delete presenceMarkers[k]; }
+    });
+  }
   function loadWorld() {
     api('world').then(function (d) {
       var real = (d.buildings || []).map(function (b) {
@@ -1653,7 +1690,7 @@
         var local = S.marcos[id];
         if (!local || (remote.ts || 0) > (local.ts || 0)) S.marcos[id] = remote;
       });
-      refreshMarkers(); render();
+      refreshMarkers(); refreshPresence(d.players); render();
     }).catch(function () {});
   }
   function loadLeaderboard() {
@@ -3182,6 +3219,8 @@ var cp = base;
   }, 5000);
   /* Passo da rota: move herói + companheira sobre a linha e pinta o
      trecho já andado, no ritmo certinho do tempo da expedição. */
+  sendPresence();
+  setInterval(function () { sendPresence(); loadWorld(); }, 10000);
   setInterval(function () {
     if (!S.expedition) return;
     if (S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }

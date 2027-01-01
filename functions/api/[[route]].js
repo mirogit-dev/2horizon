@@ -34,7 +34,10 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY, value TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS saves (
-      user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)`)
+      user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS presence (
+      user_id TEXT PRIMARY KEY, username TEXT NOT NULL, hero_name TEXT,
+      hero_id TEXT, lat REAL, lng REAL, updated_at INTEGER NOT NULL)`)
   ]);
 }
 function cookieToken(request) {
@@ -272,6 +275,20 @@ export async function onRequest(context) {
       });
       return json({ players: list, nations: nationPoints });
     }
+    if (route === 'presence' && method === 'POST') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      const body = await request.json();
+      const lat = Number(body.lat), lng = Number(body.lng);
+      if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+        return json({ error: 'Posição inválida.' }, 400);
+      await db.prepare(
+        'INSERT INTO presence (user_id, username, hero_name, hero_id, lat, lng, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(user_id) DO UPDATE SET hero_name = excluded.hero_name, hero_id = excluded.hero_id, lat = excluded.lat, lng = excluded.lng, updated_at = excluded.updated_at'
+      ).bind(user.id, user.username, String(body.heroName || '').slice(0, 20),
+        String(body.heroId || '').slice(0, 30), lat, lng, Date.now()).run();
+      return json({ ok: true });
+    }
     if (route === 'world' && method === 'GET') {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login.' }, 401);
@@ -299,7 +316,14 @@ export async function onRequest(context) {
             marcos[id] = { owner: st.nation, level: m.level || 1, ts: m.ts || 0, by: r.username };
         });
       });
-      return json({ buildings: buildings.slice(0, 300), marcos: marcos });
+      const pres = await db.prepare(
+        'SELECT username, hero_name, hero_id, lat, lng, updated_at FROM presence WHERE user_id != ? AND updated_at > ? LIMIT 200'
+      ).bind(user.id, Date.now() - 60000).all();
+      return json({ buildings: buildings.slice(0, 300), marcos: marcos,
+        players: (pres.results || []).map(function (r) {
+          return { username: r.username, heroName: r.hero_name, heroId: r.hero_id,
+            lat: r.lat, lng: r.lng, updatedAt: r.updated_at };
+        }) });
     }
     if (route === 'attack-building' && method === 'POST') {
       const user = await currentUser(db, request);
