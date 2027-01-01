@@ -776,10 +776,21 @@
     addLog('🛡️ <b>' + esc(n.name) + '</b> reforçado para o nível ' + ms.level + '.');
     save(); render();
   }
-  function rest() {
+  function rest(secs, pct) {
+    if (S.resting) { toast('🔥 Você já está descansando.'); return; }
     if (S.hp >= maxHp()) { toast('Você já está com a vida cheia.'); return; }
-    S.hp = maxHp();
-    addLog('🔥 Você descansou junto à fogueira. Vida restaurada.');
+    var healTo = Math.min(maxHp(), S.hp + Math.ceil(maxHp() * pct));
+    S.resting = { endsAt: Date.now() + secs * 1000, healTo: healTo, total: secs * 1000 };
+    addLog('🔥 Descansando em casa por ' + fmtSecs(secs) + ' — vida até ' + healTo + '.');
+    toast('🔥 Descansando… ' + fmtSecs(secs));
+    save(); render();
+  }
+  function finishRest() {
+    if (!S.resting) return;
+    S.hp = Math.max(S.hp, S.resting.healTo);
+    S.resting = null;
+    addLog('🔥 Descanso concluído. Vida: <b>' + S.hp + '/' + maxHp() + '</b>.');
+    toast('🔥 Descanso concluído! Vida ' + S.hp + '/' + maxHp());
     save(); render();
   }
   function useItem(id) {
@@ -1291,8 +1302,17 @@
         html += '<p class="muted">🏠 Seu lar no 2Horizon' +
           (campB ? ' · Nv. ' + (campB.level || 1) + '/' + BUILDING_MAX_LEVEL +
             ' · vida ' + campB.hp + '/' + buildingMaxHp(BUILDINGS[0], campB) : '') + '</p>' +
-          '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
-          '🔥 Descansar (restaura a vida)</button>' +
+          (S.resting
+            ? '<p class="muted">🔥 Descansando… faltam ' +
+              fmtCountdown((S.resting.endsAt - Date.now()) / 1000) +
+              ' · vida até ' + S.resting.healTo + '</p>' +
+              '<button class="btn btn-ghost btn-block" data-act="rest-cancel" type="button">Levantar</button>'
+            : '<div class="btn-row">' +
+              '<button class="btn btn-primary" data-act="rest30" type="button">🔥 30s · +25%</button>' +
+              '<button class="btn btn-primary" data-act="rest120" type="button">🔥 2m · +50%</button></div>' +
+              '<div class="btn-row">' +
+              '<button class="btn btn-primary" data-act="rest300" type="button">🔥 5m · +75%</button>' +
+              '<button class="btn btn-primary" data-act="rest900" type="button">🔥 15m · vida cheia</button></div>') +
           '<div class="btn-row">' +
           '<button class="btn btn-ghost" data-open="esposa" type="button">💍 Esposa</button>' +
           '<button class="btn btn-ghost" data-open="personalizar" type="button">🎨 Personalizar</button>' +
@@ -2180,7 +2200,11 @@
         else if (act === 'collect') collect(n);
         else if (act === 'fight') fightMonster(n);
         else if (act === 'claim') claimSite(n);
-        else if (act === 'rest') rest();
+        else if (act === 'rest30') rest(30, 0.25);
+        else if (act === 'rest120') rest(120, 0.5);
+        else if (act === 'rest300') rest(300, 0.75);
+        else if (act === 'rest900') rest(900, 1);
+        else if (act === 'rest-cancel') { S.resting = null; save(); render(); }
         else if (act === 'service') useService(n);
         else if (act === 'dominate') dominateMarco(n);
         else if (act === 'key') { S.keys[n.id] = Math.min(5, (S.keys[n.id] || 0) + 1);
@@ -3234,6 +3258,7 @@ var cp = base;
   });
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
+    if (S.resting && S.resting.endsAt <= Date.now()) finishRest();
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
     if (sheet === 'node' || sheet === 'resumo' || sheet === 'natela' || sheet === 'perto') renderSheet(); // custos/cooldowns/contagens
