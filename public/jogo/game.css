@@ -20,11 +20,11 @@ img{user-select:none;-webkit-user-drag:none}
 /* ---------- Mapa ---------- */
 .map-wrap{position:fixed;inset:0}
 #map{position:absolute;inset:0;background:#f3e7d3;z-index:1}
-/* Ruas do OSM em tom bege/pastel, bem clarinho */
-.leaflet-tile{filter:sepia(.32) saturate(.55) hue-rotate(-10deg) brightness(1.05) contrast(.94)}
+/* Base clara e nítida, só um calor leve — sem lavar o contraste */
+.leaflet-tile{filter:sepia(.14) saturate(.9) brightness(1.02) contrast(1.04)}
 .map-tint{
   position:absolute;inset:0;z-index:450;pointer-events:none;
-  background:rgba(255,240,216,.12);
+  background:rgba(255,240,216,.05);
 }
 .leaflet-container .map-tint{z-index:450}
 .leaflet-container{font:inherit;background:#f3e7d3}

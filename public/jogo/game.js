@@ -818,7 +818,7 @@
     if (typeof L === 'undefined') { showFallback(); return; }
     try {
       var c0 = spawnCenter();
-      map = L.map('map', { zoomControl: false }).setView([c0.lat, c0.lng], 15);
+      map = L.map('map', { zoomControl: false, maxZoom: 16 }).setView([c0.lat, c0.lng], 15);
       var container = map.getContainer();
       var tint = document.querySelector('.map-tint');
       if (tint) container.appendChild(tint);
@@ -828,9 +828,11 @@
         if (choosingSpawn) setSpawn(e.latlng.lat, e.latlng.lng, 'Local escolhido no mapa');
         else if (sheet) closeSheet();
       });
-      var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      /* Base limpa, sem rótulos/POIs: só ruas, quadras, água e verde,
+         para as entidades do jogo serem a informação do mapa. */
+      var tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 16,
+        attribution: 'Powered by <a href="https://www.esri.com">Esri</a> — Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
       });
       var tileErrors = 0, tilesLoaded = 0;
       tiles.on('tileload', function () { tilesLoaded++; });

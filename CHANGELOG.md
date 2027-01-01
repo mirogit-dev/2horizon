@@ -1,5 +1,14 @@
 # Changelog
 
+## Mapa mais nítido e limpo — 2027-01-01
+- Base map switched from standard OpenStreetMap tiles (labels, POIs and
+  clutter baked in, washed out by a sepia filter) to a clean light base
+  with no labels at all (Esri World Light Gray Base): only streets, blocks,
+  water and green, so game entities are the map's information. Pablo's
+  call: the tone should be whichever is sharpest and most pleasant to play,
+  and unnecessary map information stays out. Warm tint kept very light,
+  contrast raised; max zoom 16 (the base's native limit).
+
 ## Layout limpo + artes lotes 1/3/5 — 2027-01-01
 - Game layout overhauled to a clean, organized, practical style inspired by
   Layer2 (Pablo's verdict: previous layout was far from what he envisioned;
