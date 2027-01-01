@@ -395,10 +395,11 @@
       if (S.buildings.length && Math.random() < 0.35) {
         var target = S.buildings[Math.floor(Math.random() * S.buildings.length)];
         var tpl2 = BUILDINGS.filter(function (x) { return x.id === target.id; })[0];
-        var dmg = 8 + Math.floor(Math.random() * 18);
+        var dmg = Math.max(2, 8 + Math.floor(Math.random() * 18) - ((target.level || 1) - 1) * 4);
         target.hp -= dmg;
         if (target.hp <= 0) {
           S.buildings = S.buildings.filter(function (x) { return x !== target; });
+          if (target.uid) S.links = S.links.filter(function (l) { return l[0] !== target.uid && l[1] !== target.uid; });
           addLog('💥 Sua <b>' + tpl2.name + '</b> em ' + esc(target.place || 'território') +
             ' foi <b>destruída</b> por rivais! Reconstrua onde quiser.');
           toast('💥 ' + tpl2.name + ' destruída!', tpl2.img);
@@ -413,7 +414,7 @@
       var made = [];
       S.buildings.forEach(function (built) {
         var b = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
-        if (b) { var q = Math.min(mins, 30); S.inv[b.produces] += q; made.push(q + '× ' + RES[b.produces].name); }
+        if (b && b.produces) { var q = Math.min(mins * (built.level || 1), 30); S.inv[b.produces] += q; made.push(q + '× ' + RES[b.produces].name); }
       });
       if (made.length) addLog('Suas construções produziram: <b>' + made.join(', ') + '</b>.');
       S.produceTs = now;
@@ -639,14 +640,29 @@
     toast(RES[c.out].name + ' +1', RES[c.out].img);
     save(); render();
   }
+  var BUILDING_MAX_LEVEL = 5;
+  function buildingMaxHp(tpl, built) { return Math.round(tpl.hp * (1 + 0.6 * ((built.level || 1) - 1))); }
+  function upgradeCost(tpl, built) {
+    var lvl = built.level || 1, cost = {};
+    Object.keys(tpl.cost).forEach(function (k) { cost[k] = tpl.cost[k] * lvl; });
+    return cost;
+  }
+  function buildingCap() { return 3 + Math.floor(S.level / 2); }
   function build(b) {
     var count = S.buildings.filter(function (x) { return x.id === b.id; }).length;
     if (count >= (b.max || 1)) { toast('Limite de ' + (b.max || 1) + ' por personagem.'); return; }
     if (S.expedition) { toast('🧭 Aguarde a expedição chegar para construir.'); return; }
+    if (S.buildings.length >= buildingCap()) {
+      toast('🏗️ Limite de construções: ' + buildingCap() + ' no seu nível. Suba de nível para liberar mais.');
+      return;
+    }
+    var hpCheck = heroPos();
+    var tooClose = S.buildings.some(function (x) { return haversineM(hpCheck, x) < 150; });
+    if (tooClose) { toast('📍 Muito perto de outra construção sua (mínimo 150 m). Espalhe pelo mapa!'); return; }
     if (!canPay(b.cost)) { toast('Faltam materiais: ' + costText(b.cost)); return; }
     pay(b.cost);
     var hp0 = heroPos(), placeNode = node(S.pos);
-    S.buildings.push({ uid:'b' + Date.now().toString(36), id:b.id, lat:hp0.lat, lng:hp0.lng, hp:b.hp,
+    S.buildings.push({ uid:'b' + Date.now().toString(36), id:b.id, lat:hp0.lat, lng:hp0.lng, hp:b.hp, level:1,
       place: S.heroAt ? 'ponto escolhido no mapa' : (placeNode ? placeNode.name : 'território') });
     S.progress.build1++;
     if (S.buildings.length === 1) S.produceTs = Date.now();
@@ -1157,10 +1173,16 @@
       S.buildings.forEach(function (built) {
         var bb = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
         if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
-          '</b><small>' + esc(built.place || '') + ' - vida ' + built.hp + '/' + bb.hp +
-          ' - produz 1x ' + (bb.produces ? RES[bb.produces].name : 'conquista') + '/min - visível para todos, pode ser destruída</small></div>' +
-          (built.hp < bb.hp ? '<button class="btn btn-ghost" data-repair="' + built.id + '" type="button">Reparar (15 ouro)</button>'
-            : '<span class="tag">Inteira</span>') + '</div>';
+          '</b><small>' + esc(built.place || '') + ' · Nv. ' + (built.level || 1) + '/' + BUILDING_MAX_LEVEL +
+          ' · vida ' + built.hp + '/' + buildingMaxHp(bb, built) +
+          (bb.produces ? ' · produz ' + (built.level || 1) + 'x ' + RES[bb.produces].name + '/min' : ' · âncora de conquista') +
+          '</small></div>' +
+          ((built.level || 1) < BUILDING_MAX_LEVEL
+            ? '<button class="btn btn-primary" data-upgrade="' + (built.uid || built.id) + '" type="button">⬆️ UP (' +
+              costText(upgradeCost(bb, built)) + ')</button>' : '<span class="tag">Nv. máximo 🏰</span>') +
+          (built.hp < buildingMaxHp(bb, built)
+            ? '<button class="btn btn-ghost" data-repair="' + (built.uid || built.id) + '" type="button">Reparar (15 ouro)</button>' : '') +
+          '</div>';
       });
       S.buildings.filter(function (x) { return x.id === 'frontier'; }).forEach(function (post) {
         if (!S.nation) return;
@@ -1186,6 +1208,8 @@
           (d > 120 ? ' disabled' : '') + '>' + (d > 120 ? 'Chegue perto' : 'Destruir') + '</button></div>';
       });
     }
+    html += '<p class="muted">Construções: <b>' + S.buildings.length + '/' + buildingCap() +
+      '</b> no seu nível · mínimo 150 m entre elas · UP até o nível 5 (mais vida, produção e defesa).</p>';
     html += '<h3>🏗️ Construir no seu território</h3>';
     BUILDINGS.forEach(function (b) {
       var ownedCount = S.buildings.filter(function (x) { return x.id === b.id; }).length;
@@ -1323,6 +1347,8 @@
         body:'<p>Uma nação para cada continente. Níveis 1 e 2 são aprendizado; no <b>nível 3</b> você jura lealdade em Menu → Nações. Cada nação tem cor, brasão, lema e um bônus lateral — nenhuma é a “certa”. Glacien (Antártida) é selada: evento futuro.</p>' },
       { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
         body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
+      { id:'limites', icon:'🏰', title:'Limites e upgrades', sub:'Nada de apelão — fortaleza se constrói',
+        body:'<p>Para ninguém dominar o mapa sozinho: cada edifício tem limite por personagem (Posto de Fronteira: 2; os demais: 1), o total de construções cresce com seu nível e construções próprias precisam de 150 m entre si. Em compensação, cada edifício sobe até o <b>nível 5</b> com UP: mais vida, produção multiplicada e defesa que reduz o dano dos ataques. Um Posto de Fronteira nível 5 é um desafio de verdade para derrubar — e derrubar remove a construção e seus elos do mapa.</p>' },
       { id:'oficina', icon:'⚒️', title:'Oficina e Construir', sub:'Cada coisa no seu menu',
         body:'<p><b>Oficina</b>: poções, comida e materiais (tábuas, tijolos, lingotes) — e a futura forja de equipamentos. <b>Construir</b>: só edifícios, que ficam onde você os constrói, visíveis para todos e destruíveis. O <b>Posto de Fronteira</b> (até 2 por personagem) é a âncora de conquista: ligue os dois postos a um monumento dominado para fechar a região — ela vale <b>2 pontos por km²</b> para sua nação no ranking global.</p>' },
       { id:'energia', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
@@ -1694,12 +1720,31 @@
     });
     root.querySelectorAll('[data-repair]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var built = S.buildings.filter(function (x) { return x.id === b.dataset.repair; })[0];
-        var tpl = BUILDINGS.filter(function (x) { return x.id === b.dataset.repair; })[0];
-        if (!built || !tpl) return;
+        var built = S.buildings.filter(function (x) { return (x.uid || x.id) === b.dataset.repair; })[0];
+        if (!built) return;
+        var tpl = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
+        if (!tpl) return;
         if (S.gold < 15) { toast('Ouro insuficiente (15).'); return; }
-        S.gold -= 15; built.hp = tpl.hp;
-        addLog('🛠️ <b>' + tpl.name + '</b> reparada (' + tpl.hp + ' de vida).');
+        S.gold -= 15; built.hp = buildingMaxHp(tpl, built);
+        addLog('🛠️ <b>' + tpl.name + '</b> reparada (' + built.hp + ' de vida).');
+        save(); render();
+      });
+    });
+    root.querySelectorAll('[data-upgrade]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var built = S.buildings.filter(function (x) { return (x.uid || x.id) === b.dataset.upgrade; })[0];
+        if (!built) return;
+        var tpl = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
+        if (!tpl || (built.level || 1) >= BUILDING_MAX_LEVEL) return;
+        var cost = upgradeCost(tpl, built);
+        if (!canPay(cost)) { toast('Faltam materiais: ' + costText(cost)); return; }
+        pay(cost);
+        built.level = (built.level || 1) + 1;
+        built.hp = buildingMaxHp(tpl, built);
+        addLog('⬆️ <b>' + tpl.name + '</b> subiu para o nível <b>' + built.level + '</b>: ' +
+          built.hp + ' de vida' + (tpl.produces ? ', produção ' + built.level + 'x/min' : '') +
+          ', defesa reforçada. Que tentem derrubar!');
+        toast('⬆️ ' + tpl.name + ' Nv. ' + built.level, tpl.img);
         save(); render();
       });
     });
