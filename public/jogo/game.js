@@ -24,7 +24,7 @@
 
   // Pontos do mundo (lat/lng reais ao redor do centro de Campos).
   var NODES = [
-    { id:'camp', type:'camp', name:'Acampamento', img:'build_base.webp',
+    { id:'camp', type:'camp', name:'Casa', img:'build_base.webp',
       lat:-21.7545, lng:-41.3244, desc:'Seu ponto de partida. Descanse, fabrique e construa aqui.' },
     { id:'wood1', type:'res', res:'wood', name:'Bosque de Pinheiros', img:'scenery_pines.webp',
       lat:-21.7531, lng:-41.3218, desc:'Madeira boa para tábuas e construções.' },
@@ -285,7 +285,7 @@
   ];
 
   var BUILDINGS = [
-    { id:'camp', name:'Acampamento', hp:500, img:'build_base.webp', cost:{ planks:10, bricks:8, ingot:4 },
+    { id:'camp', name:'Casa', hp:500, img:'build_base.webp', cost:{ planks:10, bricks:8, ingot:4 },
       points:50, produces:null, hidden:true,
       desc:'Sua base. É o edifício mais fortificável do jogo: atacar um acampamento é luta longa e mortal. Se cair, reconstruir custa caro.' },
     { id:'sawmill', name:'Serraria', hp:120, img:'place_moinho_vento.webp', cost:{ planks:4, stone:2 },
@@ -1013,6 +1013,7 @@
     else if (sheet === 'natela') html += sheetNaTela();
     else if (sheet === 'personagem') html += sheetPersonagem();
     else if (sheet === 'personalizar') html += sheetPersonalizar();
+    else if (sheet === 'esposa') html += sheetEsposa();
     else if (sheet === 'inventario') html += sheetInventario();
     else if (sheet === 'equipamento') html += sheetEquipamento();
     else if (sheet === 'construir') html += sheetConstruir();
@@ -1212,6 +1213,7 @@
           '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
           '🔥 Descansar (restaura a vida)</button>' +
           '<div class="btn-row">' +
+          '<button class="btn btn-ghost" data-open="esposa" type="button">💍 Esposa</button>' +
           '<button class="btn btn-ghost" data-open="personalizar" type="button">🎨 Personalizar</button>' +
           '<button class="btn btn-ghost" data-open="diario" type="button">📖 Diário</button></div>' +
           (account ? '<a class="btn btn-ghost btn-block" href="/jogador/' + account.username +
@@ -1386,6 +1388,21 @@
     }).join('') + '</div>';
   }
 
+
+  function sheetEsposa() {
+    var html = '<div class="screen-head"><button class="back-btn" data-open="node" type="button">‹ Casa</button>' +
+      '<h2>💍 Esposa</h2></div>' +
+      '<p class="muted">Quem fica ao seu lado em casa e nas lutas?</p>';
+    COMPANIONS.forEach(function (c) {
+      html += '<div class="row"><img class="portrait-img" src="' + ART + c.portrait + '" alt="">' +
+        '<div class="grow"><b>' + c.name + ', a ' + c.role + '</b><small>' + c.bonus + '</small>' +
+        '<small>' + c.lore + '</small></div>' +
+        (S.companion === c.id ? '<span class="tag">Ao seu lado 💍</span>'
+          : '<button class="btn btn-primary" data-companion="' + c.id + '" type="button">Escolher</button>') +
+        '</div>';
+    });
+    return html;
+  }
   function sheetPersonalizar() {
     return '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
       '<h2>🎨 Personalizar</h2></div>' +
