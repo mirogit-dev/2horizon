@@ -262,12 +262,12 @@
   /* Aparência do herói (lote de arte 1): corpo inteiro para cartões e
      landing, retrato circular emoldurado para HUD/marcadores/menu. */
   var HEROES = {
-    m01: { label:'Masculino', name:'Herói',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
-    f01: { label:'Feminino',  name:'Heroína', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' },
-    m02: { label:'Masculino', name:'Herói',  img:'hero_m02.webp', portrait:'hero_m02_portrait.webp' },
-    f02: { label:'Feminino',  name:'Heroína', img:'hero_f02.webp', portrait:'hero_f02_portrait.webp' },
-    m03: { label:'Masculino', name:'Herói',  img:'hero_m03.webp', portrait:'hero_m03_portrait.webp' },
-    f03: { label:'Feminino',  name:'Heroína', img:'hero_f03.webp', portrait:'hero_f03_portrait.webp' }
+    m01: { cat:'inicial', label:'Masculino', name:'Herói',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
+    f01: { cat:'inicial', label:'Feminino',  name:'Heroína', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' },
+    m02: { cat:'inicial', label:'Masculino', name:'Herói',  img:'hero_m02.webp', portrait:'hero_m02_portrait.webp' },
+    f02: { cat:'inicial', label:'Feminino',  name:'Heroína', img:'hero_f02.webp', portrait:'hero_f02_portrait.webp' },
+    m03: { cat:'inicial', label:'Masculino', name:'Herói',  img:'hero_m03.webp', portrait:'hero_m03_portrait.webp' },
+    f03: { cat:'inicial', label:'Feminino',  name:'Heroína', img:'hero_f03.webp', portrait:'hero_f03_portrait.webp' }
   };
 
   var CRAFTS = [
@@ -1362,22 +1362,27 @@
     return html;
   }
 
-  function heroRows() {
-    var html = '<div class="create-heroes">';
-    Object.keys(HEROES).forEach(function (k) {
+  function avatarGrid(cat) {
+    var keys = Object.keys(HEROES).filter(function (k) { return HEROES[k].cat === cat; });
+    if (!keys.length)
+      return '<div class="create-heroes">' + [1,2,3].map(function () {
+        return '<div class="create-hero locked"><span class="locked-icon">🎭</span>' +
+          '<b>Em breve</b><small>cosplay</small></div>';
+      }).join('') + '</div>';
+    return '<div class="create-heroes">' + keys.map(function (k) {
       var h = HEROES[k];
-      html += '<button type="button" class="create-hero' + (S.hero === k ? ' selected' : '') +
-        '" data-hero="' + k + '"><img src="' + ART + h.portrait + '?v=2" alt="">' +
+      return '<button type="button" class="create-hero' + (S.hero === k ? ' selected' : '') +
+        '" data-hero="' + k + '"><img src="' + ART + h.portrait + '?v=3" alt="">' +
         '<b>' + h.label + '</b>' + (S.hero === k ? '<small>Atual ✅</small>' : '') + '</button>';
-    });
-    return html + '</div>';
+    }).join('') + '</div>';
   }
 
   function sheetPersonalizar() {
     return '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
       '<h2>🎨 Personalizar</h2></div>' +
-      '<h3 style="margin-top:0">Avatar</h3>' + heroRows() +
-      '<p class="muted">Trocar o avatar não muda nome, nível nem progresso.</p>';
+      '<h3 style="margin-top:0">⭐ Avatares iniciais</h3>' + avatarGrid('inicial') +
+      '<h3>🎭 Cosplay</h3>' + avatarGrid('cosplay') +
+      '<p class="muted">Avatares temáticos de cosplay chegando — trocar o avatar não muda nome, nível nem progresso.</p>';
   }
 
   function sheetPersonagem() {
