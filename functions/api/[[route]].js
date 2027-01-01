@@ -244,6 +244,35 @@ export async function onRequest(context) {
         .bind(JSON.stringify(st), Date.now(), row.uid2).run();
       return json({ ok: true, destroyed: true });
     }
+    if (route === 'battle' && method === 'POST') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      const body = await request.json();
+      const foe = body.foe || {};
+      const cap = function (v, max) { return Math.max(0, Math.min(max, Math.floor(v) || 0)); };
+      const foeHpMax = cap(foe.hp, 100000), foeAtk = cap(foe.atk, 500);
+      const rewardXp = cap(foe.xp, 5000), rewardGold = cap(foe.gold, 5000);
+      const compAtk = cap(body.compAtk, 30);
+      const compDef = Math.max(0, Math.min(0.6, Number(body.compDef) || 0));
+      const row = await db.prepare('SELECT state FROM saves WHERE user_id = ?').bind(user.id).first();
+      let st = {};
+      try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
+      const level = Math.max(1, Math.min(100, st.level || 1));
+      let foeHp = foeHpMax, heroHp = Math.max(1, st.hp || 100);
+      const steps = [];
+      while (foeHp > 0 && heroHp > 0 && steps.length < 400) {
+        const dmg = 11 + level * 2 + compAtk + Math.floor(Math.random() * 7);
+        foeHp -= dmg;
+        steps.push({ side: 'foe', dmg: dmg, foeHp: Math.max(0, foeHp) });
+        if (foeHp <= 0) break;
+        const taken = Math.max(1, Math.round((foeAtk + Math.floor(Math.random() * 5)) * (1 - compDef)));
+        heroHp -= taken;
+        steps.push({ side: 'hero', dmg: taken, heroHp: Math.max(0, heroHp) });
+      }
+      const won = foeHp <= 0 && heroHp > 0;
+      return json({ won: won, steps: steps, heroHp: Math.max(1, heroHp),
+        xp: won ? rewardXp : 0, gold: won ? rewardGold : 0 });
+    }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login para salvar na nuvem.' }, 401);

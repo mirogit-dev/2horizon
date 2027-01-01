@@ -607,17 +607,18 @@
   function battle(foe, foeName, onWin, opts) {
     opts = opts || {};
     if (battleState) { toast('⚔️ Você já está em batalha!'); return; }
-    var comp = companion(), foeHp = foe.hp, simHp = S.hp, steps = [];
-    while (foeHp > 0 && simHp > 0 && steps.length < 200) {
-      var dmg = 11 + S.level * 2 + comp.atk + Math.floor(Math.random() * 7);
-      foeHp -= dmg;
-      steps.push({ side:'foe', dmg:dmg, foeHp:Math.max(0, foeHp) });
-      if (foeHp <= 0) break;
-      var taken = Math.max(1, Math.round((foe.atk + Math.floor(Math.random() * 5)) * (1 - comp.def)));
-      simHp -= taken;
-      steps.push({ side:'hero', dmg:taken, heroHp:Math.max(0, simHp) });
-    }
-    var won = foeHp <= 0 && simHp > 0;
+    var comp = companion();
+    /* O servidor sorteia e decide; aqui só animamos o resultado. */
+    api('battle', { method:'POST', body: JSON.stringify({
+      foe:{ hp:foe.hp, atk:foe.atk, xp:foe.xp, gold:foe.gold },
+      compAtk:comp.atk, compDef:comp.def }) })
+    .then(function (result) { startBattle(foe, foeName, onWin, opts, comp, result); })
+    .catch(function () { toast('⚠️ Sem conexão com o servidor de batalha.'); });
+    return;
+  }
+  function startBattle(foe, foeName, onWin, opts, comp, result) {
+    var steps = result.steps, won = result.won;
+    foe = Object.assign({}, foe, { xp: result.xp, gold: result.gold });
     var totalMs = battleDurationMs(foe, opts.tier);
     battleState = { foe:foe, foeName:foeName, onWin:onWin, nodeId:opts.nodeId || null,
       steps:steps, idx:0, totalMs:totalMs, startedAt:Date.now(), won:won,
