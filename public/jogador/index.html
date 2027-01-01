@@ -43,9 +43,9 @@ button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8;box-s
 <script>
 const name=(location.pathname.split('/').filter(Boolean).pop()||'').toLowerCase();
 const nations={tawara:'🌎 Tawara',eldana:'🌍 Eldana',hikaria:'🌏 Hikaria',zahara:'🌍 Zahara',pelagia:'🌊 Pelagia'};
-const wives={knight:['Valéria, a Bárbara','wife_knight_portrait.webp','−25% do dano recebido'],
-mage:['Luna, a Sacerdotisa','wife_mage_portrait.webp','+7 de dano por golpe'],
-archer:['Freya, a Exploradora','wife_archer_portrait.webp','+5 de dano e −10% recebido']};
+const wives={knight:['Valéria, a Bárbara','companion_knight_portrait.webp','−25% do dano recebido'],
+mage:['Luna, a Sacerdotisa','companion_mage_portrait.webp','+7 de dano por golpe'],
+archer:['Freya, a Exploradora','companion_archer_portrait.webp','+5 de dano e −10% recebido']};
 fetch('/api/profile/'+encodeURIComponent(name)).then(r=>r.json().then(d=>({ok:r.ok,d})))
 .then(({ok,d})=>{
   const el=document.getElementById('profile');

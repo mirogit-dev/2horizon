@@ -1675,7 +1675,7 @@
       var portrait = (pl.heroId || 'hero_m01') + '_portrait.webp';
       var html = '<div class="pin portrait player-online' + (reaction ? ' aura-' + reaction : '') +
         '"><span class="disc"><img src="' + ART + portrait + '" alt=""></span>' +
-        (pl.wifeId ? '<img class="player-wife" src="' + ART + 'wife_' + pl.wifeId + '_portrait.webp" alt="">' : '') +
+        (pl.wifeId ? '<img class="player-wife" src="' + ART + 'companion_' + pl.wifeId + '_portrait.webp" alt="">' : '') +
         '<span class="player-name">' + esc(pl.heroName || pl.username) + '</span></div>';
       if (!presenceMarkers[pl.username]) {
         var el = pinElement(html, '', 950, pl.heroName || pl.username);
