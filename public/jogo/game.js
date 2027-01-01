@@ -2433,7 +2433,7 @@
       seen[key] = 1;
       var reaction = rival && rb && S.reactions
         ? (S.reactions[rb.owner] || S.reactions[String(rb.ownerName || '').toLowerCase()]) : null;
-      var html = '<div class="pin building' + (reaction ? ' aura-' + reaction : '') +
+      var html = '<div class="pin building' + (!rival ? ' own' : reaction ? ' aura-' + reaction : '') +
         '"><img class="building-art" src="' + ART + b.img + '" alt="">' +
         '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>';
       if (!buildingMarkers[key]) {
