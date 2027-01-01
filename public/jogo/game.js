@@ -610,8 +610,8 @@
     var comp = companion();
     /* O servidor sorteia e decide; aqui só animamos o resultado. */
     api('battle', { method:'POST', body: JSON.stringify({
-      foe:{ hp:foe.hp, atk:foe.atk, xp:foe.xp, gold:foe.gold },
-      compAtk:comp.atk, compDef:comp.def }) })
+      foeId: opts.foeId, marcoId: opts.nodeId || null,
+      wifeId: 'wife_' + S.companion }) })
     .then(function (result) { startBattle(foe, foeName, onWin, opts, comp, result); })
     .catch(function () { toast('⚠️ Sem conexão com o servidor de batalha.'); });
     return;
@@ -701,7 +701,7 @@
       S.inv[loot] += 2;
       addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. 💀 O corpo fica aqui: outro ' +
         species + ' (' + rarityOf(n).label + ') aparece neste ponto em ' + fmtSecs(respawn) + '.');
-    }, { nodeId:n.id, tier: n.rarity === 'epico' ? 'epic' : n.rarity === 'raro' ? 'rare' : n.rarity === 'chefe' ? 'boss' : 'normal' });
+    }, { nodeId:n.id, foeId:'mon_' + n.id, tier: n.rarity === 'epico' ? 'epic' : n.rarity === 'raro' ? 'rare' : n.rarity === 'chefe' ? 'boss' : 'normal' });
   }
   function claimSite(n) {
     if (S.sites.indexOf(n.id) >= 0) { toast('Este local já é seu. 🏰'); return; }
@@ -709,7 +709,7 @@
       S.sites.push(n.id); S.progress.site1++;
       addLog('🏰 <b>' + n.name + '</b> agora é seu! +' + n.points + ' pontos de território.');
       toast(n.name + ' conquistado!', n.img);
-    }, { nodeId:n.id, tier:'boss' });
+    }, { nodeId:n.id, foeId:'boss_' + n.id, tier:'boss' });
   }
   function dominateMarco(n) {
     var ms = marcoState(n);
@@ -723,7 +723,7 @@
       addLog('🏰 <b>' + esc(n.name) + '</b> agora é de <b>' + myNation().name + '</b>!');
       toast('🏰 Marco conquistado!', myNation().crest);
       save(); render(); drawConquest();
-    }, { nodeId:n.id, tier:'guardian' });
+    }, { nodeId:n.id, foeId:'guardian_marco', tier:'guardian' });
   }
   function reinforceMarco(n) {
     if (S.gold < 20) { toast('🪙 Ouro insuficiente (20).'); return; }
@@ -2043,7 +2043,7 @@
           addLog('💥 Você destruiu a <b>' + tpl.name + ' de ' + esc(rb.owner) + '</b>! Saque: 5x ' + (tpl.produces ? RES[tpl.produces].name : 'ouro') + '.');
           toast('💥 Construção rival destruída!', tpl.img);
           save(); render();
-        });
+        }, { foeId:'bld_' + rb.id });
       });
     });
     root.querySelectorAll('[data-companion]').forEach(function (b) {

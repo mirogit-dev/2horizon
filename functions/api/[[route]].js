@@ -115,6 +115,37 @@ function validateDelta(prev, next, elapsedSec) {
   return null;
 }
 
+
+/* Catálogo do servidor — IDs únicos para tudo. O navegador só diz
+   QUAL id quer enfrentar/usar; números moram aqui. */
+const CATALOG = {
+  mon_goblin:   { hp:34,  atk:6,  xp:18, gold:14 },
+  mon_wolf:     { hp:48,  atk:9,  xp:26, gold:20 },
+  mon_skeleton: { hp:66,  atk:12, xp:38, gold:32 },
+  mon_golem:    { hp:110, atk:15, xp:60, gold:55 },
+  mon_slime:    { hp:24,  atk:4,  xp:12, gold:8 },
+  mon_bat:      { hp:30,  atk:7,  xp:16, gold:12 },
+  mon_spider:   { hp:58,  atk:11, xp:34, gold:28 },
+  mon_boar:     { hp:38,  atk:8,  xp:16, gold:10 },
+  mon_mushroom: { hp:28,  atk:5,  xp:14, gold:9 },
+  mon_flame:    { hp:82,  atk:14, xp:48, gold:45 },
+  boss_guild:    { hp:130, atk:16, xp:90,  gold:120 },
+  boss_temple:   { hp:160, atk:19, xp:120, gold:160 },
+  boss_fortress: { hp:230, atk:24, xp:180, gold:260 },
+  boss_portal:   { hp:195, atk:21, xp:150, gold:200 },
+  bld_sawmill:  { hp:60,  atk:10, xp:30, gold:40 },
+  bld_mine:     { hp:80,  atk:10, xp:30, gold:40 },
+  bld_sanctuary:{ hp:70,  atk:10, xp:30, gold:40 },
+  bld_post:     { hp:70,  atk:10, xp:30, gold:40 },
+  bld_frontier: { hp:130, atk:10, xp:30, gold:40 },
+  bld_tower:    { hp:110, atk:10, xp:30, gold:40 }
+};
+const WIVES = {
+  wife_knight: { atk:3, def:0.25 },
+  wife_mage:   { atk:7, def:0 },
+  wife_archer: { atk:5, def:0.10 }
+};
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: 'Banco de dados ainda não conectado (binding DB).' }, 503);
@@ -248,30 +279,32 @@ export async function onRequest(context) {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login.' }, 401);
       const body = await request.json();
-      const foe = body.foe || {};
-      const cap = function (v, max) { return Math.max(0, Math.min(max, Math.floor(v) || 0)); };
-      const foeHpMax = cap(foe.hp, 100000), foeAtk = cap(foe.atk, 500);
-      const rewardXp = cap(foe.xp, 5000), rewardGold = cap(foe.gold, 5000);
-      const compAtk = cap(body.compAtk, 30);
-      const compDef = Math.max(0, Math.min(0.6, Number(body.compDef) || 0));
       const row = await db.prepare('SELECT state FROM saves WHERE user_id = ?').bind(user.id).first();
       let st = {};
       try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
+      let foe = CATALOG[body.foeId];
+      if (body.foeId === 'guardian_marco') {
+        const ms = (st.marcos || {})[body.marcoId] || {};
+        const lvl = Math.max(1, Math.min(5, ms.level || 1));
+        foe = { hp: 40 + lvl * 30, atk: 6 + lvl * 4, xp: 20 + lvl * 10, gold: 15 + lvl * 10 };
+      }
+      if (!foe) return json({ error: 'Oponente desconhecido.' }, 400);
+      const wife = WIVES[body.wifeId] || WIVES.wife_knight;
       const level = Math.max(1, Math.min(100, st.level || 1));
-      let foeHp = foeHpMax, heroHp = Math.max(1, st.hp || 100);
+      let foeHp = foe.hp, heroHp = Math.max(1, st.hp || 100);
       const steps = [];
       while (foeHp > 0 && heroHp > 0 && steps.length < 400) {
-        const dmg = 11 + level * 2 + compAtk + Math.floor(Math.random() * 7);
+        const dmg = 11 + level * 2 + wife.atk + Math.floor(Math.random() * 7);
         foeHp -= dmg;
         steps.push({ side: 'foe', dmg: dmg, foeHp: Math.max(0, foeHp) });
         if (foeHp <= 0) break;
-        const taken = Math.max(1, Math.round((foeAtk + Math.floor(Math.random() * 5)) * (1 - compDef)));
+        const taken = Math.max(1, Math.round((foe.atk + Math.floor(Math.random() * 5)) * (1 - wife.def)));
         heroHp -= taken;
         steps.push({ side: 'hero', dmg: taken, heroHp: Math.max(0, heroHp) });
       }
       const won = foeHp <= 0 && heroHp > 0;
       return json({ won: won, steps: steps, heroHp: Math.max(1, heroHp),
-        xp: won ? rewardXp : 0, gold: won ? rewardGold : 0 });
+        foeHp: foe.hp, xp: won ? foe.xp : 0, gold: won ? foe.gold : 0 });
     }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
