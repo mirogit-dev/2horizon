@@ -26,6 +26,7 @@ async function publicId(userId) {
   return (await sha256('2horizon-public:' + userId)).slice(0, 12);
 }
 async function ensureSchema(db) {
+  try { await db.prepare('ALTER TABLE presence ADD COLUMN wife_id TEXT').run(); } catch (e) {}
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE,
