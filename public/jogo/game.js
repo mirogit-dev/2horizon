@@ -244,7 +244,8 @@
     { id:'planks', out:'planks', cost:{ wood:2 },        name:'Serrar Tábuas' },
     { id:'bricks', out:'bricks', cost:{ stone:2 },       name:'Moldar Tijolos' },
     { id:'ingot',  out:'ingot',  cost:{ iron:2, wood:1 },name:'Fundir Lingote' },
-    { id:'potion', out:'potion', cost:{ herb:2 },        name:'Preparar Poção de Vida' }
+    { id:'potion', out:'potion', cost:{ herb:2 },        name:'Preparar Poção de Vida' },
+    { id:'ration', out:'ration', cost:{ herb:1, wood:1 },name:'Preparar Ração de Viagem (+60 de energia)' }
   ];
 
   var BUILDINGS = [
@@ -1248,6 +1249,8 @@
         body:'<p>Uma nação para cada continente. Níveis 1 e 2 são aprendizado; no <b>nível 3</b> você jura lealdade em Menu → Nações. Cada nação tem cor, brasão, lema e um bônus lateral — nenhuma é a “certa”. Glacien (Antártida) é selada: evento futuro.</p>' },
       { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
         body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
+      { id:'energia', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
+        body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera devagar. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Construir (1 erva + 1 madeira), compre no mercado (25 ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou compre no hospital.</p>' },
       { id:'construcoes', icon:'🏗️', title:'Construções no mapa', sub:'Ficam onde você constrói — e podem cair',
         body:'<p>A construção fica <b>onde você a constrói</b>, visível para <b>todos os jogadores</b> no mapa. Outros jogadores podem <b>destruí-la</b> — e você pode destruir as deles chegando perto. Cada construção tem vida própria; repare a sua em Menu → Construir (15 ouro). Construir longe de tudo esconde, mas também afasta a produção da sua rotina: escolha o lugar com estratégia.</p>' },
       { id:'exploracao', icon:'🧭', title:'Exploração e descoberta', sub:'O mundo existe; você descobre',
