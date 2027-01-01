@@ -1204,22 +1204,18 @@
             '<button class="btn btn-ghost" data-act="reinforce" type="button">🛡️ Reforçar (20 ouro)</button></div>';
         }
       }
-      if (n.type === 'camp' && S.buildings.length) {
-        html += '<h3>Suas construções</h3>';
-        S.buildings.forEach(function (built) {
-          var bb = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
-          if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
-            '</b><small>' + esc(built.place || '') + ' - vida ' + built.hp + '/' + bb.hp +
-            ' - produz 1x ' + (bb.produces ? RES[bb.produces].name : 'conquista') + '/min</small></div>' +
-            '<span class="tag">Ativa</span></div>';
-        });
-      }
       if (n.type === 'camp') {
-        html += '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
+        var campB = (S.buildings || []).filter(function (x) { return x.id === 'camp'; })[0];
+        html += '<p class="muted">🏠 Seu lar no 2Horizon' +
+          (campB ? ' · Nv. ' + (campB.level || 1) + '/' + BUILDING_MAX_LEVEL +
+            ' · vida ' + campB.hp + '/' + buildingMaxHp(BUILDINGS[0], campB) : '') + '</p>' +
+          '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
           '🔥 Descansar (restaura a vida)</button>' +
           '<div class="btn-row">' +
-          '<button class="btn btn-ghost" data-open="construir" type="button">🔨 Fabricar e construir</button>' +
-          '<button class="btn btn-ghost" data-open="perto" type="button">🗺️ Perto de você</button></div>';
+          '<button class="btn btn-ghost" data-open="personalizar" type="button">🎨 Personalizar</button>' +
+          '<button class="btn btn-ghost" data-open="diario" type="button">📖 Diário</button></div>' +
+          (account ? '<a class="btn btn-ghost btn-block" href="/jogador/' + account.username +
+            '" target="_blank" rel="noopener">⭐ Meu perfil público</a>' : '');
       }
     }
     html += '<div class="quick-row">' +
@@ -2248,7 +2244,7 @@
       if (!buildingMarkers[key]) {
         var el = pinElement('<div class="pin building"><img class="building-art" src="' + ART + b.img + '" alt="">' +
           '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>', 'building-pin', 800, b.name);
-        el.addEventListener('click', function (e) { e.stopPropagation(); openSheet('construir'); });
+        el.addEventListener('click', function (e) { e.stopPropagation(); if (b.id === 'camp' && !rival) { selectedId = 'camp'; openSheet('node'); } else openSheet('construir'); });
         buildingMarkers[key] = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
       } else buildingMarkers[key].setLngLat([lng, lat]);
     }
