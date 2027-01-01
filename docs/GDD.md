@@ -200,3 +200,9 @@ territory → claim special sites → ranking points → rivals dispute everythi
 - Exploration is rewarded: points are discovered by exploring (from
   ~500 m), first visits pay a discovery bonus, remote places matter.
   Not everything spawns around the player.
+
+- Buildings stay where they are built, are visible to every player on
+  the map, and can be destroyed by other players (Director's rule,
+  2027-01-01). Each has its own HP and can be repaired; rival
+  buildings can be attacked up close for loot. Simulated rivals attack
+  player buildings until the shared world (D1) makes it real players.

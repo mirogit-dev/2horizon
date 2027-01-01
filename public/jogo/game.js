@@ -248,15 +248,15 @@
   ];
 
   var BUILDINGS = [
-    { id:'sawmill', name:'Serraria', img:'place_moinho_vento.webp', cost:{ planks:4, stone:2 },
+    { id:'sawmill', name:'Serraria', hp:120, img:'place_moinho_vento.webp', cost:{ planks:4, stone:2 },
       points:60, produces:'wood', desc:'Produz madeira com o tempo.' },
-    { id:'mine', name:'Mina', img:'place_mina_cristais.webp', cost:{ planks:3, bricks:3 },
+    { id:'mine', name:'Mina', hp:160, img:'place_mina_cristais.webp', cost:{ planks:3, bricks:3 },
       points:80, produces:'iron', desc:'Produz ferro com o tempo.' },
-    { id:'sanctuary', name:'Santuário', img:'place_igreja_capela.webp', cost:{ bricks:4, crystal:1 },
+    { id:'sanctuary', name:'Santuário', hp:140, img:'place_igreja_capela.webp', cost:{ bricks:4, crystal:1 },
       points:100, produces:'herb', desc:'Produz ervas e acalma o espírito.' },
-    { id:'post', name:'Posto de Coleta', img:'place_barraca_mercado.webp', cost:{ planks:5, ingot:1 },
+    { id:'post', name:'Posto de Coleta', hp:140, img:'place_barraca_mercado.webp', cost:{ planks:5, ingot:1 },
       points:90, produces:'stone', desc:'Coleta pedra automaticamente.' },
-    { id:'tower', name:'Torre de Vigia', img:'place_torre_vigia.webp', cost:{ bricks:6, ingot:2 },
+    { id:'tower', name:'Torre de Vigia', hp:220, img:'place_torre_vigia.webp', cost:{ bricks:6, ingot:2 },
       points:140, produces:'crystal', desc:'Vigia o território e atrai cristais.' }
   ];
 
@@ -288,6 +288,25 @@
   if (!S.progress) S.progress = { collect5:0, win3:0, build1:0, site1:0 };
   if (!S.sites) S.sites = [];
   if (!S.buildings) S.buildings = [];
+  /* Construção fica onde foi construída, é visível para todos e pode
+     ser destruída (regra do Diretor). Saves antigos: ids viram objetos
+     no Acampamento. */
+  S.buildings = S.buildings.map(function (b, i) {
+    if (typeof b === 'string') {
+      var tpl = BUILDINGS.filter(function (x) { return x.id === b; })[0];
+      return { id:b, lat:CENTER[0] + 0.0016 * (i % 2 ? -1 : 1), lng:CENTER[1] + 0.0012,
+        hp: tpl ? tpl.hp : 100, place:'Acampamento' };
+    }
+    return b;
+  });
+  if (!S.rivalBuildings) {
+    S.rivalBuildings = [
+      { id:'tower', owner:'Kael', nation:'eldana', lat:CENTER[0]+0.004, lng:CENTER[1]-0.003, hp:220, place:'perto da Fortaleza' },
+      { id:'mine', owner:'Lyra', nation:'hikaria', lat:CENTER[0]-0.004, lng:CENTER[1]+0.004, hp:160, place:'perto do Templo da Lua' },
+      { id:'sawmill', owner:'Bram', nation:'zahara', lat:CENTER[0]+0.003, lng:CENTER[1]+0.005, hp:120, place:'perto da Guilda Antiga' },
+      { id:'post', owner:'Kael', nation:'eldana', lat:CENTER[0]-0.005, lng:CENTER[1]-0.004, hp:140, place:'perto do Portal Ancestral' }
+    ];
+  }
   if (!S.claimedMissions) S.claimedMissions = [];
   if (!S.log) S.log = [];
   if (!S.marcos) S.marcos = {};
@@ -344,12 +363,27 @@
     if (rivalGain > 0) {
       Object.keys(S.rivals).forEach(function (k) { S.rivals[k] += rivalGain * (2 + Math.floor(Math.random()*4)); });
       S.rivalTs = now;
+      if (S.buildings.length && Math.random() < 0.35) {
+        var target = S.buildings[Math.floor(Math.random() * S.buildings.length)];
+        var tpl2 = BUILDINGS.filter(function (x) { return x.id === target.id; })[0];
+        var dmg = 8 + Math.floor(Math.random() * 18);
+        target.hp -= dmg;
+        if (target.hp <= 0) {
+          S.buildings = S.buildings.filter(function (x) { return x !== target; });
+          addLog('💥 Sua <b>' + tpl2.name + '</b> em ' + esc(target.place || 'território') +
+            ' foi <b>destruída</b> por rivais! Reconstrua onde quiser.');
+          toast('💥 ' + tpl2.name + ' destruída!', tpl2.img);
+        } else {
+          addLog('⚠️ Rivais atacaram sua <b>' + tpl2.name + '</b> (-' + dmg + ' de vida, restam ' + target.hp + '). Repare em Construir.');
+        }
+        save();
+      }
     }
     var mins = Math.floor((now - S.produceTs) / 60000);
     if (mins > 0 && S.buildings.length) {
       var made = [];
-      S.buildings.forEach(function (bid) {
-        var b = BUILDINGS.filter(function (x) { return x.id === bid; })[0];
+      S.buildings.forEach(function (built) {
+        var b = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
         if (b) { var q = Math.min(mins, 30); S.inv[b.produces] += q; made.push(q + '× ' + RES[b.produces].name); }
       });
       if (made.length) addLog('Suas construções produziram: <b>' + made.join(', ') + '</b>.');
@@ -358,8 +392,8 @@
   }
   function playerPoints() {
     var p = S.level * 40 + S.buildings.length * 0;
-    S.buildings.forEach(function (bid) {
-      var b = BUILDINGS.filter(function (x) { return x.id === bid; })[0]; if (b) p += b.points;
+    S.buildings.forEach(function (built) {
+      var b = BUILDINGS.filter(function (x) { return x.id === built.id; })[0]; if (b) p += b.points;
     });
     S.sites.forEach(function (sid) { var n = node(sid); if (n) p += n.points; });
     p += conquestPoints();
@@ -577,12 +611,17 @@
     save(); render();
   }
   function build(b) {
-    if (S.buildings.indexOf(b.id) >= 0) return;
+    if (S.buildings.some(function (x) { return x.id === b.id; })) return;
+    if (S.expedition) { toast('🧭 Aguarde a expedição chegar para construir.'); return; }
     if (!canPay(b.cost)) { toast('Faltam materiais: ' + costText(b.cost)); return; }
-    pay(b.cost); S.buildings.push(b.id); S.progress.build1++;
+    pay(b.cost);
+    var hp0 = heroPos(), placeNode = node(S.pos);
+    S.buildings.push({ id:b.id, lat:hp0.lat, lng:hp0.lng, hp:b.hp,
+      place: S.heroAt ? 'ponto escolhido no mapa' : (placeNode ? placeNode.name : 'território') });
+    S.progress.build1++;
     if (S.buildings.length === 1) S.produceTs = Date.now();
     gainXp(20);
-    addLog('🏗️ <b>' + b.name + '</b> construída! +' + b.points + ' pontos e produção com o tempo.');
+    addLog('🏗️ <b>' + b.name + '</b> construída aqui, visível para todos os jogadores — e eles podem destruí-la. +' + b.points + ' pts, ' + b.hp + ' de vida.');
     toast(b.name + ' pronta!', b.img);
     save(); render();
   }
@@ -863,10 +902,11 @@
       }
       if (n.type === 'camp' && S.buildings.length) {
         html += '<h3>Suas construções</h3>';
-        S.buildings.forEach(function (bid) {
-          var bb = BUILDINGS.filter(function (x) { return x.id === bid; })[0];
+        S.buildings.forEach(function (built) {
+          var bb = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
           if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
-            '</b><small>Produz 1x ' + RES[bb.produces].name + ' por minuto - +' + bb.points + ' pts</small></div>' +
+            '</b><small>' + esc(built.place || '') + ' - vida ' + built.hp + '/' + bb.hp +
+            ' - produz 1x ' + RES[bb.produces].name + '/min</small></div>' +
             '<span class="tag">Ativa</span></div>';
         });
       }
@@ -1062,11 +1102,22 @@
     var html = screenHead('Construir');
     if (S.buildings.length) {
       html += '<h3 style="margin-top:0">Suas construções (no mapa, ao redor do Acampamento)</h3>';
-      S.buildings.forEach(function (bid) {
-        var bb = BUILDINGS.filter(function (x) { return x.id === bid; })[0];
+      S.buildings.forEach(function (built) {
+        var bb = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
         if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
-          '</b><small>Produz 1x ' + RES[bb.produces].name + ' por minuto - +' + bb.points + ' pts</small></div>' +
-          '<span class="tag">Ativa</span></div>';
+          '</b><small>' + esc(built.place || '') + ' - vida ' + built.hp + '/' + bb.hp +
+          ' - produz 1x ' + RES[bb.produces].name + '/min - visível para todos, pode ser destruída</small></div>' +
+          (built.hp < bb.hp ? '<button class="btn btn-ghost" data-repair="' + built.id + '" type="button">Reparar (15 ouro)</button>'
+            : '<span class="tag">Inteira</span>') + '</div>';
+      });
+      html += '<h3>Construções de rivais (visíveis no mapa)</h3>';
+      (S.rivalBuildings || []).forEach(function (rb, i) {
+        var bb = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
+        var d = Math.round(haversineM(heroPos(), rb));
+        if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
+          ' de ' + esc(rb.owner) + '</b><small>' + esc(rb.place) + ' - vida ' + rb.hp + '/' + bb.hp + ' - ' + d + ' m</small></div>' +
+          '<button class="btn btn-primary" data-attack-building="' + i + '" type="button"' +
+          (d > 120 ? ' disabled' : '') + '>' + (d > 120 ? 'Chegue perto' : 'Destruir') + '</button></div>';
       });
     }
     html += '<h3>Fabricar</h3>';
@@ -1078,7 +1129,7 @@
     });
     html += '<h3>🏗️ Construir no seu território</h3>';
     BUILDINGS.forEach(function (b) {
-      var owned = S.buildings.indexOf(b.id) >= 0;
+      var owned = S.buildings.some(function (x) { return x.id === b.id; });
       html += '<div class="row"><img src="' + ART + b.img + '" alt=""><div class="grow"><b>' + b.name + '</b>' +
         '<small>' + b.desc + ' +' + b.points + ' pts · Custa ' + costText(b.cost) + '</small></div>' +
         (owned ? '<span class="tag">Construída ✅</span>'
@@ -1190,6 +1241,8 @@
         body:'<p>Uma nação para cada continente. Níveis 1 e 2 são aprendizado; no <b>nível 3</b> você jura lealdade em Menu → Nações. Cada nação tem cor, brasão, lema e um bônus lateral — nenhuma é a “certa”. Glacien (Antártida) é selada: evento futuro.</p>' },
       { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
         body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
+      { id:'construcoes', icon:'🏗️', title:'Construções no mapa', sub:'Ficam onde você constrói — e podem cair',
+        body:'<p>A construção fica <b>onde você a constrói</b>, visível para <b>todos os jogadores</b> no mapa. Outros jogadores podem <b>destruí-la</b> — e você pode destruir as deles chegando perto. Cada construção tem vida própria; repare a sua em Menu → Construir (15 ouro). Construir longe de tudo esconde, mas também afasta a produção da sua rotina: escolha o lugar com estratégia.</p>' },
       { id:'exploracao', icon:'🧭', title:'Exploração e descoberta', sub:'O mundo existe; você descobre',
         body:'<p>Nem tudo aparece ao redor do herói: pontos surgem a partir de ~500 m conforme você explora. Primeira visita a um lugar paga bônus de descoberta. Pressione o mapa para marcar um destino livre e viajar.</p>' }
     ]},
@@ -1538,6 +1591,33 @@
         save(); render(); drawConquest();
       });
     });
+    root.querySelectorAll('[data-repair]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var built = S.buildings.filter(function (x) { return x.id === b.dataset.repair; })[0];
+        var tpl = BUILDINGS.filter(function (x) { return x.id === b.dataset.repair; })[0];
+        if (!built || !tpl) return;
+        if (S.gold < 15) { toast('Ouro insuficiente (15).'); return; }
+        S.gold -= 15; built.hp = tpl.hp;
+        addLog('🛠️ <b>' + tpl.name + '</b> reparada (' + tpl.hp + ' de vida).');
+        save(); render();
+      });
+    });
+    root.querySelectorAll('[data-attack-building]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var rb = (S.rivalBuildings || [])[+b.dataset.attackBuilding];
+        if (!rb) return;
+        var tpl = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
+        var foe = { name: tpl.name + ' de ' + rb.owner, hp: Math.round(rb.hp / 2), atk: 10,
+          xp: 30, gold: 40, img: tpl.img };
+        battle(foe, foe.name, function () {
+          S.rivalBuildings = S.rivalBuildings.filter(function (x) { return x !== rb; });
+          S.inv[tpl.produces] += 5;
+          addLog('💥 Você destruiu a <b>' + tpl.name + ' de ' + esc(rb.owner) + '</b>! Saque: 5x ' + RES[tpl.produces].name + '.');
+          toast('💥 Construção rival destruída!', tpl.img);
+          save(); render();
+        });
+      });
+    });
     root.querySelectorAll('[data-companion]').forEach(function (b) {
       b.addEventListener('click', function () {
         S.companion = b.dataset.companion;
@@ -1589,20 +1669,26 @@
   var buildingMarkers = {};
   function refreshBuildings() {
     if (!map) return;
-    var camp = nodePos(node('camp'));
-    var offsets = [[0.0016,0.0012],[-0.0016,0.0012],[0.0016,-0.0012],[-0.0016,-0.0012],[0,0.0022]];
-    BUILDINGS.forEach(function (b, i) {
-      var owned = S.buildings.indexOf(b.id) >= 0;
-      if (owned && !buildingMarkers[b.id]) {
-        var el = pinElement('<div class="pin site"><span class="disc"><img src="' + ART + b.img + '" alt=""></span><span class="dot owned"></span></div>', '', 800, b.name);
+    var seen = {};
+    function marker(key, b, lat, lng, rival) {
+      seen[key] = 1;
+      if (!buildingMarkers[key]) {
+        var el = pinElement('<div class="pin site"><span class="disc"><img src="' + ART + b.img + '" alt=""></span>' +
+          '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>', '', 800, b.name);
         el.addEventListener('click', function (e) { e.stopPropagation(); openSheet('construir'); });
-        buildingMarkers[b.id] = new maplibregl.Marker({ element: el })
-          .setLngLat([camp.lng + offsets[i][1], camp.lat + offsets[i][0]]).addTo(map);
-      } else if (owned) {
-        buildingMarkers[b.id].setLngLat([camp.lng + offsets[i][1], camp.lat + offsets[i][0]]);
-      } else if (buildingMarkers[b.id]) {
-        buildingMarkers[b.id].remove(); delete buildingMarkers[b.id];
-      }
+        buildingMarkers[key] = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+      } else buildingMarkers[key].setLngLat([lng, lat]);
+    }
+    S.buildings.forEach(function (built) {
+      var b = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
+      if (b) marker('own-' + built.id, b, built.lat, built.lng, false);
+    });
+    (S.rivalBuildings || []).forEach(function (rb, i) {
+      var b = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
+      if (b) marker('rival-' + i, b, rb.lat, rb.lng, true);
+    });
+    Object.keys(buildingMarkers).forEach(function (k) {
+      if (!seen[k]) { buildingMarkers[k].remove(); delete buildingMarkers[k]; }
     });
   }
   function refreshMarkers() {

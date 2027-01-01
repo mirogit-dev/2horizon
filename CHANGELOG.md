@@ -1,5 +1,15 @@
 # Changelog
 
+## Construções no mapa, visíveis e destruíveis — 2027-01-01
+- Director's rule: a building stays where it was built, is visible to
+  every player and can be destroyed by them. Buildings now store
+  position + HP (old saves migrate to the camp), render as map markers
+  at their real spot, rival buildings (Kael/Lyra/Bram) show on the map
+  and can be destroyed up close for loot, simulated rivals damage
+  player buildings over time, repair costs 15 gold. Also fixed the
+  expedition camera zoom runaway (no more fitBounds; fixed zoom ease,
+  double-tap zoom off) and made buildings visible in camp/build screens.
+
 ## Nações e conquista de territórios + packs de arte — 2027-01-01
 - **Nations** (Director's design): one nation per real continent —
   **Tawara** (América), **Eldana** (Europa), **Hikaria** (Ásia),
