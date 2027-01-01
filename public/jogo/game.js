@@ -1664,7 +1664,7 @@
     var p = heroPos();
     api('presence', { method:'POST', body: JSON.stringify({
       lat: p.lat, lng: p.lng, heroName: S.heroName || account.username,
-      heroId: S.heroId || 'hero_m01' }) }).catch(function () {});
+      heroId: hero().img.replace('.webp',''), wifeId: S.companion }) }).catch(function () {});
   }
   function refreshPresence(players) {
     if (!map) return;
@@ -1675,6 +1675,7 @@
       var portrait = (pl.heroId || 'hero_m01') + '_portrait.webp';
       var html = '<div class="pin portrait player-online' + (reaction ? ' aura-' + reaction : '') +
         '"><span class="disc"><img src="' + ART + portrait + '" alt=""></span>' +
+        (pl.wifeId ? '<img class="player-wife" src="' + ART + 'wife_' + pl.wifeId + '_portrait.webp" alt="">' : '') +
         '<span class="player-name">' + esc(pl.heroName || pl.username) + '</span></div>';
       if (!presenceMarkers[pl.username]) {
         var el = pinElement(html, '', 950, pl.heroName || pl.username);
@@ -2227,7 +2228,7 @@
             new Date(S.cosplayUntil[k]).toLocaleDateString('pt-BR') + '!');
         }
         S.hero = k;
-        save(); render();
+        save(); render(); sendPresence();
       });
     });
     root.querySelectorAll('[data-nation]').forEach(function (b) {
@@ -3240,7 +3241,7 @@ var cp = base;
   /* Passo da rota: move herói + companheira sobre a linha e pinta o
      trecho já andado, no ritmo certinho do tempo da expedição. */
   sendPresence();
-  setInterval(function () { sendPresence(); loadWorld(); }, 10000);
+  setInterval(function () { sendPresence(); loadWorld(); }, 5000);
   setInterval(function () {
     if (!S.expedition) return;
     if (S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }

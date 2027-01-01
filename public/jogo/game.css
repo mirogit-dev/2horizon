@@ -641,3 +641,6 @@ body.battle-pulse::after{content:'';position:fixed;inset:0;z-index:60;pointer-ev
 .pin.building.aura-dislike img{filter:drop-shadow(0 0 10px rgba(224,82,82,.95)) drop-shadow(0 0 24px rgba(224,82,82,.55))}
 .pin.player-online.aura-like .disc{border:3px solid #4da3ff;box-shadow:0 0 16px rgba(77,163,255,.8)}
 .pin.player-online.aura-dislike .disc{border:3px solid #e05252;box-shadow:0 0 16px rgba(224,82,82,.8)}
+
+.pin.player-online .player-wife{position:absolute;top:-6px;right:-16px;width:30px;height:30px;
+border-radius:50%;object-fit:cover;border:2px solid #e8c15a;z-index:3}

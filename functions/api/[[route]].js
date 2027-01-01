@@ -40,7 +40,7 @@ async function ensureSchema(db) {
       user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS presence (
       user_id TEXT PRIMARY KEY, username TEXT NOT NULL, hero_name TEXT,
-      hero_id TEXT, lat REAL, lng REAL, updated_at INTEGER NOT NULL)`)
+      hero_id TEXT, wife_id TEXT, lat REAL, lng REAL, updated_at INTEGER NOT NULL)`)
   ]);
 }
 function cookieToken(request) {
@@ -270,7 +270,7 @@ export async function onRequest(context) {
           marcos * 120 + (st.links || []).length * 25 +
           ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
         return { username: r.username, publicId: await publicId(r.uid), heroName: st.heroName || r.username, nation: st.nation || null,
-          level: st.level || 1, points: points, heroId: st.heroId || ('hero_' + (st.hero || 'm01')) };
+          level: st.level || 1, points: points, heroId: (st.hero && st.hero.indexOf('cos_') === 0) ? st.hero : ('hero_' + (st.hero || 'm01')) };
       })).then(function (arr) { return arr.sort(function (a, b) { return b.points - a.points; }).slice(0, 50); });
       const nationPoints = {};
       list.forEach(function (pl) {
@@ -286,10 +286,10 @@ export async function onRequest(context) {
       if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
         return json({ error: 'Posição inválida.' }, 400);
       await db.prepare(
-        'INSERT INTO presence (user_id, username, hero_name, hero_id, lat, lng, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
-        'ON CONFLICT(user_id) DO UPDATE SET hero_name = excluded.hero_name, hero_id = excluded.hero_id, lat = excluded.lat, lng = excluded.lng, updated_at = excluded.updated_at'
+        'INSERT INTO presence (user_id, username, hero_name, hero_id, wife_id, lat, lng, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ' +
+        'ON CONFLICT(user_id) DO UPDATE SET hero_name = excluded.hero_name, hero_id = excluded.hero_id, wife_id = excluded.wife_id, lat = excluded.lat, lng = excluded.lng, updated_at = excluded.updated_at'
       ).bind(user.id, user.username, String(body.heroName || '').slice(0, 20),
-        String(body.heroId || '').slice(0, 30), lat, lng, Date.now()).run();
+        String(body.heroId || '').slice(0, 30), String(body.wifeId || '').slice(0, 20), lat, lng, Date.now()).run();
       return json({ ok: true });
     }
     if (route === 'world' && method === 'GET') {
@@ -322,12 +322,12 @@ export async function onRequest(context) {
         });
       });
       const pres = await db.prepare(
-        'SELECT user_id, username, hero_name, hero_id, lat, lng, updated_at FROM presence WHERE user_id != ? AND updated_at > ? LIMIT 200'
+        'SELECT user_id, username, hero_name, hero_id, wife_id, lat, lng, updated_at FROM presence WHERE user_id != ? AND updated_at > ? LIMIT 200'
       ).bind(user.id, Date.now() - 60000).all();
       return json({ buildings: buildings.slice(0, 300), marcos: marcos,
         players: await Promise.all((pres.results || []).map(async function (r) {
           return { username: r.username, publicId: await publicId(r.user_id),
-            heroName: r.hero_name, heroId: r.hero_id,
+            heroName: r.hero_name, heroId: r.hero_id, wifeId: r.wife_id,
             lat: r.lat, lng: r.lng, updatedAt: r.updated_at };
         })) });
     }
@@ -551,7 +551,7 @@ export async function onRequest(context) {
         } catch (e) {}
       });
       return json({ username: row.username, publicId: await publicId(row.id), heroName: st.heroName || row.username,
-        hero: st.hero || 'm01', heroId: st.heroId || null, wife: st.companion || null, level: st.level || 1, nation: st.nation || null,
+        hero: st.hero || 'm01', heroId: (st.hero && st.hero.indexOf('cos_') === 0) ? st.hero : ('hero_' + (st.hero || 'm01')), wife: st.companion || null, level: st.level || 1, nation: st.nation || null,
         points: points, buildings: (st.buildings || []).length, marcos: marcos,
         destroyed: (st.stats && st.stats.buildingsDestroyed) || 0,
         campPlace: camp ? (camp.place || '') : '', createdAt: row.created_at, likes: likes, dislikes: dislikes });
