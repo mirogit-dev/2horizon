@@ -2,9 +2,19 @@
 
 Pedido do Pablo (31/12/2026): arquivo com todas as imagens que o jogo precisa, para gerar em outras IAs (ChatGPT/Gemini/etc.) sem esquecer nenhuma. A Lume padroniza o que voltar (recorte, tamanho, WebP, nome do slot).
 
+**Atualização 01/01/2027 — refazer no padrão do layout**: o layout do jogo fechou (mapa noturno em tela cheia, marcadores circulares pequenos, cartões de baixo, menu em grade) e a paleta virou noturna. Decisão do Pablo: refazer as imagens otimizadas para esse layout, **estilo anime de Mushoku Tensei em tudo** (referência de estilo apenas — personagens e cenas originais, nada de copiar personagem existente). Arte nova usa o **mesmo nome de slot** e entra no lugar da antiga sem mexer no código, lote a lote. Por enquanto só esta lista foi atualizada; o pacote de prompts por imagem vem quando o Pablo pedir.
+
+Ordem de refazer sugerida: **1)** herói + companheiras (corpo inteiro + retrato), **2)** monstros, **3)** recursos e itens, **4)** locais especiais e construções, **5)** fundos e logo por último (já estão bons). O que ainda falta gerar (heroína, Brenna/Mina/Elowen, emblemas, ícones de menu etc.) já nasce no estilo novo.
+
 ## Regras gerais (valem para TODAS)
 
-- **Estilo**: anime de fantasia luminoso e acolhedor, cores quentes (verde, creme, âmbar/dourado), contorno limpo, sombreamento suave. Personagens originais — nada de copiar personagem de anime/jogo existente.
+- **Estilo**: anime no estilo de Mushoku Tensei — traço limpo, sombreamento cel suave, olhos expressivos, fantasia acolhedora. Personagens originais — nada de copiar personagem de anime/jogo existente.
+- **Paleta do jogo**: noturna — índigo profundo de fundo, luz quente dourada/âmbar nos destaques. A arte deve destacar sobre o mapa escuro: contorno definido e luz de borda quente, sem neon e sem fundo claro embutido.
+- **Otimizada para o layout** (onde cada arte vive na tela):
+  - *Marcador no mapa* (monstro, recurso, local): círculo de ~48px no celular — silhueta forte, sujeito grande e centralizado, reconhecível de relance; detalhe fino que some em tamanho pequeno não serve.
+  - *Retrato* (herói/companheiras no HUD e no marcador): rosto/busto próprio, enquadrado para recorte circular — nunca depender de zoom sobre o corpo inteiro.
+  - *Cartão de entidade e landing*: corpo inteiro / objeto completo, com margem.
+  - **Zona segura central**: sujeito no meio com margem ao redor, para o recorte circular nunca cortar cabeça, arma, asa ou ponta importante.
 - **Sem texto** dentro da imagem (nome, número, logo escrito): texto é da interface. Exceção: o logo oficial, item 1.
 - **Uma imagem por arquivo**, nunca folha com várias juntas (folha chega difícil de recortar e em baixa resolução).
 - **Fundo transparente** (PNG) para personagens, monstros, itens, ícones e construções. Fundo completo só onde está marcado "cena".
@@ -14,7 +24,7 @@ Pedido do Pablo (31/12/2026): arquivo com todas as imagens que o jogo precisa, p
 
 ## Prompt-base (colar antes de cada pedido, em inglês)
 
-> Original anime fantasy game art, bright and cozy, warm green/cream/amber palette, clean lineart, soft cel shading, high detail, centered composition, no text, no watermark, no logo. [descrição do item]. Transparent background, full subject visible with margin around it.
+> Original anime fantasy game art in the style of Mushoku Tensei, clean lineart, soft cel shading, expressive eyes, deep indigo night palette with warm golden rim light, strong readable silhouette, centered composition with safe margin, no text, no watermark, no logo. [descrição do item]. Transparent background, full subject visible with margin around it.
 
 Para cenas/fundos, trocar o final por: "wide scenic background, no characters in foreground, no text."
 
@@ -115,12 +125,15 @@ Vista isométrica leve (3/4 de cima), fundo transparente, para assentar no mapa.
 
 ## Controle
 
-- [ ] Lote 1 — Identidade
-- [ ] Lote 2 — Herói e companheiras
-- [ ] Lote 3 — Monstros
-- [ ] Lote 4 — Recursos e itens
-- [x] Lote 5 — Construções e lugares
-- [ ] Lote 6 — Interface e marcadores
+Entregue no estilo antigo (60 artes em `public/art/`); refazer no estilo novo
+segue a ordem da atualização de 01/01/2027, lote a lote, mesmo nome de slot.
+
+- [ ] Lote 1 — Identidade (entregue, falta `bg_loading`; refazer por último)
+- [ ] Lote 2 — Herói e companheiras (herói + 3 genéricos entregues; faltam heroína, retratos, Brenna/Mina/Elowen, emblemas)
+- [ ] Lote 3 — Monstros (8 entregues; falta filhote de dragão)
+- [ ] Lote 4 — Recursos e itens (entregue em parte; faltam poção de mana, ouro, gema, chave, pergaminho)
+- [x] Lote 5 — Construções e lugares (completo)
+- [ ] Lote 6 — Interface e marcadores (faltam ícones do menu e brasões; novo: `marker_dead` — ícone de monstro morto aguardando spawn, 256×256)
 - [ ] Lote 7 — Depois
 
 Quando gerar um lote, mandar os arquivos para a Lume com o nome do slot; ela recorta, redimensiona, converte para WebP e marca o lote como entregue aqui.
