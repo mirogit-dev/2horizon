@@ -6,15 +6,27 @@
 <meta name="robots" content="noindex">
 <title>2Horizon — Admin</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#10122e;color:#eef0ff;padding:20px}
+body{margin:0;font-family:system-ui,sans-serif;background:#10122e;color:#eef0ff;padding:14px;max-width:900px;margin-inline:auto}
 h1{font-family:Georgia,serif} .card{background:#1b1e3d;border:1px solid #34386b;border-radius:16px;padding:16px;margin:14px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stat{background:#23265c;border-radius:12px;padding:12px;text-align:center}.stat b{font-size:1.5rem;display:block}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid #34386b;text-align:left}
-button{background:#f2c94c;border:0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;margin:2px}
+button{background:#f2c94c;border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;margin:3px;min-height:44px;font-size:.95rem}
 button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8}button.danger{background:#e05252;color:#fff}
-input{padding:10px;border-radius:10px;border:1px solid #565ca8;background:#14163a;color:#fff}
+input{padding:13px;border-radius:12px;border:1px solid #565ca8;background:#14163a;color:#fff;font-size:1rem;width:min(100%,320px);box-sizing:border-box}
 .muted{color:#a8add8}.ban{color:#ff9c8a;font-weight:700}
+
+.user-card{background:#23265c;border:1px solid #34386b;border-radius:14px;padding:14px;margin:10px 0}
+.user-card h4{margin:0 0 6px;font-size:1.05rem}
+.user-meta{color:#a8add8;font-size:.9rem;line-height:1.5}
+.user-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.user-actions button{flex:1 1 30%}
+@media (max-width:640px){
+  table{display:none}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  h1{font-size:1.35rem}
+}
+@media (min-width:641px){#user-cards{display:none}}
 </style>
 </head>
 <body>
@@ -27,7 +39,7 @@ input{padding:10px;border-radius:10px;border:1px solid #565ca8;background:#14163
   <p id="claim-msg"></p>
 </div>
 <div class="card"><h3>Estatísticas</h3><div class="grid" id="stats"></div><p class="muted" id="nations"></p></div>
-<div class="card"><h3>Contas</h3><div style="overflow-x:auto"><table id="users">
+<div class="card"><h3>Contas</h3><div id="user-cards"></div><div style="overflow-x:auto"><table id="users">
 <thead><tr><th>Login</th><th>Nível</th><th>Ouro</th><th>Nação</th><th>Constr.</th><th>Último login</th><th>Ações</th></tr></thead>
 <tbody></tbody></table></div></div>
 <script>
@@ -47,6 +59,18 @@ async function load(){
     $('nations').textContent='Nações: '+Object.entries(s.nations).map(([k,v])=>k+' '+v).join(' · ');
   }catch(e){$('claim').hidden=false;$('stats').innerHTML='<p class="muted">'+e.message+'</p>';return;}
   const d=await api('admin/users');
+  document.getElementById('user-cards').innerHTML=d.users.map(u=>
+    '<div class="user-card"><h4>'+u.username+(u.admin?' 👑':'')+(u.banned?' <span class="ban">BANIDO</span>':'')+'</h4>'+
+    '<div class="user-meta">Nv. '+(u.level??'—')+' · '+(u.gold??'—')+' ouro · '+(u.nation||'sem nação')+
+    '<br>'+u.buildings+' construções · último login '+(u.lastLoginAt?new Date(u.lastLoginAt).toLocaleDateString('pt-BR'):'—')+'</div>'+
+    '<div class="user-actions">'+
+    '<button class="ghost" onclick="editUser(\''+u.username+'\')">Editar</button>'+
+    (u.banned?'<button onclick="action(\''+u.username+'\',\'unban\')">Desbanir</button>'
+             :'<button class="danger" onclick="action(\''+u.username+'\',\'ban\')">Banir</button>')+
+    '<button class="ghost" onclick="action(\''+u.username+'\',\'reset-password\')">Reset senha</button>'+
+    '<button class="ghost" onclick="action(\''+u.username+'\',\'delete-character\')">Zerar personagem</button>'+
+    '<button class="danger" onclick="action(\''+u.username+'\',\'delete\')">Deletar conta</button>'+
+    '</div></div>').join('');
   document.querySelector('#users tbody').innerHTML=d.users.map(u=>'<tr><td><b>'+u.username+'</b>'+(u.admin?' 👑':'')+(u.banned?' <span class="ban">BANIDO</span>':'')+
     '</td><td>'+(u.level??'—')+'</td><td>'+(u.gold??'—')+'</td><td>'+(u.nation||'—')+'</td><td>'+u.buildings+'</td><td>'+
     (u.lastLoginAt?new Date(u.lastLoginAt).toLocaleDateString('pt-BR'):'—')+'</td><td>'+
