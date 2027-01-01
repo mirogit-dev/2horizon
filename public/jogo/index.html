@@ -2,43 +2,61 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2Horizon — Jogar</title>
 <meta name="description" content="Jogue o 2Horizon como visitante: RPG de mapa para jogar de casa, sem GPS.">
-<meta name="theme-color" content="#0b1026">
-<link rel="icon" href="../art/ui_map_compass.webp">
+<meta name="theme-color" content="#f7ead9">
+<link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-<header class="hud">
-  <a class="brand" href="../?landing=1" title="Voltar para a página inicial">
-    <img src="../art/ui_map_compass.webp" alt=""> 2Horizon
-  </a>
-  <div class="hud-stats" id="hud-stats"></div>
-</header>
+<!-- Mapa em tela cheia -->
+<div class="map-wrap">
+  <div id="map" aria-label="Mapa do mundo de 2Horizon"></div>
+  <div class="map-tint" aria-hidden="true"></div>
+  <div id="map-fallback" hidden>
+    <p>🗺️ O mapa de ruas não carregou — mas o jogo continua:
+      toque no botão amarelo e use <strong>“Perto de você”</strong> para viajar e agir.</p>
+  </div>
+</div>
 
-<div class="layout">
-  <section class="map-wrap">
-    <div id="map" aria-label="Mapa de Campos dos Goytacazes"></div>
-    <div id="map-fallback" hidden>
-      <p>🗺️ O mapa de ruas não carregou — mas o jogo continua:
-        use a lista <strong>“Perto de você”</strong> ao lado para viajar e agir.</p>
-    </div>
-    <div class="expedition-bar" id="expedition-bar" hidden></div>
+<!-- Herói: avatar + nível + vida/XP (canto superior esquerdo) -->
+<button class="hero-cluster" id="hero-cluster" type="button" aria-label="Abrir o personagem"></button>
+
+<!-- Energia de jornada + ouro (canto superior direito) -->
+<div class="top-pills" id="top-pills"></div>
+
+<!-- Avisos de ganhos (canto superior direito, abaixo das pílulas) -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="expedition-bar" id="expedition-bar" hidden></div>
+
+<!-- Botões redondos inferiores -->
+<nav class="bottom-actions" aria-label="Ações do mapa">
+  <div class="side-stack">
+    <button class="round-btn" id="btn-quests" type="button" aria-label="Missões">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2.2L13 21l-3-2.2L7 21l-3-2.2V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7v6M12 16.2v.3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span class="quest-dot" id="quest-dot" hidden></span>
+    </button>
+    <button class="round-btn recenter" id="btn-recenter" type="button" aria-label="Voltar para o herói">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <button class="menu-btn" id="btn-menu" type="button" aria-label="Abrir o menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+  <button class="battle-btn" id="btn-battle" type="button" aria-label="Monstro mais próximo">
+    <img src="../art/ui_battle.webp" alt="">
+  </button>
+</nav>
+
+<!-- Cartão inferior (bottom sheet): entidade, menu e telas internas -->
+<div class="sheet-backdrop" id="sheet-backdrop" hidden>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="false">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <div class="sheet-content" id="sheet-content"></div>
   </section>
-
-  <aside class="panel">
-    <nav class="tabs" role="tablist">
-      <button data-tab="mapa" class="active" type="button">🗺️ Mapa</button>
-      <button data-tab="mochila" type="button">🎒 Mochila</button>
-      <button data-tab="missoes" type="button">📜 Missões</button>
-      <button data-tab="ranking" type="button">🏆 Ranking</button>
-      <button data-tab="compendio" type="button">📖 Compêndio</button>
-    </nav>
-    <div id="tab-content" class="tab-content"></div>
-    <div class="log" id="log" aria-live="polite"></div>
-  </aside>
 </div>
 
 <div class="spawn-banner" id="spawn-banner" hidden>
@@ -71,8 +89,6 @@
     <p class="modal-status" id="spawn-status" aria-live="polite"></p>
   </div>
 </div>
-
-<div class="toast" id="toast" hidden></div>
 
 <script src="vendor/leaflet.js"></script>
 <script src="game.js"></script>

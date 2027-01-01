@@ -119,7 +119,7 @@ Vista isométrica leve (3/4 de cima), fundo transparente, para assentar no mapa.
 - [ ] Lote 2 — Herói e companheiras
 - [ ] Lote 3 — Monstros
 - [ ] Lote 4 — Recursos e itens
-- [ ] Lote 5 — Construções e lugares
+- [x] Lote 5 — Construções e lugares
 - [ ] Lote 6 — Interface e marcadores
 - [ ] Lote 7 — Depois
 
@@ -133,7 +133,17 @@ em `public/art/` com nomes de slot (1,1 MB no total): 5 recursos, 5 construçõe
 6 itens de craft/viagem, 6 marcadores/jornada, 6 cenários de mapa e
 6 equipamentos/guilda.
 
-Ainda faltam da lista: logo e ícone do app, fundos de login, heroína e
-retratos, Brenna/Mina/Elowen nomeadas, emblemas das 5 classes, slime, morcego,
-elemental de chamas e aranha, base principal e construção em ruína, poção de
-mana, ouro/gema/chave, ícones do menu e brasões de guilda.
+Ainda faltam da lista: fundo de loading, heroína e retratos, Brenna/Mina/Elowen
+nomeadas, emblemas das 5 classes, filhote de dragão, poção de mana,
+ouro/gema/chave/pergaminho, ícones do menu e brasões de guilda.
+
+## Entregue — lotes 1/3/5 (01/01/2027)
+
+10 imagens WebP padronizadas pela Lume em `public/art/` (973 KB): logo oficial
+e ícone (lote 1), fundos de login desktop/mobile (lote 1), slime, morcego,
+elemental de chamas e aranha (lote 3 — só falta o filhote de dragão), base
+principal e construção em ruína (lote 5 completo). Aplicadas: logo/ícone no
+favicon, marca, menu e modal de contas; fundos no hero da landing; os 4
+monstros novos como nós no mapa; base principal como acampamento. Do lote 1
+ainda falta `bg_loading`. Próximo pacote prometido no manifest: poção de mana,
+ouro, gema, chave, pergaminho e os 5 emblemas de classe.

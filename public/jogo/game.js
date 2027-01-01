@@ -23,7 +23,7 @@
 
   // Pontos do mundo (lat/lng reais ao redor do centro de Campos).
   var NODES = [
-    { id:'camp', type:'camp', name:'Acampamento', img:'scenery_campfire.webp',
+    { id:'camp', type:'camp', name:'Acampamento', img:'build_base.webp',
       lat:-21.7545, lng:-41.3244, desc:'Seu ponto de partida. Descanse, fabrique e construa aqui.' },
     { id:'wood1', type:'res', res:'wood', name:'Bosque de Pinheiros', img:'scenery_pines.webp',
       lat:-21.7531, lng:-41.3218, desc:'Madeira boa para tábuas e construções.' },
@@ -47,6 +47,18 @@
     { id:'golem', type:'monster', name:'Golem de Pedra', img:'monster_golem.webp',
       lat:-21.7468, lng:-41.3301, hp:110, atk:15, xp:60, gold:55, loot:['stone','crystal'],
       desc:'Lento, enorme e feito de pedra viva.' },
+    { id:'slime', type:'monster', name:'Slime Azul', img:'monster_slime.webp',
+      lat:-21.7529, lng:-41.3196, hp:24, atk:4, xp:12, gold:8, loot:['herb'],
+      desc:'Gelatinoso e simpático — até você chegar perto.' },
+    { id:'bat', type:'monster', name:'Morcego da Mata', img:'monster_bat.webp',
+      lat:-21.7497, lng:-41.3235, hp:30, atk:7, xp:16, gold:12, loot:['wood'],
+      desc:'Voa em círculos sobre as trilhas ao entardecer.' },
+    { id:'spider', type:'monster', name:'Aranha da Mata', img:'monster_spider.webp',
+      lat:-21.7586, lng:-41.3308, hp:58, atk:11, xp:34, gold:28, loot:['herb','wood'],
+      desc:'Teias entre as árvores e paciência de predadora.' },
+    { id:'flame', type:'monster', name:'Elemental de Chamas', img:'monster_flame_elemental.webp',
+      lat:-21.7475, lng:-41.3208, hp:82, atk:14, xp:48, gold:45, loot:['crystal','herb'],
+      desc:'Uma chama viva que guarda o veio de cristal.' },
     { id:'guild', type:'site', name:'Guilda Antiga', img:'site_old_guild.webp',
       lat:-21.7524, lng:-41.3179, points:120,
       boss:{ name:'Troll de Guerra', img:'boss_war_troll.webp', hp:130, atk:16, xp:90, gold:120 },
@@ -113,7 +125,7 @@
   catch (e) { S = freshState(); }
   if (!S.inv) S = freshState();
 
-  var selectedId = S.pos, tab = 'mapa', map = null, heroMarker = null, nodeMarkers = {}, choosingSpawn = false;
+  var selectedId = S.pos, sheet = null, map = null, heroMarker = null, companionMarker = null, nodeMarkers = {}, choosingSpawn = false;
 
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
   function node(id) { return NODES.filter(function (n) { return n.id === id; })[0]; }
@@ -175,17 +187,24 @@
   function addLog(html) {
     S.log.unshift(html); S.log = S.log.slice(0, 30); renderLog();
   }
-  function toast(msg) {
-    var t = document.getElementById('toast');
-    t.textContent = msg; t.hidden = false;
-    clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, 3400);
+  function toast(msg, img) {
+    var box = document.getElementById('toasts');
+    if (!box) return;
+    while (box.children.length >= 3) box.removeChild(box.firstChild);
+    var t = document.createElement('div');
+    t.className = 'toast-item';
+    t.innerHTML = (img ? '<img src="' + ART + img + '" alt="">' : '') + '<span></span>';
+    t.querySelector('span').textContent = msg;
+    box.appendChild(t);
+    setTimeout(function () { t.classList.add('out'); }, 3100);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
   }
   function gainXp(x) {
     S.xp += x;
     while (S.xp >= xpNext()) {
       S.xp -= xpNext(); S.level++; S.hp = maxHp();
       addLog('⭐ <b>Nível ' + S.level + '!</b> Vida restaurada e mais forte.');
-      toast('⭐ Você subiu para o nível ' + S.level + '!');
+      toast('Nível ' + S.level + ' alcançado!', 'hero_m01.webp');
     }
   }
   function canPay(cost) {
@@ -219,7 +238,7 @@
     var n = node(S.expedition.to); S.expedition = null;
     S.pos = n.id; selectedId = n.id;
     addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
-    toast('✅ Você chegou a ' + n.name);
+    toast('Você chegou a ' + n.name, 'ui_map_compass.webp');
     save(); render();
   }
   function collect(n) {
@@ -230,6 +249,7 @@
     S.progress.collect5++;
     gainXp(6);
     addLog('🎒 Coletou <b>' + q + '× ' + RES[n.res].name + '</b> em ' + n.name + '.');
+    toast(RES[n.res].name + ' +' + q, RES[n.res].img);
     save(); render();
   }
   function battle(foe, foeName, onWin) {
@@ -246,12 +266,12 @@
     if (S.hp <= 0) {
       S.hp = 1; S.pos = 'camp'; selectedId = 'camp';
       addLog('💀 <b>' + foeName + '</b> venceu. Você acordou no Acampamento com 1 de vida — descanse e tente de novo.');
-      toast('💀 Derrota… você voltou ao Acampamento.');
+      toast('Derrota… você voltou ao Acampamento.', 'scenery_campfire.webp');
     } else {
       S.gold += foe.gold; S.progress.win3++;
       gainXp(foe.xp);
       addLog('🏆 Vitória sobre <b>' + foeName + '</b> em ' + rounds + ' golpes! +' + foe.gold + ' de ouro, +' + foe.xp + ' XP.');
-      toast('🏆 Vitória! +' + foe.gold + ' ouro');
+      toast('Vitória! Ouro +' + foe.gold, 'guild_trophy.webp');
       if (onWin) onWin();
     }
     save(); render();
@@ -268,7 +288,7 @@
     battle(n.boss, n.boss.name + ' (guardião de ' + n.name + ')', function () {
       S.sites.push(n.id); S.progress.site1++;
       addLog('🏰 <b>' + n.name + '</b> agora é seu! +' + n.points + ' pontos de território.');
-      toast('🏰 ' + n.name + ' conquistado!');
+      toast(n.name + ' conquistado!', n.img);
     });
   }
   function rest() {
@@ -295,6 +315,7 @@
     if (!canPay(c.cost)) { toast('Faltam materiais: ' + costText(c.cost)); return; }
     pay(c.cost); S.inv[c.out]++; gainXp(4);
     addLog('🔨 Fabricou <b>1× ' + RES[c.out].name + '</b>.');
+    toast(RES[c.out].name + ' +1', RES[c.out].img);
     save(); render();
   }
   function build(b) {
@@ -304,7 +325,7 @@
     if (S.buildings.length === 1) S.produceTs = Date.now();
     gainXp(20);
     addLog('🏗️ <b>' + b.name + '</b> construída! +' + b.points + ' pontos e produção com o tempo.');
-    toast('🏗️ ' + b.name + ' pronta!');
+    toast(b.name + ' pronta!', b.img);
     save(); render();
   }
   function claimMission(m) {
@@ -314,127 +335,336 @@
     if (m.reward.gold) S.gold += m.reward.gold;
     if (m.reward.ration) S.inv.ration += m.reward.ration;
     addLog('📜 Missão <b>' + m.name + '</b> recompensada!');
+    toast('Missão cumprida: ' + m.name, 'guild_trophy.webp');
     save(); render();
   }
 
-  // ---------- Render ----------
+  // ---------- Apresentação (layout claro, cartões inferiores) ----------
+  // Slots de arte nova: quando os ícones chegarem em public/art/ com os
+  // nomes abaixo, basta trocar o campo img de cada item pelo nome do slot
+  // (sem sondagem automática, para não gerar 404 no console).
+  //   logo_2horizon.webp (cabeçalho do menu, no lugar de bússola + texto)
+  //   ui_menu_personagem.webp · ui_menu_inventario.webp · ui_menu_equipamento.webp
+  //   ui_menu_construir.webp · ui_menu_missoes.webp · ui_menu_classificacoes.webp
+  //   ui_menu_compendio.webp · ui_menu_configuracoes.webp
+  var MENU = [
+    { id:'personagem',     label:'Personagem',     img:'hero_m01.webp',           slot:'ui_menu_personagem.webp',     portrait:true },
+    { id:'inventario',     label:'Inventário',     img:'item_chest.webp',         slot:'ui_menu_inventario.webp' },
+    { id:'equipamento',    label:'Equipamento',    img:'equip_sword.webp',        slot:'ui_menu_equipamento.webp' },
+    { id:'construir',      label:'Construir',      img:'build_sawmill.webp',      slot:'ui_menu_construir.webp' },
+    { id:'missoes',        label:'Missões',        img:'scenery_signpost.webp',   slot:'ui_menu_missoes.webp' },
+    { id:'classificacoes', label:'Classificações', img:'guild_trophy.webp',       slot:'ui_menu_classificacoes.webp' },
+    { id:'compendio',      label:'Compêndio',      img:'ui_map_compass.webp',     slot:'ui_menu_compendio.webp' },
+    { id:'configuracoes',  label:'Configurações',  img:'marker_player_flag.webp', slot:'ui_menu_configuracoes.webp' }
+  ];
+
+  var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial' };
+  var COMPANION_LINES = {
+    knight: '“Atrás do meu escudo, você está seguro. Para onde vamos?”',
+    mage: '“Sinto cristais por perto… ou é só o meu entusiasmo. Vamos explorar!”',
+    archer: '“Vi pegadas na trilha. Se aparecer um monstro, eu atiro primeiro.”'
+  };
+
   function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  function pct(v, max) { return Math.max(0, Math.min(100, Math.round(v / max * 100))); }
+
   function renderHud() {
     tickEnergy();
-    document.getElementById('hud-stats').innerHTML =
-      '<span>⭐ Nv ' + S.level + '</span>' +
-      '<span>❤️ ' + S.hp + '/' + maxHp() + '</span>' +
-      '<span>⚡ ' + S.energy + '/' + ENERGY_MAX + '</span>' +
-      '<span>🪙 ' + S.gold + '</span>' +
-      '<span>🏆 ' + playerPoints() + ' pts</span>';
+    document.getElementById('hero-cluster').innerHTML =
+      '<span class="hero-avatar"><img src="' + ART + 'hero_m01.webp" alt=""></span>' +
+      '<span class="hero-meta">' +
+        '<span class="hero-name"><span class="level-badge">Nv. ' + S.level + '</span>' +
+        '<b>Herói visitante</b></span>' +
+        '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
+        '<span>' + S.hp + ' / ' + maxHp() + '</span></span>' +
+        '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
+        '<span>XP ' + S.xp + ' / ' + xpNext() + '</span></span>' +
+      '</span>';
+    document.getElementById('top-pills').innerHTML =
+      '<button class="pill" id="pill-energy" type="button" title="Energia de jornada — toque para usar uma ração (+60)">' +
+        '<img src="' + ART + 'ui_energy.webp" alt="">' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
+      '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver as classificações">' +
+        '<img src="' + ART + 'guild_trophy.webp" alt="">' + S.gold + '<small>ouro</small></button>';
+    document.getElementById('pill-energy').addEventListener('click', function () { useItem('ration'); });
+    document.getElementById('pill-gold').addEventListener('click', function () { openSheet('classificacoes'); });
+    var claimable = MISSIONS.some(function (m) {
+      return S.claimedMissions.indexOf(m.id) < 0 && (S.progress[m.id] || 0) >= m.goal;
+    });
+    document.getElementById('quest-dot').hidden = !claimable;
   }
-  function renderLog() {
-    var el = document.getElementById('log');
-    if (el) el.innerHTML = S.log.slice(0, 8).map(function (l) { return '<div>' + l + '</div>'; }).join('') ||
-      '<div>Bem-vindo ao 2Horizon, visitante. Toque num ponto do mapa para começar.</div>';
+
+  // ---------- Cartão inferior (bottom sheet) ----------
+  function openSheet(kind) {
+    sheet = kind;
+    document.getElementById('sheet-backdrop').hidden = false;
+    renderSheet();
   }
-  function detailHtml(n) {
+  function closeSheet() {
+    sheet = null;
+    document.getElementById('sheet-backdrop').hidden = true;
+    refreshMarkers();
+  }
+  function renderSheet() {
+    if (!sheet) return;
+    var c = document.getElementById('sheet-content');
+    var html = '<button class="sheet-close" data-close type="button" aria-label="Fechar">✕</button>';
+    if (sheet === 'menu') html += sheetMenu();
+    else if (sheet === 'node') html += sheetNode(node(selectedId));
+    else if (sheet === 'companion') html += sheetCompanion();
+    else if (sheet === 'perto') html += sheetPerto();
+    else if (sheet === 'personagem') html += sheetPersonagem();
+    else if (sheet === 'inventario') html += sheetInventario();
+    else if (sheet === 'equipamento') html += sheetEquipamento();
+    else if (sheet === 'construir') html += sheetConstruir();
+    else if (sheet === 'missoes') html += sheetMissoes();
+    else if (sheet === 'classificacoes') html += sheetRanking();
+    else if (sheet === 'compendio') html += sheetCompendio();
+    else if (sheet === 'configuracoes') html += sheetConfig();
+    else if (sheet === 'diario') html += sheetDiario();
+    c.innerHTML = html;
+    bindActions(c);
+  }
+  function screenHead(title) {
+    return '<div class="screen-head"><button class="back-btn" data-open="menu" type="button">‹ Menu</button>' +
+      '<h2>' + title + '</h2></div>';
+  }
+
+  function sheetMenu() {
+    // Slot do logo: trocar bússola + texto por
+    // '<img class="logo" src="' + ART + 'logo_2horizon.webp" alt="2Horizon">'
+    var html = '<div class="menu-head">' +
+      '<img class="logo" src="' + ART + 'logo_2horizon_icon.webp" alt="">' +
+      '<span class="brand"><span class="two">2</span>Horizon</span>';
+    html += '<span class="spacer"></span>' +
+      '<span class="pill"><img src="' + ART + 'guild_trophy.webp" alt="">' + S.gold +
+      '<small>ouro</small></span>' +
+      '<span class="pill pts-pill">' + playerPoints() + '<small>pts</small></span></div>';
+    html += '<div class="quick-row">' +
+      '<button class="btn btn-ghost" data-open="perto" type="button"><img src="' + ART + 'ui_map_compass.webp" alt="">Perto de você</button>' +
+      '<button class="btn btn-ghost" data-open="diario" type="button"><img src="' + ART + 'scenery_signpost.webp" alt="">Diário</button>' +
+      '<button class="btn btn-ghost" data-act="ration" type="button"><img src="' + ART + 'item_travel_ration.webp" alt="">Ração +60⚡ (' + S.inv.ration + ')</button>' +
+      '<button class="btn btn-ghost" data-act="potion" type="button"><img src="' + ART + 'item_potion_hp.webp" alt="">Poção +50❤️ (' + S.inv.potion + ')</button>' +
+      '</div>';
+    html += '<div class="menu-grid">';
+    MENU.forEach(function (m) {
+      html += '<button class="menu-item" data-open="' + m.id + '" type="button">' +
+        '<span class="disc' + (m.portrait ? ' portrait' : '') + '">' +
+        '<img src="' + ART + m.img + '" alt=""></span>' + m.label + '</button>';
+    });
+    return html + '</div>';
+  }
+
+  function sheetNode(n) {
     var here = S.pos === n.id, d = dist(node(S.pos), n), cost = energyCost(d);
-    var html = '<div class="detail"><img src="' + ART + n.img + '" alt="">' +
-      '<h2>' + esc(n.name) + '</h2><p class="meta">' + esc(n.desc) + '<br>';
-    if (here) html += '📍 Você está aqui.';
-    else html += '📏 ' + d + ' m daqui · custo de viagem <b>' + cost + '⚡</b>' +
-      (d > 300 ? ' · expedição idle: ' + Math.ceil(cost/2) + '⚡' : '');
+    var owned = n.type === 'site' && S.sites.indexOf(n.id) >= 0;
+    var html = '<div class="entity-head">' +
+      '<span class="entity-art ' + n.type + '"><img src="' + ART + n.img + '" alt=""></span>' +
+      '<div class="entity-title"><h2>' + esc(n.name) + '</h2>' +
+      '<span class="type-chip">' + TYPE_LABEL[n.type] + (owned ? ' · ✅ seu' : '') + '</span></div></div>' +
+      '<p class="entity-desc">' + esc(n.desc) + '</p><div class="stat-pills">';
+    if (here) html += '<span>📍 Você está aqui</span>';
+    else {
+      html += '<span>Distância <b>' + d + ' m</b></span>' +
+        '<span>Viagem <b>' + cost + '⚡</b></span>';
+      if (d > 300) html += '<span>Expedição idle <b>' + Math.ceil(cost / 2) + '⚡</b></span>';
+    }
+    if (n.type === 'res') {
+      var cd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
+      html += '<span> rende <b>2 a 4× ' + RES[n.res].name + '</b></span>';
+      if (cd > 0) html += '<span>Recuperando: <b>' + cd + 's</b></span>';
+    }
+    if (n.type === 'monster') {
+      html += '<span>Vida <b>' + n.hp + '</b></span><span>Ataque <b>' + n.atk + '</b></span>' +
+        '<span>Recompensa <b>' + n.gold + ' ouro · ' + n.xp + ' XP</b></span>';
+    }
+    if (n.type === 'site') html += '<span>Território <b>' + n.points + ' pts</b></span>';
+    html += '</div>';
+    if (n.type === 'monster') {
+      html += '<div class="mini-bar"><i style="width:100%"></i></div>' +
+        '<p class="muted">Vida do monstro: ' + n.hp + ' · a sua: ' + S.hp + '/' + maxHp() +
+        ' · companheira: ' + companion().name + ' (' + companion().bonus + ')</p>';
+    }
     if (n.type === 'site') {
-      html += '<br>🏰 Vale ' + n.points + ' pts · Guardião: <b>' + esc(n.boss.name) + '</b> (' + n.boss.hp + ' de vida)' +
-        (S.sites.indexOf(n.id) >= 0 ? '<br>✅ Este local é seu.' : '');
+      html += '<div class="boss-row"><img src="' + ART + n.boss.img + '" alt="">' +
+        '<div class="grow"><b>Guardião: ' + esc(n.boss.name) + '</b>' +
+        '<small>Vida ' + n.boss.hp + ' · ataque ' + n.boss.atk +
+        ' · recompensa ' + n.boss.gold + ' ouro, ' + n.boss.xp + ' XP</small></div></div>';
     }
-    if (n.type === 'monster') html += '<br>⚔️ Vida ' + n.hp + ' · recompensa ' + n.gold + ' ouro, ' + n.xp + ' XP';
-    html += '</p>';
-    if (!here && !S.expedition) {
-      if (d > 300) html += '<button class="btn btn-primary" data-act="expedition">🧭 Enviar expedição (' + Math.ceil(cost/2) + '⚡)</button>';
-      html += '<button class="btn ' + (d > 300 ? 'btn-ghost' : 'btn-primary') + '" data-act="travel">🚶 Viajar agora (' + cost + '⚡)</button>';
-    }
-    if (here) {
-      if (n.type === 'res') {
-        var cd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
-        html += '<button class="btn btn-primary" data-act="collect"' + (cd > 0 ? ' disabled' : '') + '>' +
-          (cd > 0 ? '⏳ Recuperando… ' + cd + 's' : '🎒 Coletar ' + RES[n.res].name) + '</button>';
+    if (S.expedition) {
+      html += '<p class="muted">🧭 Expedição a caminho de <b>' + esc(node(S.expedition.to).name) +
+        '</b> — aguarde a chegada para agir.</p>';
+    } else if (!here) {
+      if (d > 300) {
+        html += '<button class="btn btn-primary btn-block" data-act="expedition" type="button">' +
+          '🧭 Enviar expedição (' + Math.ceil(cost / 2) + '⚡)</button>' +
+          '<div class="btn-row"><button class="btn btn-ghost" data-act="travel" type="button">' +
+          '🚶 Viajar agora (' + cost + '⚡)</button></div>';
+      } else {
+        html += '<button class="btn btn-primary btn-block" data-act="travel" type="button">' +
+          '🚶 Viajar até lá (' + cost + '⚡)</button>';
       }
-      if (n.type === 'monster') html += '<button class="btn btn-primary" data-act="fight">⚔️ Lutar</button>';
-      if (n.type === 'site' && S.sites.indexOf(n.id) < 0)
-        html += '<button class="btn btn-primary" data-act="claim">⚔️ Desafiar o guardião e reivindicar</button>';
-      if (n.type === 'camp') html += '<button class="btn btn-primary" data-act="rest">🔥 Descansar (restaura a vida)</button>';
+    } else {
+      if (n.type === 'res') {
+        var cd2 = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
+        html += '<button class="btn btn-primary btn-block" data-act="collect" type="button"' +
+          (cd2 > 0 ? ' disabled' : '') + '>' +
+          (cd2 > 0 ? '⏳ Recuperando… ' + cd2 + 's' : '🎒 Coletar ' + RES[n.res].name) + '</button>';
+      }
+      if (n.type === 'monster') {
+        html += '<button class="btn btn-primary btn-block" data-act="fight" type="button">⚔️ Lutar</button>';
+      }
+      if (n.type === 'site' && !owned) {
+        html += '<button class="btn btn-primary btn-block" data-act="claim" type="button">' +
+          '⚔️ Desafiar o guardião e reivindicar</button>';
+      }
+      if (n.type === 'site' && owned) {
+        html += '<button class="btn btn-yellow btn-block" data-open="construir" type="button">' +
+          '🏗️ Construir no seu território</button>';
+      }
+      if (n.type === 'camp') {
+        html += '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
+          '🔥 Descansar (restaura a vida)</button>' +
+          '<div class="btn-row">' +
+          '<button class="btn btn-ghost" data-open="construir" type="button">🔨 Fabricar e construir</button>' +
+          '<button class="btn btn-ghost" data-open="perto" type="button">🗺️ Perto de você</button></div>';
+      }
     }
-    html += '<button class="btn btn-ghost" data-act="ration">🍖 Ração +60⚡ (' + S.inv.ration + ')</button>' +
-            '<button class="btn btn-ghost" data-act="potion">🧪 Poção +50❤️ (' + S.inv.potion + ')</button></div>';
+    html += '<div class="quick-row">' +
+      '<button class="btn btn-ghost" data-act="ration" type="button"><img src="' + ART + 'item_travel_ration.webp" alt="">Ração +60⚡ (' + S.inv.ration + ')</button>' +
+      '<button class="btn btn-ghost" data-act="potion" type="button"><img src="' + ART + 'item_potion_hp.webp" alt="">Poção +50❤️ (' + S.inv.potion + ')</button>' +
+      '</div>';
     return html;
   }
-  function tabMapa() {
+
+  function sheetCompanion() {
+    var c = companion();
+    var html = '<div class="entity-head">' +
+      '<span class="entity-art companion portrait"><img src="' + ART + c.img + '" alt=""></span>' +
+      '<div class="entity-title"><h2>' + c.name + '</h2>' +
+      '<span class="type-chip">Companheira · ao seu lado</span></div></div>' +
+      '<p class="dialogue">' + COMPANION_LINES[c.id] + '</p>' +
+      '<div class="stat-pills"><span>Em batalha: <b>' + c.bonus + '</b></span></div>' +
+      '<button class="btn btn-primary btn-block" data-open="personagem" type="button">🤝 Trocar de companheira</button>' +
+      '<div class="btn-row"><button class="btn btn-ghost" data-open="perto" type="button">🗺️ Para onde vamos?</button></div>';
+    return html;
+  }
+
+  function sheetPerto() {
     var here = node(S.pos);
     var sorted = NODES.slice().sort(function (a, b) { return dist(here, a) - dist(here, b); });
-    var html = detailHtml(node(selectedId)) + '<h2>Perto de você</h2><div class="node-list">';
+    var html = screenHead('Perto de você') + '<div class="node-list">';
     sorted.forEach(function (n) {
       var d = dist(here, n);
       var tag = n.type === 'site' && S.sites.indexOf(n.id) >= 0 ? ' · ✅ seu' : '';
-      html += '<button class="node' + (n.id === selectedId ? ' selected' : '') + '" data-node="' + n.id + '">' +
-        '<img src="' + ART + n.img + '" alt=""><span class="grow"><b>' + esc(n.name) + tag + '</b>' +
-        '<small>' + (d === 0 ? 'Você está aqui' : d + ' m') + '</small></span>' +
+      html += '<button class="node" data-node="' + n.id + '" type="button">' +
+        '<span class="disc"><img src="' + ART + n.img + '" alt=""></span>' +
+        '<span class="grow"><b>' + esc(n.name) + tag + '</b>' +
+        '<small>' + TYPE_LABEL[n.type] + ' · ' + (d === 0 ? 'você está aqui' : d + ' m') + '</small></span>' +
         '<span class="cost">' + (d === 0 ? '📍' : energyCost(d) + '⚡') + '</span></button>';
     });
     return html + '</div>';
   }
-  function tabMochila() {
-    var html = '<h2>🎒 Mochila</h2><div class="grid">';
-    Object.keys(RES).forEach(function (k) {
-      html += '<div class="item"><img src="' + ART + RES[k].img + '" alt=""><b>' + S.inv[k] + '</b><small>' + RES[k].name + '</small></div>';
-    });
-    html += '</div><h3>Usar</h3>' +
-      '<button class="btn btn-ghost" data-act="ration">🍖 Ração +60⚡ (' + S.inv.ration + ')</button>' +
-      '<button class="btn btn-ghost" data-act="potion">🧪 Poção +50❤️ (' + S.inv.potion + ')</button>';
-    html += '<h3>Companheira</h3>';
+
+  function companionRows() {
+    var html = '';
     COMPANIONS.forEach(function (c) {
-      html += '<div class="row"><img src="' + ART + c.img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
+      html += '<div class="row"><img class="portrait-img" src="' + ART + c.img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
         '<small>' + c.bonus + ' em batalha</small></div>' +
-        (S.companion === c.id ? '<span class="muted">Ao seu lado ✅</span>'
-          : '<button class="btn btn-ghost" data-companion="' + c.id + '">Escolher</button>') + '</div>';
+        (S.companion === c.id ? '<span class="tag">Ao seu lado ✅</span>'
+          : '<button class="btn btn-ghost" data-companion="' + c.id + '" type="button">Escolher</button>') + '</div>';
     });
-    html += '<h3>🔨 Fabricar</h3>';
+    return html;
+  }
+
+  function sheetPersonagem() {
+    var html = screenHead('Personagem') +
+      '<div class="char-head"><img src="' + ART + 'hero_m01.webp" alt="">' +
+      '<div class="char-stats">' +
+        '<span class="level-badge">Nv. ' + S.level + '</span> <b>Herói visitante</b>' +
+        '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
+        '<span>Vida ' + S.hp + ' / ' + maxHp() + '</span></span>' +
+        '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
+        '<span>XP ' + S.xp + ' / ' + xpNext() + '</span></span>' +
+      '</div></div>' +
+      '<div class="stat-line"><span>⚡ Energia de jornada</span><b>' + S.energy + ' / ' + ENERGY_MAX + '</b></div>' +
+      '<div class="stat-line"><span>🪙 Ouro</span><b>' + S.gold + '</b></div>' +
+      '<div class="stat-line"><span>🏆 Pontos de território</span><b>' + playerPoints() + ' pts</b></div>' +
+      '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc(node(S.pos).name) + '</b></div>' +
+      '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
+        (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
+      '<h3>Companheira</h3>' + companionRows();
+    return html;
+  }
+
+  function sheetInventario() {
+    var html = screenHead('Inventário') + '<div class="grid">';
+    Object.keys(RES).forEach(function (k) {
+      html += '<div class="item"><img src="' + ART + RES[k].img + '" alt=""><b>' + S.inv[k] +
+        '</b><small>' + RES[k].name + '</small></div>';
+    });
+    html += '</div><h3>Usar</h3><div class="btn-row" style="margin-top:0">' +
+      '<button class="btn btn-ghost" data-act="ration" type="button">🍖 Ração +60⚡ (' + S.inv.ration + ')</button>' +
+      '<button class="btn btn-ghost" data-act="potion" type="button">🧪 Poção +50❤️ (' + S.inv.potion + ')</button></div>';
+    return html;
+  }
+
+  function sheetEquipamento() {
+    var html = screenHead('Equipamento') +
+      '<p class="muted">As armas e armaduras chegam com as contas — por enquanto, ' +
+      'quem faz a diferença em batalha é a sua companheira.</p><div style="height:12px"></div>' +
+      '<div class="grid">';
+    [['equip_sword.webp','Espada'],['equip_shield.webp','Escudo'],['equip_bow.webp','Arco'],
+     ['equip_staff.webp','Cajado'],['equip_armor.webp','Armadura']].forEach(function (e) {
+      html += '<div class="item"><img src="' + ART + e[0] + '" alt=""><b>' + e[1] +
+        '</b><small>em breve</small></div>';
+    });
+    return html + '</div><h3>Companheira em batalha</h3>' + companionRows();
+  }
+
+  function sheetConstruir() {
+    var html = screenHead('Construir') + '<h3 style="margin-top:0">🔨 Fabricar</h3>';
     CRAFTS.forEach(function (c) {
       html += '<div class="row"><img src="' + ART + RES[c.out].img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
-        '<small>Custa ' + costText(c.cost) + '</small></div>' +
-        '<button class="btn btn-primary" data-craft="' + c.id + '"' + (canPay(c.cost) ? '' : ' disabled') + '>Fabricar</button></div>';
+        '<small>Custa ' + costText(c.cost) + ' · você tem ' + S.inv[c.out] + '</small></div>' +
+        '<button class="btn btn-primary" data-craft="' + c.id + '" type="button"' +
+        (canPay(c.cost) ? '' : ' disabled') + '>Fabricar</button></div>';
     });
     html += '<h3>🏗️ Construir no seu território</h3>';
     BUILDINGS.forEach(function (b) {
       var owned = S.buildings.indexOf(b.id) >= 0;
       html += '<div class="row"><img src="' + ART + b.img + '" alt=""><div class="grow"><b>' + b.name + '</b>' +
         '<small>' + b.desc + ' +' + b.points + ' pts · Custa ' + costText(b.cost) + '</small></div>' +
-        (owned ? '<span class="muted">Construída ✅</span>'
-          : '<button class="btn btn-primary" data-build="' + b.id + '"' + (canPay(b.cost) ? '' : ' disabled') + '>Construir</button>') + '</div>';
+        (owned ? '<span class="tag">Construída ✅</span>'
+          : '<button class="btn btn-primary" data-build="' + b.id + '" type="button"' +
+            (canPay(b.cost) ? '' : ' disabled') + '>Construir</button>') + '</div>';
     });
-    html += '<h3>⚙️ Configurações</h3>' +
-      '<div class="row"><img src="' + ART + 'marker_player_flag.webp" alt=""><div class="grow">' +
-      '<b>Local de nascimento</b><small>' + (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') +
-      ' · posição aproximada (~1 km), nunca exata</small></div>' +
-      '<button class="btn btn-ghost" data-act="reset-spawn">Trocar</button></div>' +
-      '<p class="muted">Teletransporte para outros mapas chega em breve, com tempo de recarga e requisitos.</p>';
     return html;
   }
-  function tabMissoes() {
-    var html = '<h2>📜 Missões</h2>';
+
+  function sheetMissoes() {
+    var html = screenHead('Missões');
     MISSIONS.forEach(function (m) {
       var p = Math.min(S.progress[m.id] || 0, m.goal), claimed = S.claimedMissions.indexOf(m.id) >= 0;
       var reward = (m.reward.gold ? m.reward.gold + ' ouro' : '') +
         (m.reward.ration ? (m.reward.gold ? ' + ' : '') + m.reward.ration + ' ração' : '');
       html += '<div class="row' + (claimed ? ' mission-done' : '') + '"><img src="' + ART + 'guild_trophy.webp" alt="">' +
-        '<div class="grow"><b>' + m.name + '</b><small>' + m.desc + ' (' + p + '/' + m.goal + ') · Recompensa: ' + reward + '</small></div>' +
-        (claimed ? '<span class="muted">Recebida ✅</span>'
-          : '<button class="btn btn-primary" data-mission="' + m.id + '"' + (p >= m.goal ? '' : ' disabled') + '>Receber</button>') + '</div>';
+        '<div class="grow"><b>' + m.name + '</b><small>' + m.desc + ' · Recompensa: ' + reward + '</small>' +
+        '<span class="progress-track"><i style="width:' + pct(p, m.goal) + '%"></i></span>' +
+        '<small>' + p + ' / ' + m.goal + '</small></div>' +
+        (claimed ? '<span class="tag">Recebida ✅</span>'
+          : '<button class="btn btn-primary" data-mission="' + m.id + '" type="button"' +
+            (p >= m.goal ? '' : ' disabled') + '>Receber</button>') + '</div>';
     });
     return html + '<p class="muted">Novas missões chegam com as contas e o mundo compartilhado.</p>';
   }
-  function tabRanking() {
+
+  function sheetRanking() {
     var rows = Object.keys(S.rivals).map(function (k) { return { name: k, pts: S.rivals[k], me: false }; });
     rows.push({ name: 'Você (visitante)', pts: playerPoints(), me: true });
     rows.sort(function (a, b) { return b.pts - a.pts; });
-    var html = '<h2>🏆 Ranking da temporada</h2><p class="muted">Rivais simulados por enquanto — ' +
-      'no mundo compartilhado, serão jogadores de verdade.</p><div style="height:10px"></div>';
+    var html = screenHead('Classificações') +
+      '<p class="muted">Ranking da temporada. Rivais simulados por enquanto — ' +
+      'no mundo compartilhado, serão jogadores de verdade.</p><div style="height:12px"></div>';
     rows.forEach(function (r, i) {
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
         (r.me ? 'hero_m01.webp' : 'marker_rival_flag.webp') + '" alt="">' +
@@ -442,10 +672,12 @@
     });
     return html;
   }
-  function tabCompendio() {
-    var html = '<h2>📖 Compêndio</h2><h3>Monstros</h3><div class="grid">';
+
+  function sheetCompendio() {
+    var html = screenHead('Compêndio') + '<h3 style="margin-top:0">Monstros</h3><div class="grid">';
     NODES.filter(function (n) { return n.type === 'monster'; }).forEach(function (n) {
-      html += '<div class="item"><img src="' + ART + n.img + '" alt=""><b>' + esc(n.name) + '</b><small>Vida ' + n.hp + '</small></div>';
+      html += '<div class="item"><img src="' + ART + n.img + '" alt=""><b>' + esc(n.name) +
+        '</b><small>Vida ' + n.hp + ' · ataque ' + n.atk + '</small></div>';
     });
     html += '</div><h3>Locais especiais e guardiões</h3>';
     NODES.filter(function (n) { return n.type === 'site'; }).forEach(function (n) {
@@ -454,40 +686,66 @@
         esc(n.boss.name) + ' (' + n.boss.hp + ' de vida)</small></div>' +
         '<img src="' + ART + n.boss.img + '" alt=""></div>';
     });
-    html += '<h3>Equipamentos (em breve)</h3><div class="grid">';
-    [['equip_sword.webp','Espada'],['equip_shield.webp','Escudo'],['equip_bow.webp','Arco'],
-     ['equip_staff.webp','Cajado'],['equip_armor.webp','Armadura']].forEach(function (e) {
-      html += '<div class="item"><img src="' + ART + e[0] + '" alt=""><b>' + e[1] + '</b></div>';
+    html += '<h3>Recursos</h3><div class="grid">';
+    NODES.filter(function (n) { return n.type === 'res'; }).forEach(function (n) {
+      html += '<div class="item"><img src="' + ART + RES[n.res].img + '" alt=""><b>' +
+        RES[n.res].name + '</b><small>' + esc(n.name) + '</small></div>';
     });
     return html + '</div>';
   }
-  function render() {
-    tickWorld(); renderHud(); renderLog(); renderExpedition();
-    document.querySelectorAll('.tabs button').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.tab === tab);
-    });
-    var c = document.getElementById('tab-content');
-    c.innerHTML = tab === 'mapa' ? tabMapa() : tab === 'mochila' ? tabMochila() :
-      tab === 'missoes' ? tabMissoes() : tab === 'ranking' ? tabRanking() : tabCompendio();
-    bindActions(c); updateHeroMarker();
+
+  function sheetConfig() {
+    return screenHead('Configurações') +
+      '<div class="row"><img src="' + ART + 'marker_player_flag.webp" alt=""><div class="grow">' +
+      '<b>Local de nascimento</b><small>' + (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') +
+      ' · posição aproximada (~1 km), nunca exata</small></div>' +
+      '<button class="btn btn-ghost" data-act="reset-spawn" type="button">Trocar</button></div>' +
+      '<div class="row"><img src="' + ART + 'ui_map_compass.webp" alt=""><div class="grow">' +
+      '<b>Página inicial</b><small>Voltar para a apresentação do 2Horizon</small></div>' +
+      '<a class="btn btn-ghost" href="../?landing=1">Abrir</a></div>' +
+      '<p class="muted">Você joga como visitante: o progresso fica salvo neste aparelho. ' +
+      'Contas com login + senha (sem pedir e-mail) chegam em breve e o save migra junto. ' +
+      'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>';
   }
+
+  function sheetDiario() {
+    var items = S.log.length ? S.log :
+      ['Bem-vindo ao 2Horizon, visitante. Toque num ponto do mapa para começar.'];
+    return screenHead('Diário') + '<div class="log-list">' +
+      items.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>';
+  }
+
+  function render() {
+    tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
+    if (sheet) renderSheet();
+    updateHeroMarker();
+  }
+  function renderLog() { if (sheet === 'diario') renderSheet(); }
   function renderExpedition() {
     var bar = document.getElementById('expedition-bar');
     if (!S.expedition) { bar.hidden = true; return; }
     var left = Math.max(0, S.expedition.endsAt - Date.now());
-    var pct = Math.min(100, 100 - (left / S.expedition.total) * 100);
+    var pctDone = Math.min(100, 100 - (left / S.expedition.total) * 100);
     bar.hidden = false;
     bar.innerHTML = '<span>🧭 Expedição para <b>' + esc(node(S.expedition.to).name) + '</b> · ' +
-      Math.ceil(left / 1000) + 's</span><span class="bar"><i style="width:' + pct + '%"></i></span>' +
-      '<button class="btn btn-ghost" id="exp-cancel" type="button">Cancelar</button>';
+      Math.ceil(left / 1000) + 's</span><span class="track"><i style="width:' + pctDone + '%"></i></span>' +
+      '<button id="exp-cancel" type="button">Cancelar</button>';
     document.getElementById('exp-cancel').addEventListener('click', function () {
       addLog('🧭 Expedição cancelada. A energia gasta não volta.');
       S.expedition = null; save(); render();
     });
   }
   function bindActions(root) {
+    root.querySelectorAll('[data-close]').forEach(function (b) {
+      b.addEventListener('click', closeSheet);
+    });
+    root.querySelectorAll('[data-open]').forEach(function (b) {
+      b.addEventListener('click', function () { openSheet(b.dataset.open); });
+    });
     root.querySelectorAll('[data-node]').forEach(function (b) {
-      b.addEventListener('click', function () { selectedId = b.dataset.node; render(); focusNode(selectedId); });
+      b.addEventListener('click', function () {
+        selectedId = b.dataset.node; focusNode(selectedId); openSheet('node'); refreshMarkers();
+      });
     });
     root.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -502,7 +760,7 @@
         else if (act === 'potion') useItem('potion');
         else if (act === 'reset-spawn') {
           if (confirm('Trocar o local de nascimento? Seu progresso é mantido e o herói volta ao Acampamento no novo local.')) {
-            S.spawn = null; S.pos = 'camp'; selectedId = 'camp'; save(); render(); showSpawnModal();
+            S.spawn = null; S.pos = 'camp'; selectedId = 'camp'; closeSheet(); save(); render(); showSpawnModal();
           }
         }
       });
@@ -532,19 +790,44 @@
   }
 
   // ---------- Mapa (Leaflet + OpenStreetMap, sem GPS) ----------
-  function pinIcon(img, cls) {
+  function pinHtml(n) {
+    var cls = 'pin ' + n.type + (n.type === 'monster' ? ' portrait' : '') +
+      (n.id === selectedId && sheet === 'node' ? ' selected' : '');
+    var html = '<div class="' + cls + '"><span class="disc"><img src="' + ART + n.img + '" alt=""></span>';
+    if (n.type === 'res') {
+      var ready = (S.cooldowns[n.id] || 0) <= Date.now();
+      html += '<span class="dot' + (ready ? ' ready' : '') + '"></span>';
+    }
+    if (n.type === 'monster') html += '<span class="hpbar"><i style="width:100%"></i></span>';
+    if (n.type === 'site' && S.sites.indexOf(n.id) >= 0) html += '<span class="dot owned"></span>';
+    return html + '</div>';
+  }
+  function pinIcon(n) {
     return L.divIcon({
-      className: 'map-pin ' + (cls || ''),
-      html: '<img src="' + ART + img + '" alt="">',
-      iconSize: [44, 44], iconAnchor: [22, 40]
+      className: 'map-pin', html: pinHtml(n),
+      iconSize: [54, 64], iconAnchor: [27, 32]
+    });
+  }
+  function refreshMarkers() {
+    if (!map || typeof L === 'undefined') return;
+    NODES.forEach(function (n) {
+      if (nodeMarkers[n.id]) nodeMarkers[n.id].setIcon(pinIcon(n));
     });
   }
   function initMap() {
     if (typeof L === 'undefined') { showFallback(); return; }
     try {
       var c0 = spawnCenter();
-      map = L.map('map', { scrollWheelZoom: true }).setView([c0.lat, c0.lng], 15);
-      map.on('click', function (e) { if (choosingSpawn) setSpawn(e.latlng.lat, e.latlng.lng, 'Local escolhido no mapa'); });
+      map = L.map('map', { zoomControl: false }).setView([c0.lat, c0.lng], 15);
+      var container = map.getContainer();
+      var tint = document.querySelector('.map-tint');
+      if (tint) container.appendChild(tint);
+      var fb = document.getElementById('map-fallback');
+      if (fb) container.appendChild(fb);
+      map.on('click', function (e) {
+        if (choosingSpawn) setSpawn(e.latlng.lat, e.latlng.lng, 'Local escolhido no mapa');
+        else if (sheet) closeSheet();
+      });
       var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -557,9 +840,9 @@
       tiles.addTo(map);
       NODES.forEach(function (n) {
         var np = nodePos(n);
-        nodeMarkers[n.id] = L.marker([np.lat, np.lng], { icon: pinIcon(n.img) })
+        nodeMarkers[n.id] = L.marker([np.lat, np.lng], { icon: pinIcon(n) })
           .addTo(map).bindTooltip(n.name)
-          .on('click', function () { selectedId = n.id; tab = 'mapa'; render(); });
+          .on('click', function () { selectedId = n.id; openSheet('node'); refreshMarkers(); });
       });
       updateHeroMarker();
     } catch (e) { showFallback(); }
@@ -568,14 +851,40 @@
     var f = document.getElementById('map-fallback');
     if (f) f.hidden = false;
   }
+  function heroIcon() {
+    return L.divIcon({
+      className: 'map-pin',
+      html: '<div class="pin hero portrait"><span class="disc"><img src="' + ART + 'hero_m01.webp" alt=""></span></div>',
+      iconSize: [60, 60], iconAnchor: [30, 30]
+    });
+  }
+  function companionIcon() {
+    return L.divIcon({
+      className: 'map-pin',
+      html: '<div class="pin companion portrait"><span class="disc"><img src="' + ART + companion().img + '" alt=""></span></div>',
+      iconSize: [54, 64], iconAnchor: [27, 32]
+    });
+  }
   function updateHeroMarker() {
     if (!map || typeof L === 'undefined') return;
     var p = nodePos(node(S.pos));
     if (!heroMarker) {
-      heroMarker = L.marker([p.lat, p.lng], { icon: pinIcon('hero_m01.webp', 'hero-pin'), zIndexOffset: 1000 })
-        .addTo(map).bindTooltip('Você');
+      heroMarker = L.marker([p.lat, p.lng], { icon: heroIcon(), zIndexOffset: 1000 })
+        .addTo(map).bindTooltip('Você')
+        .on('click', function () { openSheet('personagem'); });
     } else {
       heroMarker.setLatLng([p.lat, p.lng]);
+    }
+    // A companheira fica ao lado do herói no mapa.
+    var cp = { lat: p.lat + 0.0003, lng: p.lng + 0.0022 };
+    if (!companionMarker) {
+      companionMarker = L.marker([cp.lat, cp.lng], { icon: companionIcon(), zIndexOffset: 900 })
+        .addTo(map).bindTooltip(companion().name)
+        .on('click', function () { openSheet('companion'); });
+    } else {
+      companionMarker.setLatLng([cp.lat, cp.lng]);
+      companionMarker.setIcon(companionIcon());
+      companionMarker.setTooltipContent(companion().name);
     }
   }
   function focusNode(id) {
@@ -583,7 +892,6 @@
     var p = nodePos(node(id));
     map.panTo([p.lat, p.lng]);
   }
-
 
   // ---------- Nascimento (spawn) ----------
   function setSpawn(lat, lng, label) {
@@ -600,7 +908,7 @@
       map.setView([snapped.lat, snapped.lng], 15);
     }
     addLog('🌱 Seu herói nasceu em <b>' + esc(label) + '</b> (posição aproximada, ~1 km). Boa jornada!');
-    toast('🌱 Herói nasceu: ' + label);
+    toast('Herói nasceu: ' + label, 'hero_m01.webp');
     save(); render();
   }
   function showSpawnModal() {
@@ -651,8 +959,26 @@
   }
 
   // ---------- Início ----------
-  document.querySelectorAll('.tabs button').forEach(function (b) {
-    b.addEventListener('click', function () { tab = b.dataset.tab; render(); });
+  document.getElementById('btn-menu').addEventListener('click', function () {
+    if (sheet === 'menu') closeSheet(); else openSheet('menu');
+  });
+  document.getElementById('btn-quests').addEventListener('click', function () { openSheet('missoes'); });
+  document.getElementById('hero-cluster').addEventListener('click', function () { openSheet('personagem'); });
+  document.getElementById('btn-recenter').addEventListener('click', function () {
+    closeSheet();
+    if (map) { var p = nodePos(node(S.pos)); map.setView([p.lat, p.lng], Math.max(map.getZoom(), 15)); }
+  });
+  document.getElementById('btn-battle').addEventListener('click', function () {
+    var here = node(S.pos);
+    var monsters = NODES.filter(function (n) { return n.type === 'monster'; })
+      .sort(function (a, b) { return dist(here, a) - dist(here, b); });
+    selectedId = monsters[0].id;
+    focusNode(selectedId);
+    openSheet('node');
+    refreshMarkers();
+  });
+  document.getElementById('sheet-backdrop').addEventListener('click', function (e) {
+    if (e.target === this) closeSheet();
   });
   if (S.expedition && S.expedition.endsAt <= Date.now()) finishExpedition();
   if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>, visitante! Colete madeira no Bosque, ' +
@@ -660,7 +986,7 @@
   initMap(); initSpawn(); render(); save();
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
-    renderHud(); renderExpedition();
-    if (tab === 'mapa') render(); // atualiza custos/cooldowns/energia
+    tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
+    if (sheet === 'node') renderSheet(); // atualiza custos/cooldowns
   }, 5000);
 })();

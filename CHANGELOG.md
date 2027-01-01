@@ -1,5 +1,18 @@
 # Changelog
 
+## Layout limpo + artes lotes 1/3/5 — 2027-01-01
+- Game layout overhauled to a clean, organized, practical style inspired by
+  Layer2 (Pablo's verdict: previous layout was far from what he envisioned;
+  inspired, not identical, no copied assets/text): light beige full-screen
+  map, avatar + "Nv. X" badge + HP/XP bars, small circular entity markers,
+  big round yellow menu button, white bottom-sheet cards and 4-column menu
+  grid, gain toasts. All gameplay, spawn choice and guest save unchanged.
+- New art package (lots 1/3/5, 10 sprites, standardized WebP): official logo
+  + icon (favicon/brand/menu/login modal), login backgrounds (landing hero),
+  slime/bat/flame elemental/spider as new monsters on the map, main base as
+  the camp, ruin sprite for future destroyed buildings. Lot 5 complete;
+  lot 1 still missing bg_loading, lot 3 still missing dragon whelp.
+
 ## Público no Cloudflare Pages — 2027-01-01
 - Landing page at https://2horizon.pages.dev/ (hero, how it works, showcase
   with the real art, guest CTA). Visitors without a session see the landing;
