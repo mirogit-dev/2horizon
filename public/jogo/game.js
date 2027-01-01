@@ -1454,7 +1454,7 @@
       html += '<div class="item"><img src="' + ART + e[0] + '" alt=""><b>' + e[1] +
         '</b><small>em breve</small></div>';
     });
-    return html + '</div><h3>Esposa em batalha</h3>' + companionRows();
+    return html + '</div>';
   }
 
   function sheetConstruir() {
