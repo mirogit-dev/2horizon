@@ -2404,7 +2404,7 @@
         if (S.energy < cost) { toast('⚡ Energia insuficiente para o elo (' + cost + '⚡).'); return; }
         var blocker = linkBlockedByCasa(nodePos(from), nodePos(to));
         if (blocker) { toast('🏠 O elo cruza o domínio da Casa de ' + (blocker.ownerName || 'um rival') +
-          '. Demula a Casa para passar!'); return; }
+          '. Demola a Casa para passar!'); return; }
         S.energy -= cost; S.keys[to.id]--;
         S.links.push([from.id, to.id]);
         var fields = fieldList();
@@ -2423,7 +2423,7 @@
         if (S.energy < cost) { toast('⚡ Energia insuficiente para o elo (' + cost + '⚡).'); return; }
         var blocker2 = linkBlockedByCasa(pa, pb);
         if (blocker2) { toast('🏠 O elo cruza o domínio da Casa de ' + (blocker2.ownerName || 'um rival') +
-          '. Demula a Casa para passar!'); return; }
+          '. Demola a Casa para passar!'); return; }
         S.energy -= cost; S.links.push([parts[0], parts[1]]);
         var fields = fieldList();
         addLog('🔗 Elo criado: <b>' + esc(anchorName(parts[0])) + '</b> ↔ <b>' + esc(anchorName(parts[1])) + '</b>.' +
