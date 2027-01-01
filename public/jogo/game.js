@@ -390,6 +390,7 @@
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
   var account = null, cloudTimer = null, serverPlayers = null, serverNations = null;
+  var onlineCount = 1;
   function save() {
     if (account) {
       clearTimeout(cloudTimer);
