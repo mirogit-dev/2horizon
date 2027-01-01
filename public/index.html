@@ -4,47 +4,159 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2Horizon — Two worlds. One map.</title>
-<meta name="description" content="RPG de mapa para jogar de casa — sem GPS, sem sair de casa.">
+<meta name="description" content="RPG de mapa para jogar de casa — sem GPS, sem sair de casa. Explore Campos dos Goytacazes com seu herói virtual, colete, construa e dispute locais especiais.">
 <meta name="theme-color" content="#0b1026">
 <link rel="icon" href="art/ui_map_compass.webp">
-<style>
-  * { box-sizing: border-box; margin: 0; }
-  body {
-    min-height: 100svh; display: grid; place-items: center; padding: 24px 16px;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f3ead2;
-    background: radial-gradient(120% 90% at 50% 0%, #26356e 0%, #141c40 45%, #0b1026 100%);
-  }
-  main { width: min(560px, 100%); text-align: center; }
-  .hero { width: min(240px, 60vw); aspect-ratio: 1; object-fit: contain;
-    filter: drop-shadow(0 18px 32px rgba(0,0,0,.55)); }
-  .badge { display: inline-block; margin: 10px 0 14px; padding: 5px 14px;
-    border: 1px solid #c9a44c; border-radius: 999px; color: #e8c97a;
-    font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; }
-  h1 { font-size: clamp(2.6rem, 11vw, 4rem); letter-spacing: .02em; line-height: 1; }
-  h1 .two { color: #e8c97a; }
-  .tagline { margin-top: 10px; font-size: 1.15rem; font-style: italic; color: #cfd6f5; }
-  .sub { margin: 18px auto 0; max-width: 42ch; line-height: 1.55; color: #aeb8dd; }
-  .features { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 26px; }
-  .features span { padding: 8px 14px; border-radius: 12px; font-size: .92rem;
-    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
-  footer { margin-top: 34px; font-size: .85rem; color: #7e89b5; }
-</style>
+<script>
+  // Quem já tem sessão vai direto para o jogo; ?landing=1 força ver esta página.
+  try {
+    if (localStorage.getItem('2horizon-session') &&
+        !new URLSearchParams(location.search).has('landing')) {
+      location.replace('jogo/');
+    }
+  } catch (e) { /* sem localStorage, mostra a landing */ }
+</script>
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
+<header class="topbar">
+  <a class="brand" href="./"><img src="art/ui_map_compass.webp" alt=""> 2Horizon</a>
+  <nav>
+    <a href="#como-funciona">Como funciona</a>
+    <a href="#mundo">O mundo</a>
+    <button class="btn btn-ghost" data-open-login type="button">Entrar</button>
+    <a class="btn btn-primary btn-small" href="jogo/">Jogar agora</a>
+  </nav>
+</header>
+
 <main>
-  <img class="hero" src="art/hero_m01.webp" alt="Herói do 2Horizon">
-  <div><span class="badge">Em construção</span></div>
-  <h1><span class="two">2</span>Horizon</h1>
-  <p class="tagline">Two worlds. One map.</p>
-  <p class="sub">Um RPG de mapa para jogar de casa — sem GPS, sem sair de casa.
-     Explore o mundo real com seu herói virtual, colete recursos, construa
-     seu território e dispute os locais especiais.</p>
-  <div class="features">
-    <span>🏠 Jogue de casa</span>
-    <span>⚡ Energia de jornada</span>
-    <span>🧭 Expedições idle</span>
-  </div>
-  <footer>2Horizon · v0.3 em desenvolvimento — contas e save na nuvem a caminho</footer>
+  <section class="hero">
+    <div class="hero-art" aria-hidden="true">
+      <img class="hero-main" src="art/hero_m01.webp" alt="">
+      <img class="hero-side left" src="art/companion_mage.webp" alt="">
+      <img class="hero-side right" src="art/companion_archer.webp" alt="">
+      <img class="hero-side far-left" src="art/scenery_pines.webp" alt="">
+      <img class="hero-side far-right" src="art/site_moon_temple.webp" alt="">
+    </div>
+    <p class="badge">Jogue grátis no navegador · sem instalar</p>
+    <h1><span class="two">2</span>Horizon</h1>
+    <p class="tagline">Two worlds. One map.</p>
+    <p class="lead">Um <strong>RPG de mapa para jogar de casa — sem GPS, sem sair de casa</strong>.
+      Seu herói virtual explora as ruas reais de Campos dos Goytacazes enquanto você
+      coleta recursos, enfrenta monstros, constrói seu território e disputa os locais especiais.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary btn-big" href="jogo/">▶ Jogar como visitante</a>
+      <button class="btn btn-ghost btn-big" data-open-login type="button">Entrar / Criar conta</button>
+    </div>
+    <p class="cta-note">Visitante joga na hora, sem cadastro. Contas com login + senha
+      (sem pedir e-mail) chegam em breve — e seu progresso de visitante migra junto.</p>
+    <ul class="hero-chips">
+      <li>🏠 Jogue de casa</li>
+      <li>⚡ Energia de jornada</li>
+      <li>🧭 Expedições idle</li>
+      <li>🏰 Território seu</li>
+    </ul>
+  </section>
+
+  <section id="como-funciona" class="section">
+    <h2>Como funciona</h2>
+    <div class="steps">
+      <article>
+        <img src="art/ui_map_compass.webp" alt="Bússola do mapa">
+        <h3>1. Explore o mapa real</h3>
+        <p>Toque num ponto do mapa e seu herói caminha até lá. No primeiro acesso
+          você escolhe onde ele nasce (sua localização aproximada é opcional,
+          usada uma única vez) — depois, quem se move é só o personagem, não você.</p>
+      </article>
+      <article>
+        <img src="art/ui_energy.webp" alt="Energia de jornada">
+        <h3>2. Gaste energia de jornada</h3>
+        <p>Você tem 240 de energia (1 a cada 10 m), que regenera sozinha.
+          O custo aparece antes de andar — e a ração de viagem rende +60.</p>
+      </article>
+      <article>
+        <img src="art/item_travel_ration.webp" alt="Ração de viagem">
+        <h3>3. Mande expedições idle</h3>
+        <p>Destinos a mais de 300 m viram expedição: metade da energia,
+          o herói vai sozinho e volta com o resultado.</p>
+      </article>
+      <article>
+        <img src="art/build_tower.webp" alt="Torre construída">
+        <h3>4. Construa e dispute</h3>
+        <p>Transforme madeira, pedra e ferro em construções, vença os guardiões
+          e tome os locais especiais dos rivais.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="mundo" class="section">
+    <h2>Um segundo horizonte sobre a sua cidade</h2>
+    <p class="section-lead">Companheiros para lutar ao seu lado, monstros guardando
+      recursos e quatro locais especiais esperando um dono.</p>
+
+    <h3 class="group-title">Companheiros</h3>
+    <div class="cards">
+      <figure><img src="art/companion_knight.webp" alt="Companheira cavaleira"><figcaption>Cavaleira<br><span>defesa e coragem</span></figcaption></figure>
+      <figure><img src="art/companion_mage.webp" alt="Companheira maga"><figcaption>Maga<br><span>dano arcano</span></figcaption></figure>
+      <figure><img src="art/companion_archer.webp" alt="Companheira arqueira"><figcaption>Arqueira<br><span>tiros certeiros</span></figcaption></figure>
+    </div>
+
+    <h3 class="group-title">Monstros no caminho</h3>
+    <div class="cards">
+      <figure><img src="art/monster_goblin.webp" alt="Goblin saqueador"><figcaption>Goblin Saqueador</figcaption></figure>
+      <figure><img src="art/monster_wolf.webp" alt="Lobo sombrio"><figcaption>Lobo Sombrio</figcaption></figure>
+      <figure><img src="art/monster_skeleton.webp" alt="Esqueleto guerreiro"><figcaption>Esqueleto Guerreiro</figcaption></figure>
+      <figure><img src="art/monster_golem.webp" alt="Golem de pedra"><figcaption>Golem de Pedra</figcaption></figure>
+    </div>
+
+    <h3 class="group-title">Locais especiais — e seus guardiões</h3>
+    <div class="cards">
+      <figure><img src="art/site_old_guild.webp" alt="Guilda Antiga"><figcaption>Guilda Antiga<br><span>guardada pelo Troll de Guerra</span></figcaption></figure>
+      <figure><img src="art/site_moon_temple.webp" alt="Templo da Lua"><figcaption>Templo da Lua<br><span>guardado pelo Lich Lunar</span></figcaption></figure>
+      <figure><img src="art/site_fortress.webp" alt="Fortaleza"><figcaption>Fortaleza<br><span>guardada pelo Dragão</span></figcaption></figure>
+      <figure><img src="art/site_ancient_portal.webp" alt="Portal Ancestral"><figcaption>Portal Ancestral<br><span>guardado pelo Sentinela de Cristal</span></figcaption></figure>
+    </div>
+
+    <h3 class="group-title">Construa seu território</h3>
+    <div class="cards">
+      <figure><img src="art/build_sawmill.webp" alt="Serraria"><figcaption>Serraria</figcaption></figure>
+      <figure><img src="art/build_mine.webp" alt="Mina"><figcaption>Mina</figcaption></figure>
+      <figure><img src="art/build_sanctuary.webp" alt="Santuário"><figcaption>Santuário</figcaption></figure>
+      <figure><img src="art/build_collection_post.webp" alt="Posto de coleta"><figcaption>Posto de Coleta</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="section final-cta">
+    <img src="art/guild_trophy.webp" alt="Troféu da guilda">
+    <h2>O mapa já está esperando</h2>
+    <p>Entre como visitante e faça sua primeira coleta em menos de um minuto.
+      Sem GPS, sem sair de casa, sem cadastro.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary btn-big" href="jogo/">▶ Jogar como visitante</a>
+      <button class="btn btn-ghost btn-big" data-open-login type="button">Entrar / Criar conta</button>
+    </div>
+  </section>
 </main>
+
+<footer>
+  <p><strong>2Horizon</strong> · <em>Two worlds. One map.</em></p>
+  <p>Protótipo jogável — contas e save na nuvem a caminho. Feito para jogar de casa.</p>
+</footer>
+
+<div class="modal-backdrop" id="login-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <button class="modal-close" data-close-login type="button" aria-label="Fechar">✕</button>
+    <img class="modal-art" src="art/site_old_guild.webp" alt="">
+    <h2 id="login-title">Contas chegando em breve</h2>
+    <p>O cadastro do 2Horizon vai ser simples de verdade: <strong>só login + senha,
+      sem pedir e-mail</strong>. Um personagem por conta, com opção de deletar e
+      recomeçar na mesma conta.</p>
+    <p>Enquanto isso, jogue como visitante — quando as contas abrirem,
+      seu progresso migra para a sua conta.</p>
+    <a class="btn btn-primary btn-big" href="jogo/">▶ Jogar como visitante</a>
+  </div>
+</div>
+
+<script src="landing.js"></script>
 </body>
 </html>

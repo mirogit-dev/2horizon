@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2Horizon — Jogar</title>
+<meta name="description" content="Jogue o 2Horizon como visitante: RPG de mapa para jogar de casa, sem GPS.">
+<meta name="theme-color" content="#0b1026">
+<link rel="icon" href="../art/ui_map_compass.webp">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<header class="hud">
+  <a class="brand" href="../?landing=1" title="Voltar para a página inicial">
+    <img src="../art/ui_map_compass.webp" alt=""> 2Horizon
+  </a>
+  <div class="hud-stats" id="hud-stats"></div>
+</header>
+
+<div class="layout">
+  <section class="map-wrap">
+    <div id="map" aria-label="Mapa de Campos dos Goytacazes"></div>
+    <div id="map-fallback" hidden>
+      <p>🗺️ O mapa de ruas não carregou — mas o jogo continua:
+        use a lista <strong>“Perto de você”</strong> ao lado para viajar e agir.</p>
+    </div>
+    <div class="expedition-bar" id="expedition-bar" hidden></div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button data-tab="mapa" class="active" type="button">🗺️ Mapa</button>
+      <button data-tab="mochila" type="button">🎒 Mochila</button>
+      <button data-tab="missoes" type="button">📜 Missões</button>
+      <button data-tab="ranking" type="button">🏆 Ranking</button>
+      <button data-tab="compendio" type="button">📖 Compêndio</button>
+    </nav>
+    <div id="tab-content" class="tab-content"></div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </aside>
+</div>
+
+<div class="spawn-banner" id="spawn-banner" hidden>
+  <span>🗺️ Toque no mapa onde seu herói vai nascer.</span>
+  <button class="btn btn-ghost" id="spawn-banner-cancel" type="button">Voltar</button>
+</div>
+
+<div class="modal-backdrop" id="spawn-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spawn-title">
+    <img class="modal-art" src="../art/hero_m01.webp" alt="">
+    <h2 id="spawn-title">Onde seu herói vai nascer?</h2>
+    <p>Todo herói precisa de um lugar para começar no mapa. Escolha como definir
+      o <strong>ponto de nascimento</strong> — depois disso, quem anda pelo mapa é
+      só o personagem, com energia de jornada. Você não precisa sair de casa.</p>
+    <button class="btn btn-primary btn-block" id="spawn-geo" type="button">📍 Usar minha localização</button>
+    <p class="modal-note">Usada <strong>uma única vez</strong>, só para posicionar o nascimento do herói.
+      Sem rastreamento contínuo e sem obrigação de andar. O ponto é
+      <strong>arredondado para uma grade de ~1 km</strong> — sua localização exata
+      nunca é guardada nem mostrada.</p>
+    <button class="btn btn-ghost btn-block" id="spawn-map" type="button">🗺️ Escolher no mapa</button>
+    <div class="city-row" aria-label="Ou comece numa cidade">
+      <button type="button" data-city="-21.7545,-41.3244,Campos dos Goytacazes">Campos</button>
+      <button type="button" data-city="-22.9068,-43.1729,Rio de Janeiro">Rio de Janeiro</button>
+      <button type="button" data-city="-23.5505,-46.6333,São Paulo">São Paulo</button>
+      <button type="button" data-city="-19.9167,-43.9345,Belo Horizonte">Belo Horizonte</button>
+      <button type="button" data-city="-15.7939,-47.8828,Brasília">Brasília</button>
+      <button type="button" data-city="-12.9714,-38.5014,Salvador">Salvador</button>
+    </div>
+    <button class="btn btn-ghost btn-block" id="spawn-default" type="button">🏠 Começar em Campos dos Goytacazes</button>
+    <p class="modal-status" id="spawn-status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="vendor/leaflet.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

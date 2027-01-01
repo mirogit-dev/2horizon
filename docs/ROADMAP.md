@@ -4,9 +4,20 @@
   sites, simulated rivals, full menu. (Real GPS tested, then removed.)
 - [x] **v0.2** — No GPS: journey energy, travel rations, idle expeditions.
   Approved by Pablo on 2026-12-31.
-- [ ] **v0.3** — Accounts + cloud save: username/password signup, one hero per
-  account, delete character/account, persistent hero/inventory/buildings on
-  Cloudflare D1, server-validated actions. World still simulated.
+- [x] **Public guest build** (2027-01-01) — landing page at
+  https://2horizon.pages.dev/ leading to the playable prototype at `/jogo/`
+  (guest play, local save, real map, simulated movement). Landing shows when
+  logged out; a session marker will skip it once accounts exist.
+  First-access spawn choice: optional one-time location (snapped to a coarse
+  ~1 km grid, exact coordinates never stored), choose on the map / pick a
+  city, or start in Campos dos Goytacazes. No tracking, no walking.
+- [ ] **Teleport** (planned) — select a destination on the map to relocate
+  to other maps/areas, with cooldown and requirements to be balanced
+  (energy/crystal/level candidates). Documented in the GDD, not implemented.
+- [ ] **v0.3** — Accounts + cloud save (NEXT): username/password signup (no
+  e-mail), one hero per account, delete character/account, persistent
+  hero/inventory/buildings on Cloudflare D1, server-validated actions, guest
+  progress migrates to the account. World still simulated.
 - [ ] **v0.4** — Shared world: buildings visible to everyone, special sites
   disputed for real, seasonal ranking, world events. Rivals become players.
 - [ ] **v0.5** — Guilds: members, roles, guild territory and points.

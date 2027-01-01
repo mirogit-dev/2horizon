@@ -3,8 +3,21 @@
 ## Concept
 
 A map RPG played from home. A fantasy world overlays the real street map.
-The hero is virtual — no GPS, no real location, no obligation to walk.
+The hero is virtual — no real-movement gameplay, no obligation to walk.
 In the spirit of location games, without street dangers. Accessibility first.
+
+## Spawn (first access)
+
+- On first entry the player chooses where the hero is born on the map:
+  (1) optional one-time use of the player's real position, (2) tap a point
+  on the map / pick a city, or (3) start in Campos dos Goytacazes (default).
+  Location is OPTIONAL and never blocks play; denial falls back to 2/3.
+- Privacy: the exact real coordinates are NEVER stored or displayed. The
+  spawn is snapped to a coarse ~500 m–1 km grid before saving, so a future
+  shared world cannot reveal where the player lives. No continuous tracking;
+  after spawn, movement is purely simulated (journey energy).
+- This is the only use of real location in the game. Spawn can be re-chosen
+  in settings (testing); with accounts it becomes part of the character.
 
 Tagline: **Two worlds. One map.**
 
@@ -20,6 +33,14 @@ territory → claim special sites → ranking points → rivals dispute everythi
 - Cost is always shown before confirming a walk. No energy = clear message:
   how much is missing, when it regenerates, and the travel ration option (+60).
 - Reach radius to interact: 70 m.
+
+## Teleport (planned — not implemented yet)
+
+- Future ability to relocate to other maps/areas: the player selects a
+  destination on the map and the hero teleports there.
+- Must have a cooldown and requirements, to be balanced later (candidates:
+  journey-energy cost, arcane crystal, minimum level, building/site held).
+- Until then, spawn choice at first access is how a player starts elsewhere.
 
 ## Expeditions (idle)
 
