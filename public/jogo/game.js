@@ -1520,11 +1520,21 @@
 
 
   function sheetOnline() {
+    var PAGE = 8;
+    var all = [{ me: true, heroName: S.heroName || 'Você', level: S.level }].concat(worldPlayers);
+    var pages = Math.max(1, Math.ceil(all.length / PAGE));
+    if (onlinePage >= pages) onlinePage = pages - 1;
+    if (onlinePage < 0) onlinePage = 0;
+    var slice = all.slice(onlinePage * PAGE, onlinePage * PAGE + PAGE);
     var html = screenHead('🟢 Online agora') +
-      '<p class="muted">' + onlineCount + ' jogador(es) no mundo. Toque no nome para stalkear o perfil.</p>';
-    html += '<div class="row"><img src="' + ART + hero().portrait + '" alt="">' +
-      '<div class="grow"><b>' + esc(S.heroName || 'Você') + ' (você)</b><small>Nv. ' + S.level + '</small></div></div>';
-    worldPlayers.forEach(function (pl) {
+      '<p class="muted">' + onlineCount + ' jogador(es) no mundo · página ' +
+      (onlinePage + 1) + ' de ' + pages + '. Toque no nome para stalkear.</p>';
+    slice.forEach(function (pl) {
+      if (pl.me) {
+        html += '<div class="row"><img src="' + ART + hero().portrait + '" alt="">' +
+          '<div class="grow"><b>' + esc(pl.heroName) + ' (você)</b><small>Nv. ' + pl.level + '</small></div></div>';
+        return;
+      }
       var aura = (S.reactions || {})[pl.username];
       html += '<div class="row"><img src="' + ART + (pl.heroId || 'hero_m01') + '_portrait.webp" alt="">' +
         '<div class="grow"><b><a class="player-link" href="/jogador/' + (pl.publicId || pl.username) +
@@ -1535,10 +1545,22 @@
         '<button class="btn btn-ghost react-btn' + (aura === 'dislike' ? ' disliked' : '') +
         '" data-react="dislike|' + pl.username + '" type="button">👎</button></div>';
     });
-    if (!worldPlayers.length) html += '<p class="muted">Só você por aqui agora. Chama alguém! 📸 @play2horizon</p>';
+    if (pages > 1) {
+      html += '<div class="pager"><button class="btn btn-ghost" data-page="prev" type="button"' +
+        (onlinePage === 0 ? ' disabled' : '') + '>‹</button>';
+      for (var i = 0; i < pages; i++) {
+        if (pages > 9 && i > 2 && i < pages - 3 && Math.abs(i - onlinePage) > 1) {
+          if (i === 3 || i === pages - 4) html += '<span class="muted">…</span>';
+          continue;
+        }
+        html += '<button class="btn ' + (i === onlinePage ? 'btn-primary' : 'btn-ghost') +
+          '" data-page="' + i + '" type="button">' + i + '</button>';
+      }
+      html += '<button class="btn btn-ghost" data-page="next" type="button"' +
+        (onlinePage >= pages - 1 ? ' disabled' : '') + '>›</button></div>';
+    }
     return html;
   }
-
   var friendInfoLoading = false;
   function loadFriendInfo() {
     if (friendInfoLoading) return;
@@ -2439,6 +2461,14 @@
           toast('💥 Construção rival destruída!', tpl.img);
           save(); render();
         }, { foeId:'bld_' + rb.id, tier: rb.id === 'camp' ? 'boss' : 'guardian' });
+      });
+    });
+    root.querySelectorAll('[data-page]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.dataset.page === 'prev') onlinePage--;
+        else if (b.dataset.page === 'next') onlinePage++;
+        else onlinePage = +b.dataset.page;
+        renderSheet();
       });
     });
     root.querySelectorAll('[data-react]').forEach(function (b) {

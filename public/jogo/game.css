@@ -644,3 +644,6 @@ body.battle-pulse::after{content:'';position:fixed;inset:0;z-index:60;pointer-ev
 
 .pin.player-online .player-wife{position:absolute;top:-6px;right:-16px;width:30px;height:30px;
 border-radius:50%;object-fit:cover;border:2px solid #e8c15a;z-index:3}
+
+.pager{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:14px}
+.pager .btn{padding:8px 13px;min-width:42px}
