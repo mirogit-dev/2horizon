@@ -90,7 +90,8 @@ interface `ui_battle`, `ui_energy`, `ui_map_compass`, `guild_trophy`,
 `bg_loading`, `marker_dead` (ícone de monstro morto aguardando spawn),
 ícones do menu `ui_menu_character`, `ui_menu_inventory`, `ui_menu_build`,
 `ui_menu_missions`, `ui_menu_ranking`, `ui_menu_compendium`, `ui_menu_guild`,
-`ui_menu_shop`, `ui_menu_friends`, `ui_menu_settings`, brasões
+`ui_menu_shop`, `ui_menu_friends`, `ui_menu_settings`, `ui_menu_wiki`
+(livro/guia da Wiki do menu), brasões
 `guild_emblem_01` a `guild_emblem_08`, `empty_state`.
 
 **Manter por enquanto (refazer por último):** `logo_2horizon`,
@@ -177,7 +178,7 @@ Vista isométrica leve (3/4 de cima), fundo transparente, para assentar no mapa.
 |---|---|---|
 | `ui_energy` | Ícone da energia de jornada (bota com asa ou raio âmbar) | 256×256 |
 | `ui_xp` / `ui_levelup` | Estrela de XP, selo de level up | 256×256 |
-| `ui_menu_character/inventory/build/missions/ranking/compendium/guild/shop/friends/settings` | Ícones do menu (10), mesmo estilo medalhão | 256×256 |
+| `ui_menu_character/inventory/build/missions/ranking/compendium/guild/shop/friends/settings/wiki` | Ícones do menu (11), mesmo estilo medalhão; `wiki` = livro/guia aberto | 256×256 |
 | `marker_hero` | Marcador do herói no mapa (anel dourado com seta) | 256×256 |
 | `marker_expedition` | Bandeirinha de destino de expedição | 256×256 |
 | `guild_emblem_01..08` | 8 brasões de guilda genéricos para escolher | 256×256 |

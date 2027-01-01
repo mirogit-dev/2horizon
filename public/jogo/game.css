@@ -437,3 +437,29 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 .pin .dead-badge{left:50%;right:auto;transform:translateX(-50%);top:-14px}
 /* Barra de expedição acima da pilha de botões da esquerda (3 botões) */
 .expedition-bar{bottom:calc(196px + env(safe-area-inset-bottom))}
+
+/* Wiki: índice por categoria, busca e artigos curtos */
+.menu-grid .menu-item:last-child{grid-column:2/4}
+.wiki-search{
+  width:100%;margin:12px 0 4px;padding:13px 16px;border-radius:16px;
+  background:var(--card);border:1px solid var(--line);color:var(--ink);
+  font:inherit;font-size:.95rem;outline:none;
+}
+.wiki-search:focus{border-color:var(--yellow)}
+.wiki-search::placeholder{color:var(--muted)}
+.wiki-entry-icon{
+  width:50px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:var(--soft);border:2px solid rgba(255,255,255,.7);
+  box-shadow:var(--shadow-sm);font-size:1.45rem;
+}
+.wiki-body{line-height:1.65;font-size:.96rem;color:var(--ink)}
+.wiki-body p{margin:0 0 12px}
+.wiki-body ul{margin:0 0 12px;padding-left:20px}
+.wiki-body li{margin-bottom:7px}
+.wiki-body b{color:#ffd98a}
+.wiki-table-wrap{overflow-x:auto;margin:0 0 14px;border:1px solid var(--line);border-radius:14px}
+.wiki-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.wiki-table th,.wiki-table td{padding:9px 12px;text-align:left;vertical-align:top}
+.wiki-table thead th{background:var(--soft);color:#ffd98a;font-weight:800}
+.wiki-table tbody tr:nth-child(even){background:rgba(255,255,255,.03)}
+.wiki-table tbody tr+tr td{border-top:1px solid var(--line)}

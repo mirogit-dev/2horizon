@@ -410,7 +410,7 @@
   //   logo_2horizon.webp (cabeçalho do menu, no lugar de bússola + texto)
   //   ui_menu_personagem.webp · ui_menu_inventario.webp · ui_menu_equipamento.webp
   //   ui_menu_construir.webp · ui_menu_missoes.webp · ui_menu_classificacoes.webp
-  //   ui_menu_compendio.webp · ui_menu_configuracoes.webp
+  //   ui_menu_compendio.webp · ui_menu_wiki.webp · ui_menu_configuracoes.webp
   var MENU = [
     { id:'personagem',     label:'Personagem',     img:'hero_m01.webp',           slot:'ui_menu_personagem.webp',     portrait:true },
     { id:'inventario',     label:'Inventário',     img:'item_chest.webp',         slot:'ui_menu_inventario.webp' },
@@ -419,6 +419,7 @@
     { id:'missoes',        label:'Missões',        img:'scenery_signpost.webp',   slot:'ui_menu_missoes.webp' },
     { id:'classificacoes', label:'Classificações', img:'guild_trophy.webp',       slot:'ui_menu_classificacoes.webp' },
     { id:'compendio',      label:'Compêndio',      img:'ui_map_compass.webp',     slot:'ui_menu_compendio.webp' },
+    { id:'wiki',           label:'Wiki',           img:'scenery_signpost.webp',   slot:'ui_menu_wiki.webp' },
     { id:'configuracoes',  label:'Configurações',  img:'marker_player_flag.webp', slot:'ui_menu_configuracoes.webp' }
   ];
 
@@ -484,6 +485,7 @@
     else if (sheet === 'missoes') html += sheetMissoes();
     else if (sheet === 'classificacoes') html += sheetRanking();
     else if (sheet === 'compendio') html += sheetCompendio();
+    else if (sheet === 'wiki') html += sheetWiki();
     else if (sheet === 'configuracoes') html += sheetConfig();
     else if (sheet === 'diario') html += sheetDiario();
     c.innerHTML = html;
@@ -849,6 +851,199 @@
       items.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>';
   }
 
+  /* ---------- Wiki ----------
+     Guias curtos dentro do jogo. REGRA: toda mudança de gameplay atualiza
+     a Wiki na mesma mudança (números reais, nunca prometer o que não existe;
+     o que ainda vem entra marcado como "em breve"). */
+  var wikiArticle = null, wikiQuery = '';
+  function wikiTable(head, rows) {
+    var html = '<div class="wiki-table-wrap"><table class="wiki-table"><thead><tr>';
+    head.forEach(function (h) { html += '<th>' + h + '</th>'; });
+    html += '</tr></thead><tbody>';
+    rows.forEach(function (r) {
+      html += '<tr>';
+      r.forEach(function (c) { html += '<td>' + c + '</td>'; });
+      html += '</tr>';
+    });
+    return html + '</tbody></table></div>';
+  }
+  var WIKI = [
+    { cat:'🌱 Começando', items:[
+      { id:'comecar', icon:'🌱', title:'Como começar', sub:'O básico em um minuto',
+        body:'<p>O <b>2Horizon</b> é um RPG de mapa para jogar de casa: seu herói virtual anda pelo mapa real, você não precisa sair nem andar na rua.</p>' +
+          '<ul><li>Toque num ponto do mapa para ver o cartão dele: distância, custo em energia e o que dá para fazer ali.</li>' +
+          '<li>Colete recursos, lute com monstros, fabrique itens e construa seu território.</li>' +
+          '<li>O botão amarelo grande abre o menu; o botão de espadas leva ao monstro vivo mais perto.</li>' +
+          '<li>Subir de nível restaura sua vida e aumenta a vida máxima em <b>+15</b> por nível.</li></ul>' },
+      { id:'nascimento', icon:'🏠', title:'Nascimento do herói', sub:'Onde seu herói começa no mapa',
+        body:'<p>No primeiro acesso você escolhe onde o herói nasce. Os pontos do mundo nascem ao redor desse lugar.</p>' +
+          '<ul><li><b>Usar minha localização</b> (opcional, uma única vez): a posição é arredondada para uma grade de ~1 km — a coordenada exata nunca é guardada nem mostrada, e não há rastreamento.</li>' +
+          '<li><b>Escolher no mapa</b>: toque no ponto desejado, ou escolha uma cidade da lista.</li>' +
+          '<li><b>Começar em Campos dos Goytacazes</b>: direto, sem localização.</li></ul>' +
+          '<p>Negar a localização não trava o jogo. Para trocar depois: <b>Menu → Configurações → Trocar</b> (o progresso é mantido).</p>' },
+      { id:'energia', icon:'⚡', title:'Energia de jornada', sub:'240 no total, 1 a cada 10 m',
+        body:'<p>Andar pelo mapa gasta <b>energia de jornada</b>: você tem <b>240</b> no máximo e cada viagem custa <b>1⚡ a cada 10 m</b> (arredondado para cima). O custo aparece no cartão antes de você confirmar.</p>' +
+          '<ul><li>A energia regenera sozinha: <b>+1 a cada 30 segundos</b>, mesmo com o jogo fechado.</li>' +
+          '<li><b>Ração de Viagem</b> devolve <b>+60⚡</b> na hora — toque na pílula de energia no topo ou use pelo menu/inventário.</li>' +
+          '<li>Expedições custam metade da energia da viagem normal (veja o guia de expedições).</li></ul>' }
+    ]},
+    { cat:'🧭 Explorando o mapa', items:[
+      { id:'viajar-expedicao', icon:'🧭', title:'Viajar × Expedição', sub:'Ir agora ou mandar o herói sozinho',
+        body:'<p>Para destinos de até <b>300 m</b>, você <b>viaja na hora</b> pagando o custo cheio de energia.</p>' +
+          '<p>Acima de 300 m abre a <b>expedição</b>: custa <b>metade da energia</b> e o herói caminha sozinho pela rota desenhada no mapa, no ritmo certinho do cronômetro (de <b>15 s a 3 min</b>, conforme a distância). Ao chegar, o cartão do local abre automaticamente.</p>' +
+          '<ul><li>Durante a expedição você pode fechar o jogo: ao voltar, o herói está no ponto certo da rota — ou já chegou.</li>' +
+          '<li><b>Cancelar</b> faz o herói voltar ao ponto de partida, mas a energia gasta <b>não volta</b>.</li>' +
+          '<li>Enquanto expede, não dá para coletar nem lutar — aguarde a chegada.</li></ul>' },
+      { id:'coletar', icon:'🎒', title:'Coletar recursos', sub:'Rendimento e tempo de recarga',
+        body:'<p>Estando no ponto, toque em <b>Coletar</b>: rende <b>2 a 4×</b> o recurso e <b>+6 XP</b>. A exceção é a Ração de Viagem de lugares reais, que rende <b>1×</b>.</p>' +
+          '<ul><li>Depois de coletar, o ponto entra em recarga de <b>60 segundos</b> (pontinho cinza no mapa).</li>' +
+          '<li>Madeira, pedra, ferro, ervas e cristal arcano alimentam a fabricação e as construções.</li>' +
+          '<li>Os pontos são fixos: aprenda onde fica cada recurso e volte sempre ao mesmo lugar.</li></ul>' },
+      { id:'lugares-reais', icon:'📍', title:'Lugares reais que viram spawn', sub:'Bar, igreja, parque… cada um com seu tesouro',
+        body:'<p>Além dos pontos fixos do mundo, lugares reais do mapa ao redor do seu nascimento (até ~1,2 km) viram <b>spawns fixos</b>, com o nome real do lugar no cartão. Quem conhece o bairro sabe onde farmar.</p>' +
+          wikiTable(['Lugar real', 'O que nasce ali'], [
+            ['Bar / restaurante / café', 'Ração de Viagem <b>ou</b> Goblin Saqueador'],
+            ['Mercado / padaria', 'Ração de Viagem'],
+            ['Igreja / templo', 'Cristal Arcano'],
+            ['Escola / biblioteca', 'Cristal Arcano'],
+            ['Farmácia', 'Ervas'],
+            ['Parque / praça', 'Ervas ou Madeira'],
+            ['Oficina / ferraria', 'Ferro'],
+            ['Cemitério', 'Esqueleto Guerreiro (Raro)']
+          ]) +
+          '<p>São até <b>12 lugares</b> por área, sempre os mesmos. Se a consulta ao mapa falhar, o mundo fixo continua jogável normalmente.</p>' },
+      { id:'na-tela', icon:'📋', title:'Lista “Na tela agora”', sub:'Tudo que está visível, por categoria',
+        body:'<p>O botãozinho de lista na pilha da esquerda mostra <b>tudo que está visível no mapa</b> naquele momento, agrupado em Monstros, Recursos e Locais especiais, do mais perto para o mais longe — com distância, custo em energia e status (morto renascendo, recurso recuperando, local seu).</p>' +
+          '<p>Toque numa linha para o mapa ir até o ponto e abrir o cartão dele. Em <b>Menu → Perto de você</b> fica a lista completa do mundo, ordenada por distância.</p>' }
+    ]},
+    { cat:'⚔️ Batalhas', items:[
+      { id:'monstros', icon:'⚔️', title:'Monstros, raridade e spawn', sub:'Quanto mais raro, mais demora para voltar',
+        body:'<p>Cada monstro tem <b>espécie</b>, <b>tipo</b> (Monstro ou Semi-humano) e <b>raridade</b>. A raridade manda no <b>tempo de spawn</b>: derrotado, outro da espécie só aparece no mesmo ponto depois desse tempo.</p>' +
+          wikiTable(['Raridade', 'Spawn', 'Quem'], [
+            ['Comum', '60 s', 'Slime Azul, Morcego da Mata'],
+            ['Incomum', '2 min', 'Goblin Saqueador (Semi-humano), Lobo Sombrio'],
+            ['Raro', '4 min', 'Esqueleto Guerreiro (Semi-humano), Aranha da Mata'],
+            ['Épico', '8 min', 'Elemental de Chamas, Golem de Pedra'],
+            ['Chefe', 'não renasce', 'Guardiões dos locais especiais']
+          ]) +
+          '<p>Vencer rende <b>ouro, XP e saque</b> (2× um recurso). A luta é automática, com sua companheira ao lado. Se perder, você acorda no Acampamento com <b>1 de vida</b> — descanse na fogueira ou use uma Poção de Vida (<b>+50❤️</b>).</p>' },
+      { id:'monstro-morto', icon:'💀', title:'O monstro morto no mapa', sub:'A caveira marca onde ele caiu',
+        body:'<p>Quando você derrota um monstro, o corpo fica no mapa: ícone cinza, <b>caveira 💀</b> e barra de vida vazia. Não é bug — é o tempo de spawn correndo.</p>' +
+          '<p>Toque no ícone para ver a ficha: espécie, tipo, raridade e a <b>contagem exata</b> para outro aparecer. Enquanto isso, o botão de lutar fica desabilitado. O botão de espadas sempre aponta para o monstro <b>vivo</b> mais perto.</p>' },
+      { id:'locais-especiais', icon:'🏰', title:'Locais especiais e chefes', sub:'Território que vale pontos',
+        body:'<p>Quatro locais especiais esperam um dono, cada um guardado por um <b>Chefe</b> que não renasce: conquista única.</p>' +
+          wikiTable(['Local', 'Pontos', 'Guardião'], [
+            ['Guilda Antiga', '120 pts', 'Troll de Guerra · 130 de vida'],
+            ['Templo da Lua', '150 pts', 'Lich Lunar · 160 de vida'],
+            ['Portal Ancestral', '180 pts', 'Sentinela de Cristal · 195 de vida'],
+            ['Fortaleza', '200 pts', 'Dragão · 230 de vida']
+          ]) +
+          '<p>Venha preparado: vida cheia, poção no bolso e a companheira certa. Local conquistado soma pontos de território para sempre.</p>' },
+      { id:'companheiras', icon:'🤝', title:'Companheiras', sub:'Quem luta ao seu lado',
+        body:'<p>Uma companheira luta com você em toda batalha. Troque quando quiser em <b>Menu → Personagem</b> ou tocando nela no mapa.</p>' +
+          wikiTable(['Companheira', 'Em batalha'], [
+            ['Cavaleira', '−25% do dano recebido'],
+            ['Maga', '+7 de dano por golpe'],
+            ['Arqueira', '+5 de dano e −10% do dano recebido']
+          ]) +
+          '<p>Contra monstros fortes, a Cavaleira segura o dano; para farmar rápido os fracos, a Maga encurta a luta.</p>' }
+    ]},
+    { cat:'🏗️ Território', items:[
+      { id:'fabricar-construir', icon:'🔨', title:'Fabricar e construir', sub:'Do recurso bruto ao território',
+        body:'<p>Em <b>Menu → Construir</b> você transforma recursos e ergue construções que <b>produzem sozinhas com o tempo</b> e somam pontos de território.</p>' +
+          wikiTable(['Fabricar', 'Custa'], [
+            ['Tábuas', '2× Madeira'],
+            ['Tijolos', '2× Pedra'],
+            ['Lingote', '2× Ferro + 1× Madeira'],
+            ['Poção de Vida (+50❤️)', '2× Ervas']
+          ]) +
+          wikiTable(['Construção', 'Custa', 'Produz · pontos'], [
+            ['Serraria', '4× Tábuas + 2× Pedra', 'Madeira · 60 pts'],
+            ['Mina', '3× Tábuas + 3× Tijolos', 'Ferro · 80 pts'],
+            ['Posto de Coleta', '5× Tábuas + 1× Lingote', 'Pedra · 90 pts'],
+            ['Santuário', '4× Tijolos + 1× Cristal', 'Ervas · 100 pts'],
+            ['Torre de Vigia', '6× Tijolos + 2× Lingotes', 'Cristal · 140 pts']
+          ]) +
+          '<p>Fabricar rende <b>+4 XP</b> e construir, <b>+20 XP</b>. A produção é recolhida automaticamente ao jogar.</p>' },
+      { id:'missoes-ranking', icon:'📜', title:'Missões e classificações', sub:'Objetivos e pontos de território',
+        body:'<p>As <b>missões</b> (botão de pergaminho ou Menu → Missões) pagam ouro e ração: coletar 5 vezes, vencer 3 batalhas, construir a primeira construção e reivindicar um local especial. Quando completar, toque em <b>Receber</b> — o pontinho vermelho avisa.</p>' +
+          '<p>Seus <b>pontos de território</b> somam nível, construções e locais conquistados, e disputam as <b>Classificações</b> contra rivais — por enquanto simulados; no mundo compartilhado serão jogadores de verdade.</p>' }
+    ]},
+    { cat:'💾 Sua conta e o futuro', items:[
+      { id:'save-contas', icon:'💾', title:'Save de visitante e contas', sub:'Seu progresso neste aparelho',
+        body:'<p>Hoje você joga como <b>visitante</b>: o progresso fica salvo <b>neste aparelho/navegador</b>. Limpar os dados do navegador apaga o save, então cuidado.</p>' +
+          '<p><b>Em breve:</b> contas com <b>login + senha</b> (sem pedir e-mail), um personagem por conta e save na nuvem — e o progresso de visitante migra junto para a conta.</p>' },
+      { id:'teletransporte', icon:'🌀', title:'Teletransporte (em breve)', sub:'Pular para outros mapas',
+        body:'<p><b>Em breve:</b> uma habilidade para <b>teletransportar</b> o herói para outro ponto do mapa — ou outro mapa — escolhendo o destino, com tempo de recarga e requisitos ainda em balanceamento.</p>' +
+          '<p>Como os spawns de lugares reais são fixos, o teletransporte vira uma ferramenta estratégica: pular direto para o cemitério do esqueleto raro ou para a igreja do cristal. Por enquanto, quem manda é a energia de jornada e as expedições.</p>' }
+    ]},
+    { cat:'💡 Dicas e dúvidas', items:[
+      { id:'faq', icon:'💡', title:'Perguntas frequentes', sub:'Respostas rápidas',
+        body:'<p><b>Por que o monstro sumiu / virou caveira?</b><br>Você o derrotou: ele renasce no mesmo ponto depois do tempo de spawn da raridade (60 s a 8 min). Toque na caveira para ver a contagem.</p>' +
+          '<p><b>Por que não consigo lutar/coletar?</b><br>Ou você ainda não chegou ao ponto (viaje ou mande expedição), ou o ponto está em recarga, ou há uma expedição em andamento.</p>' +
+          '<p><b>Minha energia acabou. E agora?</b><br>Ela volta sozinha (+1 a cada 30 s). Com pressa, use uma Ração de Viagem (+60⚡) — bares, restaurantes, mercados e padarias do mapa real são spawns de ração.</p>' +
+          '<p><b>Onde acho Cristal Arcano?</b><br>No Veio de Cristal do mundo fixo e em igrejas, templos, escolas e bibliotecas reais perto do seu nascimento. A Torre de Vigia também produz cristal.</p>' +
+          '<p><b>Perdi a luta. Perdi tudo?</b><br>Não: você acorda no Acampamento com 1 de vida, mantendo itens, ouro e território. Descanse na fogueira para encher a vida.</p>' +
+          '<p><b>Preciso andar na rua ou ligar o GPS?</b><br>Não. Quem anda é o herói virtual; a localização é opcional e só no nascimento, arredondada para ~1 km.</p>' },
+      { id:'dicas', icon:'⭐', title:'Dicas rápidas', sub:'Para jogar melhor desde o início',
+        body:'<ul><li>Farm perto de casa: pontos fixos e lugares reais são sempre os mesmos — monte sua rota de coleta.</li>' +
+          '<li>Destino longe? Expedição custa metade da energia. Deixe o herói andando e volte depois.</li>' +
+          '<li>Antes de um Chefe: vida cheia, poção no bolso e Cavaleira ao lado para segurar o dano.</li>' +
+          '<li>Construa cedo: Serraria e Mina produzem enquanto você faz outra coisa.</li>' +
+          '<li>Use a lista “Na tela agora” para não caçar ícone por ícone — ela já mostra status e distância.</li>' +
+          '<li>Guarde rações para quando um monstro raro renascer longe: chegar rápido é metade da caça.</li></ul>' }
+    ]}
+  ];
+  function wikiNorm(s) {
+    return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  function wikiListHtml(query) {
+    var q = wikiNorm((query || '').trim());
+    var html = '', found = 0;
+    WIKI.forEach(function (group) {
+      var rows = group.items.filter(function (a) {
+        return !q || wikiNorm(a.title + ' ' + a.sub + ' ' + group.cat + ' ' +
+          a.body.replace(/<[^>]*>/g, ' ')).indexOf(q) >= 0;
+      });
+      if (!rows.length) return;
+      found += rows.length;
+      html += '<h3>' + group.cat + '</h3><div class="node-list">';
+      rows.forEach(function (a) {
+        html += '<button class="node wiki-entry" data-wiki="' + a.id + '" type="button">' +
+          '<span class="wiki-entry-icon" aria-hidden="true">' + a.icon + '</span>' +
+          '<span class="grow"><b>' + a.title + '</b><small>' + a.sub + '</small></span>' +
+          '<span class="cost">›</span></button>';
+      });
+      html += '</div>';
+    });
+    if (!found) {
+      html = '<p class="muted">🌙 Nenhum guia encontrado para “' + esc(query) +
+        '”. Tente outra palavra — por exemplo: energia, monstro, cristal, expedição.</p>';
+    }
+    return html;
+  }
+  function sheetWiki() {
+    if (wikiArticle) {
+      var art = null;
+      WIKI.forEach(function (g) {
+        g.items.forEach(function (a) { if (a.id === wikiArticle) art = a; });
+      });
+      if (art) {
+        return '<div class="screen-head"><button class="back-btn" data-wiki-back type="button">‹ Wiki</button>' +
+          '<h2>' + art.icon + ' ' + art.title + '</h2></div>' +
+          '<div class="wiki-body">' + art.body + '</div>' +
+          '<button class="btn btn-ghost btn-block" data-wiki-back type="button">‹ Voltar aos guias</button>';
+      }
+      wikiArticle = null;
+    }
+    return screenHead('Wiki') +
+      '<p class="muted">Guias curtos para tirar dúvidas sem sair do jogo. ' +
+      'Atualizados conforme o 2Horizon muda.</p>' +
+      '<input class="wiki-search" type="search" data-wiki-search placeholder="🔎 Buscar na Wiki… (energia, monstro, cristal)" ' +
+      'value="' + esc(wikiQuery) + '" aria-label="Buscar na Wiki">' +
+      '<div id="wiki-list">' + wikiListHtml(wikiQuery) + '</div>';
+  }
+
   function render() {
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
     if (sheet) renderSheet();
@@ -874,8 +1069,31 @@
       b.addEventListener('click', closeSheet);
     });
     root.querySelectorAll('[data-open]').forEach(function (b) {
-      b.addEventListener('click', function () { openSheet(b.dataset.open); });
+      b.addEventListener('click', function () {
+        if (b.dataset.open === 'wiki') { wikiArticle = null; wikiQuery = ''; }
+        openSheet(b.dataset.open);
+      });
     });
+    root.querySelectorAll('[data-wiki]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        wikiArticle = b.dataset.wiki; renderSheet();
+        document.getElementById('sheet-content').scrollTop = 0;
+      });
+    });
+    root.querySelectorAll('[data-wiki-back]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        wikiArticle = null; renderSheet();
+        document.getElementById('sheet-content').scrollTop = 0;
+      });
+    });
+    var wikiSearch = root.querySelector('[data-wiki-search]');
+    if (wikiSearch) {
+      wikiSearch.addEventListener('input', function () {
+        wikiQuery = wikiSearch.value;
+        var list = document.getElementById('wiki-list');
+        if (list) { list.innerHTML = wikiListHtml(wikiQuery); bindActions(list); }
+      });
+    }
     root.querySelectorAll('[data-node]').forEach(function (b) {
       b.addEventListener('click', function () {
         selectedId = b.dataset.node; focusNode(selectedId); openSheet('node'); refreshMarkers();

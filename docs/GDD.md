@@ -136,3 +136,15 @@ territory → claim special sites → ranking points → rivals dispute everythi
 - Real values first (true damage, exact costs), formulas secondary.
 - Names always shown in full, never truncated.
 - pt-BR first, then English, then Español.
+
+## Wiki (in-game guides)
+
+- The menu has a **Wiki**: short guides grouped by category (getting
+  started, exploring, battles, territory, account/future, tips/FAQ) with
+  text search, written to answer doubts without leaving the game. Not
+  deep — concise, real values, future features marked "em breve", never
+  presented as available.
+- **Standing rule (Pablo, 2027-01-01): every gameplay change updates the
+  Wiki in the same change.** If a number, rule or system changes and the
+  Wiki would become wrong or incomplete, fixing the Wiki is part of that
+  change, not a follow-up.

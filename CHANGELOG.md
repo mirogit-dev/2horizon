@@ -1,5 +1,19 @@
 # Changelog
 
+## Wiki no menu — 2027-01-01
+- Pablo's request: the menu now has a **Wiki** with short guides grouped by
+  category (Começando, Explorando o mapa, Batalhas, Território, Sua conta
+  e o futuro, Dicas e dúvidas) and text search — spawn/birth, journey
+  energy, travel vs expedition, collecting, monster rarity/kind/spawn
+  times (table), dead monsters, POI spawn table, special sites/bosses,
+  craft/build costs, companions, missions/ranking, on-screen list, guest
+  save and coming accounts, teleport marked "em breve", FAQ and quick
+  tips. Real values matching the game, concise by design.
+- Standing rule recorded in the GDD: **every gameplay change updates the
+  Wiki in the same change.**
+- Menu grid now has 9 items (Wiki reuses the signpost art until the
+  `ui_menu_wiki.webp` slot art arrives; slot registered in ART_ASSETS).
+
 ## Monstro morto, raridade, spawns em lugares reais e lista na tela — 2027-01-01
 - Pablo's three ideas, implemented together:
   - **Dead monster + rarity + spawn time:** monsters now have species,
