@@ -263,7 +263,7 @@ export async function onRequest(context) {
         const points = (st.level || 1) * 100 + (st.buildings || []).length * 80 +
           marcos * 120 + (st.links || []).length * 25 +
           ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
-        return { username: r.username, nation: st.nation || null,
+        return { username: r.username, heroName: st.heroName || r.username, nation: st.nation || null,
           level: st.level || 1, points: points };
       }).sort(function (a, b) { return b.points - a.points; }).slice(0, 50);
       const nationPoints = {};
