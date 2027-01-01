@@ -20,3 +20,8 @@ crédito público é apenas **Desenvolvedor Mirolune**. O jogo não usa
 GPS nem rastreia o jogador; contas pedem só login + senha, sem e-mail.
 Antes de qualquer publicação, auditar os arquivos em busca de dados
 pessoais: zero ocorrências é o requisito.
+
+
+## Comunidade
+
+- Instagram oficial: [@play2horizon](https://www.instagram.com/play2horizon/) — base do jogo e canal de suporte.

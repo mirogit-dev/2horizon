@@ -1878,6 +1878,9 @@
       '<div class="row"><img src="' + ART + 'ui_map_compass.webp" alt=""><div class="grow">' +
       '<b>Página inicial</b><small>Voltar para a apresentação do 2Horizon</small></div>' +
       '<a class="btn btn-ghost" href="../?landing=1">Abrir</a></div>' +
+      '<div class="row"><img src="' + ART + 'guild_trophy.webp" alt=""><div class="grow">' +
+      '<b>Instagram do jogo</b><small>@play2horizon — novidades, eventos e suporte</small></div>' +
+      '<a class="btn btn-ghost" href="https://www.instagram.com/play2horizon/" target="_blank" rel="noopener">Seguir</a></div>' +
       '<p class="muted">Seu personagem vive na nuvem — seu progresso não fica salvo no navegador. ' +
       'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>' +
       '<p class="muted">📍 Lugares reais do mapa: para ancorar recursos, monstros e serviços ' +

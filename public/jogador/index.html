@@ -67,7 +67,7 @@ fetch('/api/profile/'+encodeURIComponent(name)).then(r=>r.json().then(d=>({ok:r.
   '<div class="stat"><b>👎 '+(d.dislikes||0)+'</b><span>dislikes</span></div></div>'+
   '<button id="fav">⭐ Marcar jogador</button>'+
   '<button class="ghost" id="share">🔗 Copiar link</button>'+
-  '<a class="btn play" href="/jogo/">▶ Jogar 2Horizon</a><p class="muted" id="msg"></p></div>';
+  '<a class="btn play" href="/jogo/">▶ Jogar 2Horizon</a><p class="muted">📸 <a href="https://www.instagram.com/play2horizon/" style="color:#ffd98a">@play2horizon</a></p><p class="muted" id="msg"></p></div>';
   document.getElementById('share').onclick=()=>{
     navigator.clipboard.writeText(location.href);
     document.getElementById('msg').textContent='✅ Link copiado!';};
