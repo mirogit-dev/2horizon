@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2Horizon — Perfil do jogador</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(120% 120% at 50% 0%,#23265c,#0a0c22);color:#eef0ff;padding:20px;min-height:100vh}
+.card{max-width:460px;margin:30px auto;background:rgba(27,30,61,.9);border:1px solid #34386b;border-radius:24px;padding:26px;text-align:center}
+.card img.hero{width:180px;height:240px;object-fit:cover;border-radius:18px}
+h1{font-family:Georgia,serif;margin:.3em 0}.muted{color:#a8add8}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+.stat{background:#23265c;border-radius:12px;padding:12px}.stat b{font-size:1.4rem;display:block}
+button,a.btn{display:inline-block;background:#f2c94c;color:#14163a;border:0;border-radius:12px;padding:13px 18px;font-weight:700;cursor:pointer;margin:4px;text-decoration:none}
+button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8}
+</style>
+</head>
+<body>
+<div class="card" id="profile"><p class="muted">Carregando perfil…</p></div>
+<script>
+const name=(location.pathname.split('/').filter(Boolean).pop()||'').toLowerCase();
+const nations={tawara:'Tawara 🌎',eldana:'Eldana 🌍',hikaria:'Hikaria 🌏',zahara:'Zahara 🌍',pelagia:'Pelagia 🌊'};
+fetch('/api/profile/'+encodeURIComponent(name)).then(r=>r.json().then(d=>({ok:r.ok,d})))
+.then(({ok,d})=>{
+  const el=document.getElementById('profile');
+  if(!ok){el.innerHTML='<h1>Jogador não encontrado</h1><p class="muted">Confira o link.</p>';return;}
+  document.title='2Horizon — '+d.heroName;
+  el.innerHTML='<img class="hero" src="/art/hero_'+(d.hero||'m01')+'.webp" alt="">'+
+  '<h1>'+d.heroName+'</h1><p class="muted">@'+d.username+' · Nv. '+d.level+
+  (d.nation?' · '+nations[d.nation]:' · sem nação ainda')+'</p>'+
+  (d.campPlace?'<p>🏕️ Acampamento: '+d.campPlace+'</p>':'')+
+  '<div class="grid">'+
+  '<div class="stat"><b>'+d.points+'</b>pontos</div>'+
+  '<div class="stat"><b>'+d.buildings+'</b>construções</div>'+
+  '<div class="stat"><b>'+d.marcos+'</b>marcos</div>'+
+  '<div class="stat"><b>'+d.destroyed+'</b>destruídas</div></div>'+
+  '<button id="fav">⭐ Marcar jogador</button>'+
+  '<button class="ghost" id="share">🔗 Copiar link</button>'+
+  '<p><a class="btn" href="/jogo/">▶ Jogar 2Horizon</a></p><p class="muted" id="msg"></p>';
+  document.getElementById('share').onclick=()=>{
+    navigator.clipboard.writeText(location.href);
+    document.getElementById('msg').textContent='✅ Link copiado!';};
+  document.getElementById('fav').onclick=async()=>{
+    const r=await fetch('/api/favorites',{method:'POST',credentials:'same-origin',
+      headers:{'content-type':'application/json'},body:JSON.stringify({username:d.username})});
+    const f=await r.json();
+    document.getElementById('msg').textContent=r.ok
+      ?(f.marked?'⭐ Jogador marcado nos seus favoritos!':'Marcação removida.')
+      :'⚠️ '+(f.error||'Entre no jogo para marcar jogadores.');};
+}).catch(()=>{document.getElementById('profile').innerHTML='<p>Erro ao carregar.</p>';});
+</script>
+</body>
+</html>

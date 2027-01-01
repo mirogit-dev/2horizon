@@ -262,8 +262,12 @@
   /* Aparência do herói (lote de arte 1): corpo inteiro para cartões e
      landing, retrato circular emoldurado para HUD/marcadores/menu. */
   var HEROES = {
-    m: { label:'Masculino', name:'Herói',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
-    f: { label:'Feminino',  name:'Heroína', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' }
+    m01: { label:'Masculino', name:'Herói',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
+    f01: { label:'Feminino',  name:'Heroína', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' },
+    m02: { label:'Masculino', name:'Herói',  img:'hero_m02.webp', portrait:'hero_m02_portrait.webp' },
+    f02: { label:'Feminino',  name:'Heroína', img:'hero_f02.webp', portrait:'hero_f02_portrait.webp' },
+    m03: { label:'Masculino', name:'Herói',  img:'hero_m03.webp', portrait:'hero_m03_portrait.webp' },
+    f03: { label:'Feminino',  name:'Heroína', img:'hero_f03.webp', portrait:'hero_f03_portrait.webp' }
   };
 
   var CRAFTS = [
@@ -347,7 +351,7 @@
   if (!S.keys) S.keys = {};
   if (!S.links) S.links = [];
   if (!S.discovered) S.discovered = {};
-  if (S.hero !== 'f') S.hero = 'm'; // save antigo: masculino
+  if (!HEROES[S.hero]) S.hero = S.hero === 'f' ? 'f01' : 'm01';
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
   var account = null, cloudTimer = null, serverPlayers = null, serverNations = null;
@@ -428,7 +432,7 @@
   function maxHp() { return 100 + (S.level - 1) * 15; }
   function xpNext() { return S.level * 60; }
   function companion() { return COMPANIONS.filter(function (c) { return c.id === S.companion; })[0]; }
-  function hero() { return HEROES[S.hero] || HEROES.m; }
+  function hero() { return HEROES[S.hero] || HEROES[S.hero === 'f' ? 'f01' : 'm01']; }
   // Nascimento: grade grossa (~1 km) — a posição exata nunca é guardada.
   function snap(lat, lng) {
     var g = 0.008;
@@ -2805,7 +2809,7 @@
       document.getElementById('spawn-modal').hidden = true;
       document.getElementById('spawn-banner').hidden = false;
     });
-    var chosenHero = 'm';
+    var chosenHero = 'm01';
     document.querySelectorAll('.create-hero').forEach(function (b) {
       b.addEventListener('click', function () {
         chosenHero = b.dataset.hero;

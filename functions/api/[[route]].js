@@ -488,6 +488,50 @@ export async function onRequest(context) {
          FROM saves s JOIN users u ON u.id = s.user_id ORDER BY s.updated_at DESC LIMIT 100`).all();
       return json({ tables: tables, saves: saves.results || [] });
     }
+
+    if (route.startsWith('profile/') && method === 'GET') {
+      const name = route.slice('profile/'.length).toLowerCase();
+      const row = await db.prepare(
+        `SELECT u.username, u.created_at, s.state FROM users u
+         LEFT JOIN saves s ON s.user_id = u.id WHERE u.username = ?`).bind(name).first();
+      if (!row) return json({ error: 'Jogador não encontrado.' }, 404);
+      let st = {}; try { st = JSON.parse(row.state || '{}'); } catch (e) {}
+      const marcos = st.marcos ? Object.keys(st.marcos).filter(function (k) {
+        return st.marcos[k] && st.marcos[k].owner === st.nation; }).length : 0;
+      const points = (st.level || 1) * 100 + (st.buildings || []).length * 80 +
+        marcos * 120 + (st.links || []).length * 25 +
+        ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
+      const camp = (st.buildings || []).filter(function (b) { return b.id === 'camp'; })[0];
+      return json({ username: row.username, heroName: st.heroName || row.username,
+        hero: st.hero || 'm01', level: st.level || 1, nation: st.nation || null,
+        points: points, buildings: (st.buildings || []).length, marcos: marcos,
+        destroyed: (st.stats && st.stats.buildingsDestroyed) || 0,
+        campPlace: camp ? (camp.place || '') : '', createdAt: row.created_at });
+    }
+    if (route === 'favorites' && method === 'GET') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      const row = await db.prepare('SELECT state FROM saves WHERE user_id = ?').bind(user.id).first();
+      let st = {}; try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
+      return json({ favorites: st.favorites || [] });
+    }
+    if (route === 'favorites' && method === 'POST') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      const body = await request.json();
+      const target = String(body.username || '').toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(target) || target === user.username)
+        return json({ error: 'Jogador inválido.' }, 400);
+      const row = await db.prepare('SELECT state FROM saves WHERE user_id = ?').bind(user.id).first();
+      let st = {}; try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
+      st.favorites = st.favorites || [];
+      const i = st.favorites.indexOf(target);
+      if (i >= 0) st.favorites.splice(i, 1); else st.favorites.push(target);
+      await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`)
+        .bind(user.id, JSON.stringify(st), Date.now()).run();
+      return json({ favorites: st.favorites, marked: i < 0 });
+    }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login para salvar na nuvem.' }, 401);

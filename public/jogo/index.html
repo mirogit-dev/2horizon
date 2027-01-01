@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#10122a">
 <link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="game.css?v=0.13.2">
+<link rel="stylesheet" href="game.css?v=0.13.3">
 </head>
 <body>
 <!-- Mapa em tela cheia -->
@@ -95,12 +95,12 @@
     <p>Como seu herói se chama e qual é a aparência dele?</p>
     <input id="create-name" type="text" maxlength="20" placeholder="Nome do personagem (até 20 letras)">
     <div class="create-heroes">
-      <button type="button" class="create-hero selected" data-hero="m">
-        <img src="../art/hero_m01_portrait.webp" alt="Herói masculino"><b>Masculino</b>
-      </button>
-      <button type="button" class="create-hero" data-hero="f">
-        <img src="../art/hero_f01_portrait.webp" alt="Heroína feminina"><b>Feminino</b>
-      </button>
+      <button type="button" class="create-hero selected" data-hero="m01"><img src="../art/hero_m01_portrait.webp" alt=""><b>Masculino</b></button>
+      <button type="button" class="create-hero" data-hero="f01"><img src="../art/hero_f01_portrait.webp" alt=""><b>Feminino</b></button>
+      <button type="button" class="create-hero" data-hero="m02"><img src="../art/hero_m02_portrait.webp" alt=""><b>Masculino</b></button>
+      <button type="button" class="create-hero" data-hero="f02"><img src="../art/hero_f02_portrait.webp" alt=""><b>Feminino</b></button>
+      <button type="button" class="create-hero" data-hero="m03"><img src="../art/hero_m03_portrait.webp" alt=""><b>Masculino</b></button>
+      <button type="button" class="create-hero" data-hero="f03"><img src="../art/hero_f03_portrait.webp" alt=""><b>Feminino</b></button>
     </div>
     <p class="modal-note" id="create-msg"></p>
     <button class="btn btn-primary btn-block" id="create-confirm" type="button">Nascer no 2Horizon 🌍</button>
@@ -138,7 +138,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="game.js?v=0.13.2"></script>
+<script src="game.js?v=0.13.3"></script>
 <div id="login-gate" hidden>
   <div class="gate-card">
     <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">
