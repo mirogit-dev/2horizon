@@ -124,3 +124,16 @@ Vista isométrica leve (3/4 de cima), fundo transparente, para assentar no mapa.
 - [ ] Lote 7 — Depois
 
 Quando gerar um lote, mandar os arquivos para a Lume com o nome do slot; ela recorta, redimensiona, converte para WebP e marca o lote como entregue aqui.
+
+## Entregue — pacote Gemini (01/01/2027)
+
+50 imagens WebP com transparência real, estilo coeso, padronizadas pela Lume
+em `public/art/` com nomes de slot (1,1 MB no total): 5 recursos, 5 construções,
+4 locais especiais, herói + 3 companheiros genéricos, 4 monstros, 4 chefes,
+6 itens de craft/viagem, 6 marcadores/jornada, 6 cenários de mapa e
+6 equipamentos/guilda.
+
+Ainda faltam da lista: logo e ícone do app, fundos de login, heroína e
+retratos, Brenna/Mina/Elowen nomeadas, emblemas das 5 classes, slime, morcego,
+elemental de chamas e aranha, base principal e construção em ruína, poção de
+mana, ouro/gema/chave, ícones do menu e brasões de guilda.
