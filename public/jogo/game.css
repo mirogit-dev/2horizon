@@ -522,3 +522,5 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 #battle-bar[hidden]{display:none}
 #battle-bar .track{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 #battle-bar .track i{display:block;height:100%;background:linear-gradient(90deg,#e05244,#ffd166)}
+
+.menu-footer{text-align:center;color:var(--muted);font-size:.72rem;line-height:1.5;margin:18px 0 4px}

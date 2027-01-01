@@ -6,6 +6,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
+  var GAME_VERSION = '0.10';
   var ENERGY_MAX = 240, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -878,7 +879,9 @@
         '<span class="disc' + (m.portrait ? ' portrait' : '') + '">' +
         '<img src="' + ART + img + '" alt=""></span>' + m.label + '</button>';
     });
-    return html + '</div>';
+    return html + '</div>' +
+      '<p class="menu-footer">2Horizon · versão ' + GAME_VERSION + '<br>' +
+      'Desenvolvedor <b>Mirolune</b> · programação e design Muse, ChatGPT, Gemini e Claude</p>';
   }
 
   function sheetNode(n) {
