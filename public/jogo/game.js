@@ -248,15 +248,15 @@
   ];
 
   var BUILDINGS = [
-    { id:'sawmill', name:'Serraria', img:'build_sawmill.webp', cost:{ planks:4, stone:2 },
+    { id:'sawmill', name:'Serraria', img:'place_moinho_vento.webp', cost:{ planks:4, stone:2 },
       points:60, produces:'wood', desc:'Produz madeira com o tempo.' },
-    { id:'mine', name:'Mina', img:'build_mine.webp', cost:{ planks:3, bricks:3 },
+    { id:'mine', name:'Mina', img:'place_mina_cristais.webp', cost:{ planks:3, bricks:3 },
       points:80, produces:'iron', desc:'Produz ferro com o tempo.' },
-    { id:'sanctuary', name:'Santuário', img:'build_sanctuary.webp', cost:{ bricks:4, crystal:1 },
+    { id:'sanctuary', name:'Santuário', img:'place_igreja_capela.webp', cost:{ bricks:4, crystal:1 },
       points:100, produces:'herb', desc:'Produz ervas e acalma o espírito.' },
-    { id:'post', name:'Posto de Coleta', img:'build_collection_post.webp', cost:{ planks:5, ingot:1 },
+    { id:'post', name:'Posto de Coleta', img:'place_barraca_mercado.webp', cost:{ planks:5, ingot:1 },
       points:90, produces:'stone', desc:'Coleta pedra automaticamente.' },
-    { id:'tower', name:'Torre de Vigia', img:'build_tower.webp', cost:{ bricks:6, ingot:2 },
+    { id:'tower', name:'Torre de Vigia', img:'place_torre_vigia.webp', cost:{ bricks:6, ingot:2 },
       points:140, produces:'crystal', desc:'Vigia o território e atrai cristais.' }
   ];
 
@@ -420,7 +420,7 @@
     save(); closeSheet(); render();
     if (map) {
       var a = S.expedition.fromPos || nodePos(node(S.expedition.from)), b = nodePos(n);
-      map.fitBounds([[a.lng, a.lat], [b.lng, b.lat]], { padding: 70, maxZoom: 15 });
+      map.easeTo({ center: [(a.lng + b.lng) / 2, (a.lat + b.lat) / 2], zoom: 15, duration: 600 });
     }
   }
   function finishExpedition() {
@@ -861,6 +861,15 @@
             '<button class="btn btn-ghost" data-act="reinforce" type="button">🛡️ Reforçar (20 ouro)</button></div>';
         }
       }
+      if (n.type === 'camp' && S.buildings.length) {
+        html += '<h3>Suas construções</h3>';
+        S.buildings.forEach(function (bid) {
+          var bb = BUILDINGS.filter(function (x) { return x.id === bid; })[0];
+          if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
+            '</b><small>Produz 1x ' + RES[bb.produces].name + ' por minuto - +' + bb.points + ' pts</small></div>' +
+            '<span class="tag">Ativa</span></div>';
+        });
+      }
       if (n.type === 'camp') {
         html += '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
           '🔥 Descansar (restaura a vida)</button>' +
@@ -1050,7 +1059,17 @@
   }
 
   function sheetConstruir() {
-    var html = screenHead('Construir') + '<h3 style="margin-top:0">🔨 Fabricar</h3>';
+    var html = screenHead('Construir');
+    if (S.buildings.length) {
+      html += '<h3 style="margin-top:0">Suas construções (no mapa, ao redor do Acampamento)</h3>';
+      S.buildings.forEach(function (bid) {
+        var bb = BUILDINGS.filter(function (x) { return x.id === bid; })[0];
+        if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
+          '</b><small>Produz 1x ' + RES[bb.produces].name + ' por minuto - +' + bb.points + ' pts</small></div>' +
+          '<span class="tag">Ativa</span></div>';
+      });
+    }
+    html += '<h3>Fabricar</h3>';
     CRAFTS.forEach(function (c) {
       html += '<div class="row"><img src="' + ART + RES[c.out].img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
         '<small>Custa ' + costText(c.cost) + ' · você tem ' + S.inv[c.out] + '</small></div>' +
@@ -1393,7 +1412,7 @@
     map.getSource('conquest').setData({ type:'FeatureCollection', features:feats });
   }
   function render() {
-    tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
+    tickWorld(); renderHud(); renderExpedition(); refreshMarkers(); refreshBuildings();
     if (sheet) renderSheet();
     updateHeroMarker(); drawExpeditionRoute(); drawConquest();
   }
@@ -1566,6 +1585,25 @@
   function setPinHtml(marker, html) {
     var el = marker.getElement();
     if (el._pinHtml !== html) { el.innerHTML = html; el._pinHtml = html; }
+  }
+  var buildingMarkers = {};
+  function refreshBuildings() {
+    if (!map) return;
+    var camp = nodePos(node('camp'));
+    var offsets = [[0.0016,0.0012],[-0.0016,0.0012],[0.0016,-0.0012],[-0.0016,-0.0012],[0,0.0022]];
+    BUILDINGS.forEach(function (b, i) {
+      var owned = S.buildings.indexOf(b.id) >= 0;
+      if (owned && !buildingMarkers[b.id]) {
+        var el = pinElement('<div class="pin site"><span class="disc"><img src="' + ART + b.img + '" alt=""></span><span class="dot owned"></span></div>', '', 800, b.name);
+        el.addEventListener('click', function (e) { e.stopPropagation(); openSheet('construir'); });
+        buildingMarkers[b.id] = new maplibregl.Marker({ element: el })
+          .setLngLat([camp.lng + offsets[i][1], camp.lat + offsets[i][0]]).addTo(map);
+      } else if (owned) {
+        buildingMarkers[b.id].setLngLat([camp.lng + offsets[i][1], camp.lat + offsets[i][0]]);
+      } else if (buildingMarkers[b.id]) {
+        buildingMarkers[b.id].remove(); delete buildingMarkers[b.id];
+      }
+    });
   }
   function refreshMarkers() {
     if (!map) return;
@@ -1885,6 +1923,7 @@
     } catch (e) { map = null; showFallback(); return; }
     /* Norte sempre para cima, como antes: sem girar o mapa. */
     map.dragRotate.disable();
+    if (map.doubleClickZoom) map.doubleClickZoom.disable(); // toque duplo nao dispara zoom
     map.touchZoomRotate.disableRotation();
     if (map.pitchWithRotate) map.pitchWithRotate.disable();
     var pressTimer = null, pressStart = null, pressFired = false;
