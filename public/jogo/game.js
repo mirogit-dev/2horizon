@@ -1109,10 +1109,23 @@
       '<button class="btn btn-ghost btn-block" data-act="travel" type="button">🚶 Viajar agora (' + cost + '⚡)</button>';
     else if (!here) action =
       '<button class="btn btn-primary btn-block" data-act="travel" type="button">🚶 Viajar até lá (' + cost + '⚡)</button>';
-    else if (n.type === 'monster') action =
-      '<button class="btn btn-primary btn-block" data-act="fight" type="button">⚔️ Lutar</button>';
-    else if (n.type === 'res') action =
-      '<button class="btn btn-primary btn-block" data-act="collect" type="button">🎒 Coletar ' + RES[n.res].name + '</button>';
+    else if (n.type === 'monster') {
+      var mcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
+      action = '<p class="muted">' + esc(n.species || n.name) + ' · ' + rarityOf(n).label +
+        ' · vida ' + n.hp + ' · ataque ' + n.atk + ' · ' + n.gold + ' ouro · ' + n.xp +
+        ' XP · spawn ' + fmtSecs(rarityOf(n).respawn) + '</p>' +
+        '<button class="btn btn-primary btn-block" data-act="fight" type="button"' +
+        (mcd > 0 ? ' disabled' : '') + '>' +
+        (mcd > 0 ? '💀 Morto — outro em ' + fmtCountdown(mcd) : '⚔️ Lutar agora') + '</button>';
+    }
+    else if (n.type === 'res') {
+      var rcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
+      action = '<p class="muted">Rende ' + (n.res === 'ration' ? '1× ' : '2 a 4× ') +
+        RES[n.res].name + ' · tempo de spawn 60s</p>' +
+        '<button class="btn btn-primary btn-block" data-act="collect" type="button"' +
+        (rcd > 0 ? ' disabled' : '') + '>' +
+        (rcd > 0 ? '⏳ Recuperando… ' + rcd + 's' : '🎒 Coletar ' + RES[n.res].name) + '</button>';
+    }
     else if (n.type === 'site') action =
       '<button class="btn btn-primary btn-block" data-act="claim" type="button">⚔️ Desafiar o guardião</button>';
     else if (serviceOf(n)) action =
@@ -3215,7 +3228,7 @@ var cp = base;
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
-    if (sheet === 'node' || sheet === 'natela' || sheet === 'perto') renderSheet(); // custos/cooldowns/contagens
+    if (sheet === 'node' || sheet === 'resumo' || sheet === 'natela' || sheet === 'perto') renderSheet(); // custos/cooldowns/contagens
   }, 5000);
   /* Passo da rota: move herói + companheira sobre a linha e pinta o
      trecho já andado, no ritmo certinho do tempo da expedição. */
