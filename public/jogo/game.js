@@ -1108,7 +1108,7 @@
     var html = '<div class="entity-head">' +
       '<span class="entity-art companion"><img src="' + ART + c.img + '" alt=""></span>' +
        '<div class="entity-title"><h2>' + c.name + '</h2>' +
-      '<span class="type-chip">Companheira · ao seu lado</span></div></div>' +
+       '<span class="type-chip">💍 Esposa · ' + c.role + ' · ao seu lado</span></div></div>' +
        '<p class="muted"><i>' + c.lore + '</i></p>' +
       '<p class="dialogue">' + COMPANION_LINES[c.id] + '</p>' +
       '<div class="stat-pills"><span>Em batalha: <b>' + c.bonus + '</b></span></div>' +
@@ -1589,7 +1589,7 @@
             ['Fortaleza', '200 pts', 'Dragão · 230 de vida']
           ]) +
           '<p>Venha preparado: vida cheia, poção no bolso e a esposa certa. Local conquistado soma pontos de território para sempre.</p>' },
-      { id:'companheiras', icon:'🤝', title:'Esposas', sub:'Quem luta ao seu lado — e dorme na mesma fogueira',
+      { id:'companheiras', icon:'💍', title:'Esposas', sub:'Quem luta ao seu lado — e dorme na mesma fogueira',
         body:'<p>Sua esposa luta com você em toda batalha. Troque quando quiser em <b>Menu → Personagem</b> ou tocando nela no mapa.</p>' +
           wikiTable(['Esposa', 'Em batalha'], [
             ['Valéria, a Cavaleira', '−25% do dano recebido'],
