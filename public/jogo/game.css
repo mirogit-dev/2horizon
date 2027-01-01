@@ -596,3 +596,10 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 
 .create-hero.locked{opacity:.55;cursor:default;align-items:center}
 .locked-icon{font-size:2.2rem;line-height:76px;height:76px}
+
+.player-link{color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow)}
+.react-btn{flex:0 0 auto!important;padding:8px 12px!important}
+.react-btn.liked{border-color:#4da3ff;background:rgba(77,163,255,.2)}
+.react-btn.disliked{border-color:#e05252;background:rgba(224,82,82,.2)}
+.pin.building.aura-like img{filter:drop-shadow(0 0 10px #4da3ff) drop-shadow(0 0 22px rgba(77,163,255,.8))}
+.pin.building.aura-dislike img{filter:drop-shadow(0 0 10px #e05252) drop-shadow(0 0 22px rgba(224,82,82,.8))}

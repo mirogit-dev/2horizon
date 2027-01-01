@@ -1580,7 +1580,7 @@
     var rows;
     if (serverPlayers && serverPlayers.length) {
       rows = serverPlayers.map(function (p) {
-        return { name:(p.heroName || p.username), pts:p.points, me: account && p.username === account.username };
+        return { name:(p.heroName || p.username), username:p.username, pts:p.points, me: account && p.username === account.username };
       });
       if (!rows.some(function (r) { return r.me; }))
         rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
@@ -1615,10 +1615,18 @@
     });
     html += '<h3>⚔️ Jogadores' + (serverPlayers && serverPlayers.length ? ' (servidor)' : '') + '</h3>';
     rows.forEach(function (r, i) {
+      var reaction = r.username && S.reactions ? S.reactions[r.username] : null;
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
         (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +
-        '<div class="grow"><b>' + (i === 0 ? '👑 ' : '') + (i + 1) + 'º · ' + esc(r.name) + '</b></div>' +
-        '<b>' + r.pts + ' pts</b></div>';
+        '<div class="grow"><b>' + (i === 0 ? '👑 ' : '') + (i + 1) + 'º · ' +
+        (r.username ? '<a class="player-link" href="/jogador/' + r.username + '" target="_blank" rel="noopener">' + esc(r.name) + '</a>' : esc(r.name)) +
+        '</b><small>' + r.pts + ' pts</small></div>' +
+        (r.username && !r.me
+          ? '<button class="btn btn-ghost react-btn' + (reaction === 'like' ? ' liked' : '') +
+            '" data-react="like|' + r.username + '" type="button">👍</button>' +
+            '<button class="btn btn-ghost react-btn' + (reaction === 'dislike' ? ' disliked' : '') +
+            '" data-react="dislike|' + r.username + '" type="button">👎</button>' : '') +
+        '</div>';
     });
     html += '<h3>🔥 Rivalidade — seus alvos</h3>';
     var targets = [];
@@ -2204,6 +2212,16 @@
         }, { foeId:'bld_' + rb.id, tier: rb.id === 'camp' ? 'boss' : 'guardian' });
       });
     });
+    root.querySelectorAll('[data-react]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var parts = b.dataset.react.split('|');
+        S.reactions = S.reactions || {};
+        if (S.reactions[parts[1]] === parts[0]) delete S.reactions[parts[1]];
+        else S.reactions[parts[1]] = parts[0];
+        toast(parts[0] === 'like' ? '👍 Aura azul para esse jogador!' : '👎 Aura vermelha para esse jogador!');
+        save(); renderSheet(); refreshBuildings();
+      });
+    });
     root.querySelectorAll('[data-companion]').forEach(function (b) {
       b.addEventListener('click', function () {
         S.companion = b.dataset.companion;
@@ -2259,7 +2277,7 @@
     function marker(key, b, lat, lng, rival) {
       seen[key] = 1;
       if (!buildingMarkers[key]) {
-        var el = pinElement('<div class="pin building"><img class="building-art" src="' + ART + b.img + '" alt="">' +
+        var el = pinElement('<div class="pin building' + (rival && b.owner && S.reactions && S.reactions[b.owner] ? ' aura-' + S.reactions[b.owner] : '') + '"><img class="building-art" src="' + ART + b.img + '" alt="">' +
           '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>', 'building-pin', 800, b.name);
         el.addEventListener('click', function (e) { e.stopPropagation(); if (b.id === 'camp' && !rival) { selectedId = 'camp'; openSheet('node'); } else openSheet('construir'); });
         buildingMarkers[key] = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
