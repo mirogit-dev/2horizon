@@ -1428,7 +1428,7 @@
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
       '<button class="btn btn-primary btn-block" data-open="personalizar" type="button">🎨 Personalizar</button>' +
-      '<h3>💍 Esposas</h3>' + companionRows();
+      '';
     return html;
   }
 
