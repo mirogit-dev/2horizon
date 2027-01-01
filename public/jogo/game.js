@@ -2717,6 +2717,30 @@
           'Escolha no mapa, numa cidade, ou comece em Campos — o jogo não trava.';
       }, { timeout: 10000, maximumAge: 600000 });
     });
+    var searchBtn = document.getElementById('spawn-search-btn');
+    if (searchBtn) searchBtn.addEventListener('click', function () {
+      var q = (document.getElementById('spawn-search-input').value || '').trim();
+      var box = document.getElementById('spawn-search-results');
+      if (!q) { box.innerHTML = '<p class="modal-note">Digite o nome de um lugar.</p>'; return; }
+      box.innerHTML = '<p class="modal-note">⏳ Buscando…</p>';
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (list) {
+          if (!list.length) { box.innerHTML = '<p class="modal-note">Nada encontrado. Tente outro nome.</p>'; return; }
+          box.innerHTML = '';
+          list.forEach(function (place) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = '📍 ' + place.display_name;
+            b.addEventListener('click', function () {
+              setSpawn(parseFloat(place.lat), parseFloat(place.lon),
+                place.display_name.split(',')[0], true);
+            });
+            box.appendChild(b);
+          });
+        })
+        .catch(function () { box.innerHTML = '<p class="modal-note">Busca indisponível agora. Escolha no mapa.</p>'; });
+    });
     if (!S.spawn) showSpawnModal();
   }
 
