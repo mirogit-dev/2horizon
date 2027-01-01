@@ -154,10 +154,17 @@
   function allNodes() { return NODES.concat(POI_NODES); }
 
   var COMPANIONS = [
-    { id:'knight', name:'Cavaleira', img:'companion_knight.webp', bonus:'−25% do dano recebido', def:0.25, atk:3 },
-    { id:'mage',   name:'Maga',      img:'companion_mage.webp',   bonus:'+7 de dano por golpe',   def:0,    atk:7 },
-    { id:'archer', name:'Arqueira',  img:'companion_archer.webp', bonus:'+5 de dano e −10% recebido', def:0.10, atk:5 }
+    { id:'knight', name:'Cavaleira', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp', bonus:'−25% do dano recebido', def:0.25, atk:3 },
+    { id:'mage',   name:'Maga',      img:'companion_mage.webp',   portrait:'companion_mage_portrait.webp',   bonus:'+7 de dano por golpe',   def:0,    atk:7 },
+    { id:'archer', name:'Arqueira',  img:'companion_archer.webp', portrait:'companion_archer_portrait.webp', bonus:'+5 de dano e −10% recebido', def:0.10, atk:5 }
   ];
+
+  /* Aparência do herói (lote de arte 1): corpo inteiro para cartões e
+     landing, retrato circular emoldurado para HUD/marcadores/menu. */
+  var HEROES = {
+    m: { label:'Masculino', name:'Herói visitante',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
+    f: { label:'Feminino',  name:'Heroína visitante', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' }
+  };
 
   var CRAFTS = [
     { id:'planks', out:'planks', cost:{ wood:2 },        name:'Serrar Tábuas' },
@@ -189,7 +196,7 @@
   function freshState() {
     return {
       level:1, xp:0, hp:100, gold:40, energy:ENERGY_MAX, energyTs:Date.now(),
-      pos:'camp', companion:'knight', spawn:null,
+      pos:'camp', companion:'knight', hero:'m', spawn:null,
       inv:{ wood:0, stone:0, iron:0, herb:0, crystal:0, planks:0, bricks:0, ingot:0, potion:1, ration:2 },
       buildings:[], sites:[], cooldowns:{}, progress:{ collect5:0, win3:0, build1:0, site1:0 },
       claimedMissions:[], rivals:{ Kael:180, Lyra:240, Bram:130 }, rivalTs:Date.now(),
@@ -208,6 +215,7 @@
   if (!S.buildings) S.buildings = [];
   if (!S.claimedMissions) S.claimedMissions = [];
   if (!S.log) S.log = [];
+  if (S.hero !== 'f') S.hero = 'm'; // save antigo: masculino
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
@@ -215,6 +223,7 @@
   function maxHp() { return 100 + (S.level - 1) * 15; }
   function xpNext() { return S.level * 60; }
   function companion() { return COMPANIONS.filter(function (c) { return c.id === S.companion; })[0]; }
+  function hero() { return HEROES[S.hero] || HEROES.m; }
   // Nascimento: grade grossa (~1 km) — a posição exata nunca é guardada.
   function snap(lat, lng) {
     var g = 0.008;
@@ -296,7 +305,7 @@
     while (S.xp >= xpNext()) {
       S.xp -= xpNext(); S.level++; S.hp = maxHp();
       addLog('⭐ <b>Nível ' + S.level + '!</b> Vida restaurada e mais forte.');
-      toast('Nível ' + S.level + ' alcançado!', 'hero_m01.webp');
+      toast('Nível ' + S.level + ' alcançado!', hero().portrait);
     }
   }
   function canPay(cost) {
@@ -502,10 +511,10 @@
   function renderHud() {
     tickEnergy();
     document.getElementById('hero-cluster').innerHTML =
-      '<span class="hero-avatar"><img src="' + ART + 'hero_m01.webp" alt=""></span>' +
+      '<span class="hero-avatar"><img src="' + ART + hero().portrait + '" alt=""></span>' +
       '<span class="hero-meta">' +
         '<span class="hero-name"><span class="level-badge">Nv. ' + S.level + '</span>' +
-        '<b>Herói visitante</b></span>' +
+        '<b>' + hero().name + '</b></span>' +
         '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
         '<span>' + S.hp + ' / ' + maxHp() + '</span></span>' +
         '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
@@ -580,9 +589,10 @@
       '</div>';
     html += '<div class="menu-grid">';
     MENU.forEach(function (m) {
+      var img = m.id === 'personagem' ? hero().portrait : m.img;
       html += '<button class="menu-item" data-open="' + m.id + '" type="button">' +
         '<span class="disc' + (m.portrait ? ' portrait' : '') + '">' +
-        '<img src="' + ART + m.img + '" alt=""></span>' + m.label + '</button>';
+        '<img src="' + ART + img + '" alt=""></span>' + m.label + '</button>';
     });
     return html + '</div>';
   }
@@ -713,7 +723,7 @@
   function sheetCompanion() {
     var c = companion();
     var html = '<div class="entity-head">' +
-      '<span class="entity-art companion portrait"><img src="' + ART + c.img + '" alt=""></span>' +
+      '<span class="entity-art companion"><img src="' + ART + c.img + '" alt=""></span>' +
       '<div class="entity-title"><h2>' + c.name + '</h2>' +
       '<span class="type-chip">Companheira · ao seu lado</span></div></div>' +
       '<p class="dialogue">' + COMPANION_LINES[c.id] + '</p>' +
@@ -792,7 +802,7 @@
   function companionRows() {
     var html = '';
     COMPANIONS.forEach(function (c) {
-      html += '<div class="row"><img class="portrait-img" src="' + ART + c.img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
+      html += '<div class="row"><img class="portrait-img" src="' + ART + c.portrait + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
         '<small>' + c.bonus + ' em batalha</small></div>' +
         (S.companion === c.id ? '<span class="tag">Ao seu lado ✅</span>'
           : '<button class="btn btn-ghost" data-companion="' + c.id + '" type="button">Escolher</button>') + '</div>';
@@ -800,11 +810,23 @@
     return html;
   }
 
+  function heroRows() {
+    var html = '';
+    Object.keys(HEROES).forEach(function (k) {
+      var h = HEROES[k];
+      html += '<div class="row"><img class="portrait-img" src="' + ART + h.portrait + '" alt=""><div class="grow"><b>' + h.label + '</b>' +
+        '<small>' + h.name + '</small></div>' +
+        (S.hero === k ? '<span class="tag">Atual ✅</span>'
+          : '<button class="btn btn-ghost" data-hero="' + k + '" type="button">Escolher</button>') + '</div>';
+    });
+    return html;
+  }
+
   function sheetPersonagem() {
     var html = screenHead('Personagem') +
-      '<div class="char-head"><img src="' + ART + 'hero_m01.webp" alt="">' +
+      '<div class="char-head"><img src="' + ART + hero().img + '" alt="">' +
       '<div class="char-stats">' +
-        '<span class="level-badge">Nv. ' + S.level + '</span> <b>Herói visitante</b>' +
+        '<span class="level-badge">Nv. ' + S.level + '</span> <b>' + hero().name + '</b>' +
         '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
         '<span>Vida ' + S.hp + ' / ' + maxHp() + '</span></span>' +
         '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
@@ -816,6 +838,7 @@
       '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc(node(S.pos).name) + '</b></div>' +
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
+      '<h3>Aparência</h3>' + heroRows() +
       '<h3>Companheira</h3>' + companionRows();
     return html;
   }
@@ -891,7 +914,7 @@
       'no mundo compartilhado, serão jogadores de verdade.</p><div style="height:12px"></div>';
     rows.forEach(function (r, i) {
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
-        (r.me ? 'hero_m01.webp' : 'marker_rival_flag.webp') + '" alt="">' +
+        (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +
         '<div class="grow"><b>' + (i + 1) + 'º · ' + esc(r.name) + '</b></div><b>' + r.pts + ' pts</b></div>';
     });
     return html;
@@ -969,6 +992,7 @@
           '<li>Colete recursos, lute com monstros, fabrique itens e construa seu território.</li>' +
           '<li>O botão amarelo grande abre o menu; o botão de espadas leva ao monstro vivo mais perto.</li>' +
           '<li>Subir de nível restaura sua vida e aumenta a vida máxima em <b>+15</b> por nível.</li>' +
+          '<li>Em <b>Menu → Personagem → Aparência</b> você escolhe entre herói e heroína — troca a arte sem perder progresso.</li>' +
           '<li>Aproxime bem o zoom para ver os <b>nomes das ruas</b> — ajuda a reconhecer o bairro e achar os lugares reais que viraram pontos do jogo.</li></ul>' },
       { id:'nascimento', icon:'🏠', title:'Nascimento do herói', sub:'Onde seu herói começa no mapa',
         body:'<p>No primeiro acesso você escolhe onde o herói nasce. Os pontos do mundo nascem ao redor desse lugar.</p>' +
@@ -1240,6 +1264,12 @@
     root.querySelectorAll('[data-mission]').forEach(function (b) {
       b.addEventListener('click', function () {
         claimMission(MISSIONS.filter(function (m) { return m.id === b.dataset.mission; })[0]);
+      });
+    });
+    root.querySelectorAll('[data-hero]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        S.hero = b.dataset.hero === 'f' ? 'f' : 'm';
+        save(); render();
       });
     });
     root.querySelectorAll('[data-companion]').forEach(function (b) {
@@ -1545,10 +1575,10 @@
     if (f) f.hidden = false;
   }
   function heroHtml() {
-    return '<div class="pin hero portrait"><span class="disc"><img src="' + ART + 'hero_m01.webp" alt=""></span></div>';
+    return '<div class="pin hero portrait"><span class="disc"><img src="' + ART + hero().portrait + '" alt=""></span></div>';
   }
   function companionHtml() {
-    return '<div class="pin companion portrait"><span class="disc"><img src="' + ART + companion().img + '" alt=""></span></div>';
+    return '<div class="pin companion portrait"><span class="disc"><img src="' + ART + companion().portrait + '" alt=""></span></div>';
   }
   /* Rota da expedição: o herói anda sobre a linha no ritmo exato do
      cronômetro — posição derivada dos timestamps, então recarregar a
@@ -1665,7 +1695,7 @@
     POI_NODES.forEach(addNodeMarker);
     if (!poiFresh) fetchPois();
     addLog('🌱 Seu herói nasceu em <b>' + esc(label) + '</b> (posição aproximada, ~1 km). Boa jornada!');
-    toast('Herói nasceu: ' + label, 'hero_m01.webp');
+    toast('Herói nasceu: ' + label, hero().portrait);
     save(); render();
   }
   function showSpawnModal() {

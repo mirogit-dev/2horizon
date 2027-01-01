@@ -81,9 +81,7 @@ cenários `scenery_campfire`, `scenery_oak`, `scenery_pines`,
 interface `ui_battle`, `ui_energy`, `ui_map_compass`, `guild_trophy`,
 `marker_player_flag`, `marker_rival_flag`.
 
-**Gerar (ainda não existem):** `hero_f01`, `hero_m01_portrait`,
-`hero_f01_portrait`, `companion_knight_portrait`, `companion_mage_portrait`,
-`companion_archer_portrait`, `companion_brenna`, `companion_mina`,
+**Gerar (ainda não existem):** `companion_brenna`, `companion_mina`,
 `companion_elowen` (+ retratos das três), `class_basica`, `class_magica`,
 `class_fisica`, `class_abencoada`, `class_renegada`, `monster_dragon_whelp`,
 `item_potion_mp`, `item_gold`, `item_gem`, `item_key`, `item_scroll_mission`,
@@ -202,7 +200,7 @@ Entregue no estilo antigo (60 artes em `public/art/`); refazer no estilo novo
 segue a ordem da atualização de 01/01/2027, lote a lote, mesmo nome de slot.
 
 - [ ] Lote 1 — Identidade (entregue, falta `bg_loading`; refazer por último)
-- [ ] Lote 2 — Herói e companheiras (herói + 3 genéricos entregues; faltam heroína, retratos, Brenna/Mina/Elowen, emblemas)
+- [x] Lote 2 — Herói e companheiras refeito no estilo novo (01/01/2027): herói, heroína e 3 companheiras corpo inteiro + 5 retratos circulares emoldurados aplicados; faltam Brenna/Mina/Elowen e emblemas
 - [ ] Lote 3 — Monstros (8 entregues; falta filhote de dragão)
 - [ ] Lote 4 — Recursos e itens (entregue em parte; faltam poção de mana, ouro, gema, chave, pergaminho)
 - [x] Lote 5 — Construções e lugares (completo)
@@ -233,3 +231,17 @@ favicon, marca, menu e modal de contas; fundos no hero da landing; os 4
 monstros novos como nós no mapa; base principal como acampamento. Do lote 1
 ainda falta `bg_loading`. Próximo pacote prometido no manifest: poção de mana,
 ouro, gema, chave, pergaminho e os 5 emblemas de classe.
+
+## Entregue — refazer lote 1: personagens (01/01/2027)
+
+Folhas de variantes enviadas pelo Diretor; fonte escolhida: a folha dos
+retratos circulares navy (identidade consistente entre corpo inteiro e
+retrato). Recorte por personagem com remoção do fundo branco embutido e
+limpeza de halo, padronizado em WebP: corpos 768×1024 (`hero_m01`,
+`hero_f01`, `companion_knight`, `companion_mage`, `companion_archer`) e
+retratos 512×512 (`hero_m01_portrait`, `hero_f01_portrait`,
+`companion_knight_portrait`, `companion_mage_portrait`,
+`companion_archer_portrait`). Aplicados em HUD, marcadores, menu, cartões
+e landing; escolha de aparência herói/heroína em Menu → Personagem.
+Próximos lotes do refazer: monstros, recursos/itens, locais/construções,
+fundos/logo por último.

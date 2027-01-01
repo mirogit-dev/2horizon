@@ -1,5 +1,22 @@
 # Changelog
 
+## Arte lote 1 refeita — herói, heroína e companheiras — 2027-01-01
+- New Mushoku-style character art delivered by the Director as variant
+  sheets; the circular navy-framed portrait sheet was chosen as the single
+  source for identity consistency. Segmented per character (baked white
+  background removed with fringe decontamination), standardized to WebP:
+  full bodies 768×1024 (`hero_m01`, new `hero_f01`, `companion_knight`,
+  `companion_mage`, `companion_archer`) and framed portraits 512×512
+  (`hero_m01_portrait`, `hero_f01_portrait`, `companion_*_portrait`).
+- Applied: HUD avatar, map hero/companion markers, menu Personagem icon
+  and ranking use the framed portraits (no more CSS zoom-crop of the full
+  body); companion card and Personagem show full bodies; landing picks up
+  the new bodies via the same slot names.
+- New hero appearance choice (Menu → Personagem → Aparência):
+  Masculino/Feminino, saved in the guest save (`hero`, default masculino,
+  old saves compatible), switching art, portrait and label
+  (Herói/Heroína visitante). Wiki "Como começar" mentions it.
+
 ## Mapa vetorial OpenFreeMap + MapLibre — 2027-01-01
 - The Director's call ("pode fazer tudo ao vivo"): the game map migrates
   from Leaflet + Esri raster tiles to **OpenFreeMap vector tiles rendered
