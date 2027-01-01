@@ -325,7 +325,7 @@ export async function onRequest(context) {
       const pres = await db.prepare(
         'SELECT user_id, username, hero_name, hero_id, wife_id, lat, lng, updated_at FROM presence WHERE user_id != ? AND updated_at > ? LIMIT 200'
       ).bind(user.id, Date.now() - 60000).all();
-      return json({ buildings: buildings.slice(0, 300), marcos: marcos,
+      return json({ buildings: buildings.slice(0, 300), marcos: marcos, online: (pres.results || []).length + 1,
         players: await Promise.all((pres.results || []).map(async function (r) {
           return { username: r.username, publicId: await publicId(r.user_id),
             heroName: r.hero_name, heroId: r.hero_id, wifeId: r.wife_id,
