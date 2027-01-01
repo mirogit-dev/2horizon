@@ -1,3 +1,9 @@
+## 0.12 — revisão geral
+- Auditoria de textos/código, recuperação de senha por código, correções de validação e Wiki.
+
+## 0.11 — contas e mundo online
+- Login+senha (D1), fim do visitante, save só na nuvem, validação anti-hack/anti-salto, ranking do servidor, mundo compartilhado, batalhas por IDs únicos.
+
 # Changelog
 
 ## Construções no mapa, visíveis e destruíveis — 2027-01-01

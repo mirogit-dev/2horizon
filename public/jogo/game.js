@@ -1,12 +1,12 @@
-// 2Horizon — protótipo jogável público (visitante, save local).
-// Sem GPS: o herói virtual se move pelo mapa real de Campos dos Goytacazes.
-// Contas (login+senha, D1) chegam depois; o save de visitante migra junto.
+// 2Horizon — RPG de mapa online e competitivo, para jogar de casa (sem GPS).
+// Contas login+senha (D1), save só na nuvem, servidor valida e decide batalhas por IDs.
+// Mapa real do mundo inteiro: qualquer lugar vira palco.
 (function () {
   'use strict';
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.11';
+  var GAME_VERSION = '0.12';
   var ENERGY_MAX = 240, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -352,9 +352,15 @@
     if (account) {
       clearTimeout(cloudTimer);
       cloudTimer = setTimeout(function () {
+        var payload = Object.assign({}, S); delete payload.rivalBuildings;
         fetch('/api/save', { method:'PUT', credentials:'same-origin',
           headers:{ 'content-type':'application/json' },
-          body: JSON.stringify({ state:S }) }).catch(function () {});
+          body: JSON.stringify({ state:payload }) })
+          .then(function (r) {
+            if (!r.ok) return r.json().then(function (d) {
+              toast('⚠️ ' + (d.error || 'O servidor recusou o save.'));
+            });
+          }).catch(function () {});
       }, 1500);
     }
   }
@@ -618,11 +624,11 @@
   }
   function startBattle(foe, foeName, onWin, opts, comp, result) {
     var steps = result.steps, won = result.won;
-    foe = Object.assign({}, foe, { xp: result.xp, gold: result.gold });
+    foe = Object.assign({}, foe, { xp: result.xp, gold: result.gold, hp: result.foeHp || foe.hp });
     var totalMs = battleDurationMs(foe, opts.tier);
     battleState = { foe:foe, foeName:foeName, onWin:onWin, nodeId:opts.nodeId || null,
       steps:steps, idx:0, totalMs:totalMs, startedAt:Date.now(), won:won,
-      foeHpNow:foe.hp, timer:null };
+      foeHpNow:result.foeHp || foe.hp, timer:null };
     addLog('⚔️ Batalha contra <b>' + foeName + '</b> (' + foe.hp + ' de vida), com a ' +
       comp.name + ' ao seu lado. Duração estimada: ' + fmtSecs(totalMs / 1000) + '.');
     closeSheet(); render();
@@ -1302,7 +1308,7 @@
 
   function sheetEquipamento() {
     var html = screenHead('Equipamento') +
-      '<p class="muted">As armas e armaduras chegam com as contas — por enquanto, ' +
+      '<p class="muted">As armas e armaduras chegam em breve — por enquanto, ' +
       'quem faz a diferença em batalha é a sua esposa.</p><div style="height:12px"></div>' +
       '<div class="grid">';
     [['equip_sword.webp','Espada'],['equip_shield.webp','Escudo'],['equip_bow.webp','Arco'],
@@ -1310,7 +1316,7 @@
       html += '<div class="item"><img src="' + ART + e[0] + '" alt=""><b>' + e[1] +
         '</b><small>em breve</small></div>';
     });
-    return html + '</div><h3>Companheira em batalha</h3>' + companionRows();
+    return html + '</div><h3>Esposa em batalha</h3>' + companionRows();
   }
 
   function sheetConstruir() {
@@ -1406,7 +1412,7 @@
           : '<button class="btn btn-primary" data-mission="' + m.id + '" type="button"' +
             (p >= m.goal ? '' : ' disabled') + '>Receber</button>') + '</div>';
     });
-    return html + '<p class="muted">Novas missões chegam com as contas e o mundo compartilhado.</p>';
+    return html + '<p class="muted">Novas missões a caminho.</p>';
   }
 
   function loadWorld() {
@@ -1428,7 +1434,7 @@
   function loadLeaderboard() {
     api('leaderboard').then(function (d) {
       serverPlayers = d.players || []; serverNations = d.nations || null;
-      if (sheet === 'ranking') renderSheet();
+      if (sheet === 'classificacoes') renderSheet();
     }).catch(function () {});
   }
   function sheetRanking() {
@@ -1554,12 +1560,12 @@
       '<div class="row"><img src="' + ART + 'ui_map_compass.webp" alt=""><div class="grow">' +
       '<b>Página inicial</b><small>Voltar para a apresentação do 2Horizon</small></div>' +
       '<a class="btn btn-ghost" href="../?landing=1">Abrir</a></div>' +
-      '<p class="muted">Seu personagem vive na nuvem — nada fica salvo no navegador. ' +
+      '<p class="muted">Seu personagem vive na nuvem — seu progresso não fica salvo no navegador. ' +
       'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>' +
       '<p class="muted">📍 Lugares reais do mapa: para ancorar recursos, monstros e serviços ' +
       '(hospital, escola, delegacia, hotel…) em pontos reais, o jogo consulta o OpenStreetMap ' +
       '(Overpass) enviando <b>somente o centro arredondado do seu nascimento (~1 km)</b> — nunca ' +
-      'sua posição exata. Os lugares encontrados ficam salvos neste aparelho. Tudo é simulado, ' +
+      'sua posição exata. Só o cache de lugares do mapa fica neste aparelho; seu personagem vive na nuvem. Tudo é simulado, ' +
       'jogando de casa: o jogo nunca pede para você ir ao lugar de verdade.</p>';
   }
 
@@ -1596,8 +1602,8 @@
         body:'<p>Para ninguém dominar o mapa sozinho: cada edifício tem limite por personagem (Posto de Fronteira: 2; os demais: 1), o total de construções cresce com seu nível e construções próprias precisam de 150 m entre si. Em compensação, cada edifício sobe até o <b>nível 5</b> com UP: mais vida, produção multiplicada e defesa que reduz o dano dos ataques. Um Posto de Fronteira nível 5 é um desafio de verdade para derrubar — e derrubar remove a construção e seus elos do mapa.</p>' },
       { id:'oficina', icon:'⚒️', title:'Oficina e Construir', sub:'Cada coisa no seu menu',
         body:'<p><b>Oficina</b>: poções, comida e materiais (tábuas, tijolos, lingotes) — e a futura forja de equipamentos. <b>Construir</b>: só edifícios, que ficam onde você os constrói, visíveis para todos e destruíveis. O <b>Posto de Fronteira</b> (até 2 por personagem) é a âncora de conquista: ligue os dois postos a um monumento dominado para fechar a região — ela vale <b>2 pontos por km²</b> para sua nação no ranking global.</p>' },
-      { id:'energia', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
-        body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera sozinha: +1 por minuto. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Construir (1 erva + 1 madeira), compre no mercado (25 ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou compre no hospital.</p>' },
+      { id:'energia-vida', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
+        body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera sozinha: +1 por minuto. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Oficina (1 erva + 1 madeira), compre no mercado (20 de ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou prepare na Oficina com 2 ervas.</p>' },
       { id:'construcoes', icon:'🏗️', title:'Construções no mapa', sub:'Ficam onde você constrói — e podem cair',
         body:'<p>A construção fica <b>onde você a constrói</b>, visível para <b>todos os jogadores</b> no mapa. Outros jogadores podem <b>destruí-la</b> — e você pode destruir as deles chegando perto. Cada construção tem vida própria; repare a sua em Menu → Construir (15 ouro). Construir longe de tudo esconde, mas também afasta a produção da sua rotina: escolha o lugar com estratégia.</p>' },
       { id:'exploracao', icon:'🧭', title:'Exploração e descoberta', sub:'O mundo existe; você descobre',
@@ -1716,11 +1722,11 @@
           '<p>Fabricar rende <b>+4 XP</b> e construir, <b>+20 XP</b>. A produção é recolhida automaticamente ao jogar.</p>' },
       { id:'missoes-ranking', icon:'📜', title:'Missões e classificações', sub:'Objetivos e pontos de território',
         body:'<p>As <b>missões</b> (botão de pergaminho ou Menu → Missões) pagam ouro e ração: coletar 5 vezes, vencer 3 batalhas, construir a primeira construção e reivindicar um local especial. Quando completar, toque em <b>Receber</b> — o pontinho vermelho avisa.</p>' +
-          '<p>Seus <b>pontos de território</b> somam nível, construções e locais conquistados, e disputam as <b>Classificações</b> contra rivais — por enquanto simulados; no mundo compartilhado serão jogadores de verdade.</p>' }
+          '<p>Seus <b>pontos de território</b> somam nível, construções e locais conquistados, e disputam a <b>Competição</b> contra jogadores de verdade, com ranking calculado no servidor.</p>' }
     ]},
     { cat:'💾 Sua conta e o futuro', items:[
       { id:'save-contas', icon:'💾', title:'Conta e save na nuvem', sub:'Tudo no servidor, nada no navegador',
-        body:'<p>Seu personagem vive <b>na nuvem</b>: nada fica salvo no navegador, para evitar hack. Troque de aparelho, entre com login e senha e continue.</p>' +
+        body:'<p>Seu personagem vive <b>na nuvem</b>: seu progresso não fica salvo no navegador, para evitar hack. Troque de aparelho, entre com login e senha e continue.</p>' +
           '<p>Conta é só <b>login + senha</b>, sem pedir e-mail, um personagem por conta. Guarde o código de recuperação do cadastro.</p>' },
       { id:'teletransporte', icon:'🌀', title:'Teletransporte (em breve)', sub:'Pular para outros mapas',
         body:'<p><b>Em breve:</b> uma habilidade para <b>teletransportar</b> o herói para outro ponto do mapa — ou outro mapa — escolhendo o destino, com tempo de recarga e requisitos ainda em balanceamento.</p>' +
@@ -2739,6 +2745,25 @@
   var gateRegister = document.getElementById('gate-register');
   if (gateLogin) gateLogin.addEventListener('click', function () { gateAuth('login'); });
   if (gateRegister) gateRegister.addEventListener('click', function () { gateAuth('register'); });
+  var gateRecover = document.getElementById('gate-recover');
+  if (gateRecover) gateRecover.addEventListener('click', function () {
+    var user = (document.getElementById('gate-user') || {}).value || '';
+    var code = prompt('Código de recuperação da conta ' + user + ':');
+    if (!code) return;
+    var pass = prompt('Nova senha (mín. 6):');
+    if (!pass) return;
+    api('recover', { method:'POST', body: JSON.stringify({
+      username:user, recoveryCode:code, password:pass }) })
+      .then(function (d) {
+        alert('Senha trocada! Novo código de recuperação (guarde print):\n\n' + d.recoveryCode);
+        var msg = document.getElementById('gate-msg');
+        if (msg) msg.textContent = '✅ Senha trocada. Entre com a nova senha.';
+      })
+      .catch(function (e) {
+        var msg = document.getElementById('gate-msg');
+        if (msg) msg.textContent = '⚠️ ' + e.message;
+      });
+  });
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }

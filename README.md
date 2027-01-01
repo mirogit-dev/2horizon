@@ -6,7 +6,7 @@ virtual, colete recursos, enfrente monstros, construa seu território e
 feche regiões para a sua nação.
 
 - Jogue: https://2horizon.pages.dev/
-- Versão atual: **0.10**
+- Versão atual: **0.12**
 - Desenvolvedor **Mirolune** · programação e design Muse, ChatGPT,
   Gemini e Claude
 

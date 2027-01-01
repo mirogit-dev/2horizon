@@ -79,9 +79,9 @@ function validateState(st) {
     var b = st.buildings[i];
     if (!b || typeof b.id !== 'string' || !num(b.lat, -90, 90) || !num(b.lng, -180, 180) ||
         !num(b.hp, 0, 5000) || (b.level && !num(b.level, 1, 5))) return 'Construção inválida.';
-    if (seen[b.id] && b.id !== 'post') return 'Construção duplicada.';
+    if (seen[b.id] && b.id !== 'frontier') return 'Construção duplicada.';
     seen[b.id] = (seen[b.id] || 0) + 1;
-    if (b.id === 'post' && seen[b.id] > 2) return 'Postos demais.';
+    if (b.id === 'frontier' && seen[b.id] > 2) return 'Postos de Fronteira demais.';
   }
   var nations = [null, 'tawara', 'eldana', 'hikaria', 'zahara', 'pelagia'];
   if (nations.indexOf(st.nation || null) < 0) return 'Nação inválida.';
@@ -175,6 +175,24 @@ export async function onRequest(context) {
       return json({ username: login, recoveryCode: recovery }, 201, { 'set-cookie': cookie });
     }
 
+    if (route === 'recover' && method === 'POST') {
+      const body = await request.json();
+      const username = String(body.username || '').toLowerCase();
+      const code = String(body.recoveryCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const password = String(body.password || '');
+      if (password.length < 6) return json({ error: 'Nova senha precisa de pelo menos 6 caracteres.' }, 400);
+      const row = await db.prepare('SELECT * FROM users WHERE username = ?').bind(username).first();
+      if (!row || !row.recovery_code_hash) return json({ error: 'Login ou código inválido.' }, 401);
+      const codeHash = await sha256(code);
+      if (codeHash !== row.recovery_code_hash) return json({ error: 'Login ou código inválido.' }, 401);
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
+      const passHash = await pbkdf2(password, salt);
+      const newCode = hex(crypto.getRandomValues(new Uint8Array(6)).buffer).toUpperCase();
+      await db.prepare('UPDATE users SET password_hash = ?, password_salt = ?, recovery_code_hash = ? WHERE id = ?')
+        .bind(passHash, salt, await sha256(newCode), row.id).run();
+      await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.id).run();
+      return json({ ok: true, recoveryCode: newCode });
+    }
     if (route === 'login' && method === 'POST') {
       const { username, password } = await request.json();
       const login = String(username || '').trim().toLowerCase();
