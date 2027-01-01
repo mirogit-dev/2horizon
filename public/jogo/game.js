@@ -708,7 +708,7 @@
     var flee = document.getElementById('battle-flee');
     if (flee) flee.addEventListener('click', function () {
       addLog('🏃 Você fugiu da batalha contra <b>' + esc(b.foeName) + '</b>.');
-      clearInterval(b.timer); battleState = null; save(); render();
+      clearInterval(b.timer); battleState = null; renderBattleBar(); save(); render();
     });
   }
   function endBattle() {
