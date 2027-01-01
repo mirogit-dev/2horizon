@@ -1797,9 +1797,9 @@
       { id:'companheiras', icon:'💍', title:'Esposas', sub:'Quem luta ao seu lado — e dorme na mesma fogueira',
         body:'<p>Sua esposa luta com você em toda batalha. Troque quando quiser em <b>Menu → Personagem</b> ou tocando nela no mapa.</p>' +
           wikiTable(['Esposa', 'Em batalha'], [
-            ['Valéria, a Cavaleira', '−25% do dano recebido'],
-            ['Luna, a Maga', '+7 de dano por golpe'],
-            ['Freya, a Arqueira', '+5 de dano e −10% do dano recebido']
+            ['Valéria, a Bárbara', '−25% do dano recebido'],
+            ['Luna, a Sacerdotisa', '+7 de dano por golpe'],
+            ['Freya, a Exploradora', '+5 de dano e −10% do dano recebido']
           ]) +
           '<p>Contra monstros fortes, Valéria segura o dano; para farmar rápido os fracos, Luna encurta a luta; Freya é o equilíbrio.</p>' }
     ]},
