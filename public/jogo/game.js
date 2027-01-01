@@ -275,9 +275,9 @@
   ];
 
   var BUILDINGS = [
-    { id:'camp', name:'Acampamento', hp:200, img:'build_base.webp', cost:{},
+    { id:'camp', name:'Acampamento', hp:500, img:'build_base.webp', cost:{ planks:10, bricks:8, ingot:4 },
       points:50, produces:null, hidden:true,
-      desc:'Sua base: onde seu herói nasceu e onde você construiu seu acampamento.' },
+      desc:'Sua base. É o edifício mais fortificável do jogo: atacar um acampamento é luta longa e mortal. Se cair, reconstruir custa caro.' },
     { id:'sawmill', name:'Serraria', hp:120, img:'place_moinho_vento.webp', cost:{ planks:4, stone:2 },
       points:60, produces:'wood', desc:'Produz madeira com o tempo.' },
     { id:'mine', name:'Mina', hp:160, img:'place_mina_cristais.webp', cost:{ planks:3, bricks:3 },
@@ -1374,7 +1374,7 @@
     html += '<p class="muted">Construções: <b>' + S.buildings.length + '/' + buildingCap() +
       '</b> no seu nível · mínimo 150 m entre elas · UP até o nível 5 (mais vida, produção e defesa).</p>';
     html += '<h3>🏗️ Construir no seu território</h3>';
-    BUILDINGS.filter(function (b) { return !b.hidden; }).forEach(function (b) {
+    BUILDINGS.filter(function (b) { return !b.hidden || (b.id === 'camp' && !(S.buildings || []).some(function (x) { return x.id === 'camp'; })); }).forEach(function (b) {
       var ownedCount = S.buildings.filter(function (x) { return x.id === b.id; }).length;
       var owned = ownedCount >= (b.max || 1);
       html += '<div class="row"><img src="' + ART + b.img + '" alt=""><div class="grow"><b>' + b.name +
@@ -2059,7 +2059,7 @@
           addLog('💥 Você destruiu a <b>' + tpl.name + ' de ' + esc(rb.owner) + '</b>! Saque: 5x ' + (tpl.produces ? RES[tpl.produces].name : 'ouro') + '.');
           toast('💥 Construção rival destruída!', tpl.img);
           save(); render();
-        }, { foeId:'bld_' + rb.id });
+        }, { foeId:'bld_' + rb.id, tier: rb.id === 'camp' ? 'boss' : 'guardian' });
       });
     });
     root.querySelectorAll('[data-companion]').forEach(function (b) {
@@ -2654,7 +2654,7 @@
     S.spawn = { lat: snapped.lat, lng: snapped.lng, label: label };
     S.buildings = (S.buildings || []).filter(function (b) { return b.id !== 'camp'; });
     S.buildings.push({ uid:'camp_' + (account ? account.username : 'heroi'), id:'camp',
-      lat: snapped.lat, lng: snapped.lng, hp:200, level:1, place:label });
+      lat: snapped.lat, lng: snapped.lng, hp:500, level:1, place:label });
     S.pos = 'camp'; S.heroAt = null; selectedId = 'camp'; choosingSpawn = false;
     document.getElementById('spawn-modal').hidden = true;
     document.getElementById('spawn-banner').hidden = true;
