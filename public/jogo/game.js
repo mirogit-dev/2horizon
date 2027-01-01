@@ -668,7 +668,7 @@
     if (step.side === 'foe') { b.foeHpNow = step.foeHp; hitEffect(b.nodeId, '-' + step.dmg, 'foe'); }
     else { S.hp = Math.max(1, step.heroHp); hitEffect('__hero', '-' + step.dmg, 'hero'); }
     renderHud(); renderBattleBar();
-    if (b.idx >= b.steps.length) endBattle();
+    if (b.idx >= b.steps.length || b.foeHpNow <= 0) endBattle();
   }
   function hitEffect(targetId, text, side) {
     var el = null;
@@ -2844,7 +2844,7 @@ var cp = base;
       cel.addEventListener('click', function (e) {
         e.stopPropagation(); openSheet('companion');
       });
-      companionMarker = new maplibregl.Marker({ element: cel, offset:[52,-14] })
+      companionMarker = new maplibregl.Marker({ element: cel, offset:[-92,-34] })
         .setLngLat([cp.lng, cp.lat]).addTo(map);
     } else {
       companionMarker.setLngLat([cp.lng, cp.lat]);
