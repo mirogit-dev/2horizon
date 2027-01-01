@@ -643,7 +643,7 @@
       foeId: opts.foeId, marcoId: opts.nodeId || null,
       wifeId: 'wife_' + S.companion }) })
     .then(function (result) { startBattle(foe, foeName, onWin, opts, comp, result); })
-    .catch(function () { toast('⚠️ Sem conexão com o servidor de batalha.'); });
+    .catch(function (e) { toast('⚠️ Batalha: ' + (e.message || 'sem conexão com o servidor.')); });
     return;
   }
   function startBattle(foe, foeName, onWin, opts, comp, result) {
@@ -731,7 +731,7 @@
       S.inv[loot] += 2;
       addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. 💀 O corpo fica aqui: outro ' +
         species + ' (' + rarityOf(n).label + ') aparece neste ponto em ' + fmtSecs(respawn) + '.');
-    }, { nodeId:n.id, foeId:'mon_' + n.id, tier: n.rarity === 'epico' ? 'epic' : n.rarity === 'raro' ? 'rare' : n.rarity === 'chefe' ? 'boss' : 'normal' });
+    }, { nodeId:n.id, foeId:'mon_' + (n.speciesId || (NODES.filter(function (x) { return x.species === species; })[0] || {}).id || n.id), tier: n.rarity === 'epico' ? 'epic' : n.rarity === 'raro' ? 'rare' : n.rarity === 'chefe' ? 'boss' : 'normal' });
   }
   function claimSite(n) {
     if (S.sites.indexOf(n.id) >= 0) { toast('Este local já é seu. 🏰'); return; }
@@ -2470,7 +2470,7 @@
     if (cat.service) base.service = cat.service; // oficina: spawn + forja
     if (spawn === 'goblin' || spawn === 'skeleton') {
       var tpl = node(spawn);
-      base.type = 'monster'; base.species = tpl.species; base.kind = tpl.kind;
+      base.type = 'monster'; base.speciesId = tpl.id; base.species = tpl.species; base.kind = tpl.kind;
       base.rarity = tpl.rarity; base.img = tpl.img; base.hp = tpl.hp; base.atk = tpl.atk;
       base.xp = tpl.xp; base.gold = tpl.gold; base.loot = tpl.loot.slice();
       base.desc = 'Um ' + tpl.species + ' fez deste lugar o seu ponto. Spawn fixo: ' +
@@ -2636,7 +2636,7 @@
         var kind = WORLD_KINDS[hash % WORLD_KINDS.length];
         if (kind.monster) {
           var tpl = node(kind.monster);
-          out.push({ id:id, world:true, type:'monster', name:tpl.name, species:tpl.species,
+          out.push({ id:id, world:true, type:'monster', speciesId:tpl.id, name:tpl.name, species:tpl.species,
             kind:tpl.kind, rarity:tpl.rarity, img:tpl.img, hp:tpl.hp, atk:tpl.atk,
             xp:tpl.xp, gold:tpl.gold, loot:tpl.loot.slice(), lat:lat, lng:lng, _d:d,
             desc:'Um ' + tpl.species + ' ronda esta parte do mapa. Derrotado, outro renasce aqui em ' +
