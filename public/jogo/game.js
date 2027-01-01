@@ -248,13 +248,13 @@
 
   /* Esposas (regra do Diretor): cada uma com nome e lore própria. */
   var COMPANIONS = [
-    { id:'knight', name:'Valéria', role:'Cavaleira', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp',
+    { id:'knight', name:'Valéria', role:'Bárbara', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp',
       bonus:'−25% do dano recebido', def:0.25, atk:3,
       lore:'Ex-guarda de fronteira que largou o posto para proteger uma pessoa só: você. Jurou que nenhum monstro passa pelo escudo dela.' },
-    { id:'mage', name:'Luna', role:'Maga', img:'companion_mage.webp', portrait:'companion_mage_portrait.webp',
+    { id:'mage', name:'Luna', role:'Sacerdotisa', img:'companion_mage.webp', portrait:'companion_mage_portrait.webp',
       bonus:'+7 de dano por golpe', def:0, atk:7,
       lore:'Estudou magia nas bibliotecas de Hikaria e fugiu dos livros para ver o mundo. Diz que o mapa inteiro é um feitiço esperando leitura.' },
-    { id:'archer', name:'Freya', role:'Arqueira', img:'companion_archer.webp', portrait:'companion_archer_portrait.webp',
+    { id:'archer', name:'Freya', role:'Exploradora', img:'companion_archer.webp', portrait:'companion_archer_portrait.webp',
       bonus:'+5 de dano e −10% recebido', def:0.10, atk:5,
       lore:'Caçadora das florestas de Zahara, nunca errou um alvo que importasse. Escolheu você como o único lugar onde abaixa o arco.' }
   ];
@@ -1844,7 +1844,7 @@
       { id:'dicas', icon:'⭐', title:'Dicas rápidas', sub:'Para jogar melhor desde o início',
         body:'<ul><li>Farm perto de casa: pontos fixos e lugares reais são sempre os mesmos — monte sua rota de coleta.</li>' +
           '<li>Destino longe? Expedição custa metade da energia. Deixe o herói andando e volte depois.</li>' +
-          '<li>Antes de um Chefe: vida cheia, poção no bolso e Cavaleira ao lado para segurar o dano.</li>' +
+          '<li>Antes de um Chefe: vida cheia, poção no bolso e a Bárbara ao lado para segurar o dano.</li>' +
           '<li>Construa cedo: Serraria e Mina produzem enquanto você faz outra coisa.</li>' +
           '<li>Use a lista “Na tela agora” para não caçar ícone por ícone — ela já mostra status e distância.</li>' +
           '<li>Monte uma rotina de serviços: patrulha na delegacia paga o hotel, escola e ginásio viram XP todo dia.</li>' +
