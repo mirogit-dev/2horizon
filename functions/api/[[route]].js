@@ -1,0 +1,139 @@
+// 2Horizon API — Cloudflare Pages Functions + D1 (binding: DB)
+// Contas: só login + senha, sem e-mail (decisão do Diretor).
+// Senha: PBKDF2-SHA256 com salt. Sessão: cookie HttpOnly, hash no banco.
+// Save do personagem: JSON na nuvem, um personagem por conta.
+
+const enc = new TextEncoder();
+function hex(buf) {
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function sha256(text) {
+  return hex(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+}
+async function pbkdf2(password, saltHex) {
+  const salt = Uint8Array.from(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return hex(bits);
+}
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status, headers: { 'content-type': 'application/json', ...headers }
+  });
+}
+async function ensureSchema(db) {
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL, password_salt TEXT NOT NULL,
+      recovery_code_hash TEXT, created_at INTEGER NOT NULL, last_login_at INTEGER)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL,
+      created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS saves (
+      user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)`)
+  ]);
+}
+function cookieToken(request) {
+  const c = request.headers.get('cookie') || '';
+  const m = c.match(/2h_session=([a-f0-9]+)/);
+  return m ? m[1] : null;
+}
+async function currentUser(db, request) {
+  const token = cookieToken(request);
+  if (!token) return null;
+  const hash = await sha256(token);
+  const row = await db.prepare(
+    `SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ? AND s.expires_at > ?`).bind(hash, Date.now()).first();
+  return row || null;
+}
+async function startSession(db, userId) {
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
+  const hash = await sha256(token);
+  const now = Date.now();
+  await db.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(hash, userId, now, now + 30 * 24 * 3600 * 1000).run();
+  return `2h_session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${30 * 24 * 3600}`;
+}
+
+export async function onRequest(context) {
+  const { request, env, params } = context;
+  if (!env.DB) return json({ error: 'Banco de dados ainda não conectado (binding DB).' }, 503);
+  const db = env.DB;
+  await ensureSchema(db);
+  const route = (params.route || []).join('/');
+  const method = request.method;
+
+  try {
+    if (route === 'register' && method === 'POST') {
+      const { username, password } = await request.json();
+      const login = String(username || '').trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(login))
+        return json({ error: 'Login: 3 a 20 caracteres, só letras minúsculas, números e _.' }, 400);
+      if (!password || String(password).length < 6)
+        return json({ error: 'Senha com pelo menos 6 caracteres.' }, 400);
+      const exists = await db.prepare('SELECT id FROM users WHERE username = ?').bind(login).first();
+      if (exists) return json({ error: 'Esse login já existe. Tente outro.' }, 409);
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)).buffer);
+      const hash = await pbkdf2(String(password), salt);
+      const recovery = hex(crypto.getRandomValues(new Uint8Array(6)).buffer).toUpperCase();
+      const recoveryHash = await sha256(recovery);
+      const id = crypto.randomUUID();
+      await db.prepare(`INSERT INTO users (id, username, password_hash, password_salt, recovery_code_hash, created_at, last_login_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(id, login, hash, salt, recoveryHash, Date.now(), Date.now()).run();
+      const cookie = await startSession(db, id);
+      return json({ username: login, recoveryCode: recovery }, 201, { 'set-cookie': cookie });
+    }
+
+    if (route === 'login' && method === 'POST') {
+      const { username, password } = await request.json();
+      const login = String(username || '').trim().toLowerCase();
+      const user = await db.prepare('SELECT * FROM users WHERE username = ?').bind(login).first();
+      if (!user) return json({ error: 'Login ou senha incorretos.' }, 401);
+      const hash = await pbkdf2(String(password || ''), user.password_salt);
+      if (hash !== user.password_hash) return json({ error: 'Login ou senha incorretos.' }, 401);
+      await db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(Date.now(), user.id).run();
+      const cookie = await startSession(db, user.id);
+      return json({ username: login }, 200, { 'set-cookie': cookie });
+    }
+
+    if (route === 'logout' && method === 'POST') {
+      const token = cookieToken(request);
+      if (token) await db.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(await sha256(token)).run();
+      return json({ ok: true }, 200, { 'set-cookie': '2h_session=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0' });
+    }
+
+    if (route === 'me' && method === 'GET') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ user: null });
+      const save = await db.prepare('SELECT state, updated_at FROM saves WHERE user_id = ?').bind(user.id).first();
+      return json({ user: { username: user.username },
+        save: save ? { state: JSON.parse(save.state), updatedAt: save.updated_at } : null });
+    }
+
+    if (route === 'save' && method === 'PUT') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login para salvar na nuvem.' }, 401);
+      const body = await request.json();
+      const state = JSON.stringify(body.state || {});
+      if (state.length > 512 * 1024) return json({ error: 'Save muito grande.' }, 413);
+      await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`)
+        .bind(user.id, state, Date.now()).run();
+      return json({ ok: true, updatedAt: Date.now() });
+    }
+
+    if (route === 'character' && method === 'DELETE') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      await db.prepare('DELETE FROM saves WHERE user_id = ?').bind(user.id).run();
+      return json({ ok: true });
+    }
+
+    return json({ error: 'Rota não encontrada.' }, 404);
+  } catch (e) {
+    return json({ error: 'Erro interno. Tente de novo.' }, 500);
+  }
+}

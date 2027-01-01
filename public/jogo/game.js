@@ -347,7 +347,41 @@
   if (S.hero !== 'f') S.hero = 'm'; // save antigo: masculino
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
-  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+  var account = null, cloudTimer = null;
+  function save() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+    if (account) {
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(function () {
+        fetch('/api/save', { method:'PUT', credentials:'same-origin',
+          headers:{ 'content-type':'application/json' },
+          body: JSON.stringify({ state:S }) }).catch(function () {});
+      }, 1500);
+    }
+  }
+  function api(path, opts) {
+    return fetch('/api/' + path, Object.assign({ credentials:'same-origin',
+      headers:{ 'content-type':'application/json' } }, opts || {}))
+      .then(function (r) { return r.json().then(function (d) {
+        if (!r.ok) throw new Error(d.error || 'Erro. Tente de novo.');
+        return d;
+      }); });
+  }
+  function loadAccount() {
+    api('me').then(function (d) {
+      if (!d.user) return;
+      account = d.user;
+      if (d.save && d.save.state && d.save.state.level) {
+        S = Object.assign(S, d.save.state);
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+        addLog('☁️ Save da nuvem carregado. Bem-vindo de volta, <b>' + esc(account.username) + '</b>!');
+      } else {
+        addLog('☁️ Conta <b>' + esc(account.username) + '</b> conectada. Seu progresso de visitante migrou para a nuvem.');
+        save();
+      }
+      render();
+    }).catch(function () {});
+  }
   function node(id) { return allNodes().filter(function (n) { return n.id === id; })[0]; }
   function maxHp() { return 100 + (S.level - 1) * 15; }
   function xpNext() { return S.level * 60; }
@@ -1445,8 +1479,24 @@
     return html + '</div>';
   }
 
+  function accountSection() {
+    if (account) return '<h3 style="margin-top:0">☁️ Conta</h3>' +
+      '<div class="row"><img src="' + ART + 'menu_personagem.webp" alt=""><div class="grow">' +
+      '<b>' + esc(account.username) + '</b><small>Save sincronizado na nuvem · um personagem por conta</small></div>' +
+      '<button class="btn btn-ghost" data-account="logout" type="button">Sair</button></div>' +
+      '<button class="btn btn-ghost btn-block" data-account="delete-character" type="button">🗑️ Deletar personagem e recomeçar</button>';
+    return '<h3 style="margin-top:0">☁️ Conta — salve na nuvem</h3>' +
+      '<p class="muted">Só login + senha, sem pedir e-mail. Seu progresso de visitante migra junto. ' +
+      'Guarde o código de recuperação: sem ele, senha esquecida = conta perdida.</p>' +
+      '<div class="account-form">' +
+      '<input id="acc-user" type="text" autocomplete="username" placeholder="Login (3-20, letras/números/_)">' +
+      '<input id="acc-pass" type="password" autocomplete="current-password" placeholder="Senha (mín. 6)">' +
+      '<div class="btn-row"><button class="btn btn-primary" data-account="register" type="button">Criar conta</button>' +
+      '<button class="btn btn-ghost" data-account="login" type="button">Entrar</button></div>' +
+      '<p class="muted" id="acc-msg"></p></div>';
+  }
   function sheetConfig() {
-    return screenHead('Configurações') +
+    return screenHead('Configurações') + accountSection() +
       '<div class="row"><img src="' + ART + 'marker_player_flag.webp" alt=""><div class="grow">' +
       '<b>Local de nascimento</b><small>' + (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') +
       ' · posição aproximada (~1 km), nunca exata</small></div>' +
@@ -1454,8 +1504,7 @@
       '<div class="row"><img src="' + ART + 'ui_map_compass.webp" alt=""><div class="grow">' +
       '<b>Página inicial</b><small>Voltar para a apresentação do 2Horizon</small></div>' +
       '<a class="btn btn-ghost" href="../?landing=1">Abrir</a></div>' +
-      '<p class="muted">Você joga como visitante: o progresso fica salvo neste aparelho. ' +
-      'Contas com login + senha (sem pedir e-mail) chegam em breve e o save migra junto. ' +
+      '<p class="muted">Sem conta, você joga como visitante e o progresso fica neste aparelho. ' +
       'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>' +
       '<p class="muted">📍 Lugares reais do mapa: para ancorar recursos, monstros e serviços ' +
       '(hospital, escola, delegacia, hotel…) em pontos reais, o jogo consulta o OpenStreetMap ' +
@@ -1874,6 +1923,38 @@
         S.gold -= 15; built.hp = buildingMaxHp(tpl, built);
         addLog('🛠️ <b>' + tpl.name + '</b> reparada (' + built.hp + ' de vida).');
         save(); render();
+      });
+    });
+    root.querySelectorAll('[data-account]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var action = b.dataset.account;
+        var msg = document.getElementById('acc-msg');
+        function fail(e) { if (msg) msg.textContent = '⚠️ ' + e.message; else toast('⚠️ ' + e.message); }
+        if (action === 'logout') {
+          api('logout', { method:'POST', body:'{}' }).then(function () {
+            account = null; toast('Você saiu da conta.'); render();
+          }).catch(fail);
+          return;
+        }
+        if (action === 'delete-character') {
+          if (!confirm('Deletar o personagem e recomeçar do zero na mesma conta?')) return;
+          api('character', { method:'DELETE' }).then(function () {
+            try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+            toast('Personagem deletado. Recomeçando…');
+            setTimeout(function () { location.reload(); }, 800);
+          }).catch(fail);
+          return;
+        }
+        var user = (document.getElementById('acc-user') || {}).value || '';
+        var pass = (document.getElementById('acc-pass') || {}).value || '';
+        api(action, { method:'POST', body: JSON.stringify({ username:user, password:pass }) })
+          .then(function (d) {
+            account = { username:d.username };
+            if (d.recoveryCode) alert('Conta criada! Seu código de recuperação (guarde print):\n\n' + d.recoveryCode +
+              '\n\nSem ele, senha esquecida = conta perdida.');
+            addLog('☁️ Conta <b>' + esc(d.username) + '</b> conectada. Progresso migrado para a nuvem.');
+            save(); render();
+          }).catch(fail);
       });
     });
     root.querySelectorAll('[data-upgrade]').forEach(function (b) {
@@ -2599,7 +2680,7 @@
   if (S.expedition && S.expedition.endsAt <= Date.now()) finishExpedition();
   if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>, visitante! Colete madeira no Bosque, ' +
     'lute com o Goblin e sonhe com a Guilda Antiga. Sem GPS — quem anda é o herói.');
-  initMap(); refreshWorld(); initSpawn(); render(); save();
+  initMap(); refreshWorld(); initSpawn(); render(); save(); loadAccount();
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
