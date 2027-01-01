@@ -382,7 +382,7 @@
     }
     selectedId = S.pos || 'camp';
     showGate(false);
-    refreshWorld(); initSpawn(); render();
+    refreshWorld(); initSpawn(); render(); loadWorld();
     if (S.spawn) fetchPois();
   }
   function loadAccount() {
@@ -1405,6 +1405,17 @@
     return html + '<p class="muted">Novas missões chegam com as contas e o mundo compartilhado.</p>';
   }
 
+  function loadWorld() {
+    api('world').then(function (d) {
+      var real = (d.buildings || []).map(function (b) {
+        return { uid:b.uid, id:b.id, lat:b.lat, lng:b.lng, hp:b.hp, level:b.level,
+          owner:b.owner, nation:b.nation, place:b.place, real:true };
+      });
+      var simulated = (S.rivalBuildings || []).filter(function (rb) { return !rb.real; });
+      S.rivalBuildings = simulated.concat(real);
+      refreshMarkers(); render();
+    }).catch(function () {});
+  }
   function loadLeaderboard() {
     api('leaderboard').then(function (d) {
       serverPlayers = d.players || [];
@@ -2013,6 +2024,10 @@
         var foe = { name: tpl.name + ' de ' + rb.owner, hp: Math.round(rb.hp / 2), atk: 10,
           xp: 30, gold: 40, img: tpl.img };
         battle(foe, foe.name, function () {
+          if (rb.real && rb.uid) {
+            api('attack-building', { method:'POST',
+              body: JSON.stringify({ owner: rb.owner, uid: rb.uid }) }).catch(function () {});
+          }
           S.rivalBuildings = S.rivalBuildings.filter(function (x) { return x !== rb; });
           S.inv[tpl.produces] += 5;
           if (!S.stats) S.stats = { buildingsDestroyed:0, marcosDominated:0 }; S.stats.buildingsDestroyed++;

@@ -188,6 +188,47 @@ export async function onRequest(context) {
       }).sort(function (a, b) { return b.points - a.points; }).slice(0, 50);
       return json({ players: list });
     }
+    if (route === 'world' && method === 'GET') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      const rows = await db.prepare(
+        'SELECT u.username AS username, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id WHERE u.id != ? LIMIT 500'
+      ).bind(user.id).all();
+      const buildings = [];
+      (rows.results || []).forEach(function (r) {
+        let st = {};
+        try { st = JSON.parse(r.state); } catch (e) {}
+        (st.buildings || []).forEach(function (b) {
+          buildings.push({ uid: b.uid || null, id: b.id, lat: b.lat, lng: b.lng,
+            hp: b.hp, level: b.level || 1, owner: r.username,
+            nation: st.nation || null, place: b.place || '' });
+        });
+      });
+      return json({ buildings: buildings.slice(0, 300) });
+    }
+    if (route === 'attack-building' && method === 'POST') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login.' }, 401);
+      const body = await request.json();
+      if (!body.owner || body.owner === user.username || !body.uid)
+        return json({ error: 'Alvo inválido.' }, 400);
+      const row = await db.prepare(
+        'SELECT s.user_id AS uid2, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id WHERE u.username = ?'
+      ).bind(String(body.owner).toLowerCase()).first();
+      if (!row) return json({ error: 'Jogador não encontrado.' }, 404);
+      let st = {};
+      try { st = JSON.parse(row.state); } catch (e) {}
+      const before = (st.buildings || []).length;
+      st.buildings = (st.buildings || []).filter(function (b) { return b.uid !== body.uid; });
+      if (st.buildings.length === before) return json({ error: 'Construção já não existe.' }, 404);
+      st.links = (st.links || []).filter(function (l) { return l[0] !== body.uid && l[1] !== body.uid; });
+      st.log = st.log || [];
+      st.log.unshift('💥 Uma construção sua foi destruída por <b>' + user.username + '</b>!');
+      st.log = st.log.slice(0, 40);
+      await db.prepare('UPDATE saves SET state = ?, updated_at = ? WHERE user_id = ?')
+        .bind(JSON.stringify(st), Date.now(), row.uid2).run();
+      return json({ ok: true, destroyed: true });
+    }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login para salvar na nuvem.' }, 401);
