@@ -215,9 +215,27 @@
       }
     return fields;
   }
-  function fieldPoints(f) {
-    return f.reduce(function (sum, id) { var n = node(id); return sum + (n ? marcoPoints(n) : 0); }, 0);
+  function anchorPos(id) {
+    var n = node(id); if (n) return nodePos(n);
+    var built = S.buildings.filter(function (x) { return x.uid === id; })[0];
+    return built ? { lat:built.lat, lng:built.lng } : null;
   }
+  function anchorName(id) {
+    var n = node(id); if (n) return n.name;
+    var built = S.buildings.filter(function (x) { return x.uid === id; })[0];
+    return built ? 'Posto de Fronteira (' + (built.place || '') + ')' : id;
+  }
+  function fieldAreaKm2(f) {
+    var pts = f.map(anchorPos); if (pts.some(function (p) { return !p; })) return 0;
+    var lat0 = pts[0].lat * Math.PI / 180, R = 6371;
+    var xy = pts.map(function (p) { return [p.lng * Math.PI / 180 * R * Math.cos(lat0), p.lat * Math.PI / 180 * R]; });
+    var area = 0;
+    for (var i = 0; i < xy.length; i++) { var j = (i + 1) % xy.length;
+      area += xy[i][0] * xy[j][1] - xy[j][0] * xy[i][1]; }
+    return Math.abs(area / 2);
+  }
+  /* Regra do Diretor: região fechada vale 2 pontos por km² para a nação. */
+  function fieldPoints(f) { return Math.round(fieldAreaKm2(f) * 2); }
   function conquestPoints() {
     var p = 0;
     Object.keys(S.marcos).forEach(function (id) {
@@ -257,6 +275,9 @@
       points:100, produces:'herb', desc:'Produz ervas e acalma o espírito.' },
     { id:'post', name:'Posto de Coleta', hp:140, img:'place_barraca_mercado.webp', cost:{ planks:5, ingot:1 },
       points:90, produces:'stone', desc:'Coleta pedra automaticamente.' },
+    { id:'frontier', name:'Posto de Fronteira', hp:260, img:'place_torre_vigia.webp', cost:{ planks:6, bricks:4, ingot:1 },
+      points:80, produces:null, max:2,
+      desc:'Âncora de conquista: ligue até 2 postos a um monumento para fechar a região para sua nação (2 pts por km²).' },
     { id:'tower', name:'Torre de Vigia', hp:220, img:'place_torre_vigia.webp', cost:{ bricks:6, ingot:2 },
       points:140, produces:'crystal', desc:'Vigia o território e atrai cristais.' }
   ];
@@ -619,12 +640,13 @@
     save(); render();
   }
   function build(b) {
-    if (S.buildings.some(function (x) { return x.id === b.id; })) return;
+    var count = S.buildings.filter(function (x) { return x.id === b.id; }).length;
+    if (count >= (b.max || 1)) { toast('Limite de ' + (b.max || 1) + ' por personagem.'); return; }
     if (S.expedition) { toast('🧭 Aguarde a expedição chegar para construir.'); return; }
     if (!canPay(b.cost)) { toast('Faltam materiais: ' + costText(b.cost)); return; }
     pay(b.cost);
     var hp0 = heroPos(), placeNode = node(S.pos);
-    S.buildings.push({ id:b.id, lat:hp0.lat, lng:hp0.lng, hp:b.hp,
+    S.buildings.push({ uid:'b' + Date.now().toString(36), id:b.id, lat:hp0.lat, lng:hp0.lng, hp:b.hp,
       place: S.heroAt ? 'ponto escolhido no mapa' : (placeNode ? placeNode.name : 'território') });
     S.progress.build1++;
     if (S.buildings.length === 1) S.produceTs = Date.now();
@@ -657,6 +679,7 @@
     { id:'inventario',     label:'Inventário',     img:'item_mochila.webp' },
     { id:'equipamento',    label:'Equipamento',    img:'equip_sword.webp' },
     { id:'construir',      label:'Construir',      img:'item_tabuas_madeira.webp' },
+    { id:'oficina',        label:'Oficina',        img:'place_forja_ferreiro.webp' },
     { id:'missoes',        label:'Missões',        img:'item_pergaminho_selo.webp' },
     { id:'classificacoes', label:'Classificações', img:'guild_trophy.webp' },
     { id:'compendio',      label:'Compêndio',      img:'item_livro_magico.webp' },
@@ -724,6 +747,7 @@
     else if (sheet === 'inventario') html += sheetInventario();
     else if (sheet === 'equipamento') html += sheetEquipamento();
     else if (sheet === 'construir') html += sheetConstruir();
+    else if (sheet === 'oficina') html += sheetOficina();
     else if (sheet === 'missoes') html += sheetMissoes();
     else if (sheet === 'classificacoes') html += sheetRanking();
     else if (sheet === 'compendio') html += sheetCompendio();
@@ -915,7 +939,7 @@
           var bb = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
           if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
             '</b><small>' + esc(built.place || '') + ' - vida ' + built.hp + '/' + bb.hp +
-            ' - produz 1x ' + RES[bb.produces].name + '/min</small></div>' +
+            ' - produz 1x ' + (bb.produces ? RES[bb.produces].name : 'conquista') + '/min</small></div>' +
             '<span class="tag">Ativa</span></div>';
         });
       }
@@ -943,9 +967,22 @@
     if (mine) html += '<div class="stat-line"><span>Sua nação</span><b style="color:' + mine.color + '">' +
       mine.name + ' · ' + mine.continent + '</b></div>' +
       '<div class="stat-line"><span>🏰 Pontos de conquista</span><b>' + conquestPoints() + ' pts</b></div>' +
-      '<div class="stat-line"><span>🔺 Campos fechados</span><b>' + fieldList().length + '</b></div>';
+      '<div class="stat-line"><span>🔺 Regiões fechadas</span><b>' + fieldList().length +
+      ' (' + fieldList().reduce(function (sum, f) { return sum + fieldAreaKm2(f); }, 0).toFixed(2) + ' km²)</b></div>';
     else if (S.level < 3) html += '<p class="muted">🔒 Você está no nível ' + S.level +
       '. Alcance o nível 3 para jurar lealdade a uma nação.</p>';
+    html += '<h3>🏆 Ranking global das nações</h3>';
+    var nationBase = { tawara:1240, eldana:1510, hikaria:1385, zahara:980, pelagia:860, glacien:0 };
+    NATIONS.slice().sort(function (a, b) {
+      return ((nationBase[b.id] || 0) + (mine && mine.id === b.id ? conquestPoints() : 0)) -
+             ((nationBase[a.id] || 0) + (mine && mine.id === a.id ? conquestPoints() : 0));
+    }).forEach(function (n) {
+      html += '<div class="stat-line"><span style="color:' + n.color + '"><b>' + n.name + '</b>' +
+        (mine && mine.id === n.id ? ' (a sua)' : '') + '</span><b>' +
+        ((nationBase[n.id] || 0) + (mine && mine.id === n.id ? conquestPoints() : 0)) + ' pts</b></div>';
+    });
+    html += '<p class="muted">Região fechada vale <b>2 pts por km²</b> para a nação. ' +
+      'Postos de Fronteira (até 2 por personagem) ligados a um monumento fecham a região.</p>';
     NATIONS.forEach(function (n) {
       html += '<div class="row"><img src="' + ART + n.crest + '" alt="">' +
         '<div class="grow"><b style="color:' + n.color + '">' + n.name + '</b> <small>' + n.continent + '</small>' +
@@ -1121,9 +1158,23 @@
         var bb = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
         if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
           '</b><small>' + esc(built.place || '') + ' - vida ' + built.hp + '/' + bb.hp +
-          ' - produz 1x ' + RES[bb.produces].name + '/min - visível para todos, pode ser destruída</small></div>' +
+          ' - produz 1x ' + (bb.produces ? RES[bb.produces].name : 'conquista') + '/min - visível para todos, pode ser destruída</small></div>' +
           (built.hp < bb.hp ? '<button class="btn btn-ghost" data-repair="' + built.id + '" type="button">Reparar (15 ouro)</button>'
             : '<span class="tag">Inteira</span>') + '</div>';
+      });
+      S.buildings.filter(function (x) { return x.id === 'frontier'; }).forEach(function (post) {
+        if (!S.nation) return;
+        var anchors = allNodes().filter(function (t) {
+          return isMarco(t) && marcoState(t).owner === S.nation; })
+          .map(function (t) { return { id:t.id, name:t.name, pos:nodePos(t) }; })
+          .concat(S.buildings.filter(function (x) { return x.id === 'frontier' && x.uid !== post.uid; })
+            .map(function (x) { return { id:x.uid, name:'outro Posto de Fronteira', pos:{ lat:x.lat, lng:x.lng } }; }));
+        anchors.forEach(function (a) {
+          if (S.links.some(function (l) { return (l[0] === post.uid && l[1] === a.id) || (l[0] === a.id && l[1] === post.uid); })) return;
+          var td = Math.round(haversineM(post, a.pos));
+          html += '<button class="btn btn-ghost btn-block" data-link-anchor="' + post.uid + '|' + a.id + '" type="button">' +
+            '🔗 Ligar Posto de Fronteira a ' + esc(a.name) + ' (' + td + ' m · ' + Math.ceil(td / 50) + '⚡)</button>';
+        });
       });
       html += '<h3>Construções de rivais (visíveis no mapa)</h3>';
       (S.rivalBuildings || []).forEach(function (rb, i) {
@@ -1135,25 +1186,41 @@
           (d > 120 ? ' disabled' : '') + '>' + (d > 120 ? 'Chegue perto' : 'Destruir') + '</button></div>';
       });
     }
-    html += '<h3>Fabricar</h3>';
-    CRAFTS.forEach(function (c) {
-      html += '<div class="row"><img src="' + ART + RES[c.out].img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
-        '<small>Custa ' + costText(c.cost) + ' · você tem ' + S.inv[c.out] + '</small></div>' +
-        '<button class="btn btn-primary" data-craft="' + c.id + '" type="button"' +
-        (canPay(c.cost) ? '' : ' disabled') + '>Fabricar</button></div>';
-    });
     html += '<h3>🏗️ Construir no seu território</h3>';
     BUILDINGS.forEach(function (b) {
-      var owned = S.buildings.some(function (x) { return x.id === b.id; });
-      html += '<div class="row"><img src="' + ART + b.img + '" alt=""><div class="grow"><b>' + b.name + '</b>' +
+      var ownedCount = S.buildings.filter(function (x) { return x.id === b.id; }).length;
+      var owned = ownedCount >= (b.max || 1);
+      html += '<div class="row"><img src="' + ART + b.img + '" alt=""><div class="grow"><b>' + b.name +
+        (b.max ? ' (' + ownedCount + '/' + b.max + ')' : '') + '</b>' +
         '<small>' + b.desc + ' +' + b.points + ' pts · Custa ' + costText(b.cost) + '</small></div>' +
-        (owned ? '<span class="tag">Construída ✅</span>'
+        (owned ? '<span class="tag">Limite atingido ✅</span>'
           : '<button class="btn btn-primary" data-build="' + b.id + '" type="button"' +
             (canPay(b.cost) ? '' : ' disabled') + '>Construir</button>') + '</div>';
     });
     return html;
   }
 
+  function sheetOficina() {
+    var html = screenHead('Oficina') +
+      '<p class="muted">Poções, comida e itens se fazem aqui. Edifícios ficam em <b>Construir</b>.</p>' +
+      '<h3 style="margin-top:0">🧪 Poções e comida</h3>';
+    CRAFTS.filter(function (c) { return c.out === 'potion' || c.out === 'ration'; }).forEach(function (c) {
+      html += '<div class="row"><img src="' + ART + RES[c.out].img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
+        '<small>Custa ' + costText(c.cost) + ' · você tem ' + S.inv[c.out] + '</small></div>' +
+        '<button class="btn btn-primary" data-craft="' + c.id + '" type="button"' +
+        (canPay(c.cost) ? '' : ' disabled') + '>Fazer</button></div>';
+    });
+    html += '<h3>🪵 Materiais</h3>';
+    CRAFTS.filter(function (c) { return c.out !== 'potion' && c.out !== 'ration'; }).forEach(function (c) {
+      html += '<div class="row"><img src="' + ART + RES[c.out].img + '" alt=""><div class="grow"><b>' + c.name + '</b>' +
+        '<small>Custa ' + costText(c.cost) + ' · você tem ' + S.inv[c.out] + '</small></div>' +
+        '<button class="btn btn-primary" data-craft="' + c.id + '" type="button"' +
+        (canPay(c.cost) ? '' : ' disabled') + '>Fazer</button></div>';
+    });
+    html += '<h3>⚔️ Equipamentos</h3><p class="muted">Forja de armas e armaduras chega com as contas — ' +
+      'a Oficina já é a casa dela.</p>';
+    return html;
+  }
   function sheetMissoes() {
     var html = screenHead('Missões');
     MISSIONS.forEach(function (m) {
@@ -1256,6 +1323,8 @@
         body:'<p>Uma nação para cada continente. Níveis 1 e 2 são aprendizado; no <b>nível 3</b> você jura lealdade em Menu → Nações. Cada nação tem cor, brasão, lema e um bônus lateral — nenhuma é a “certa”. Glacien (Antártida) é selada: evento futuro.</p>' },
       { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
         body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
+      { id:'oficina', icon:'⚒️', title:'Oficina e Construir', sub:'Cada coisa no seu menu',
+        body:'<p><b>Oficina</b>: poções, comida e materiais (tábuas, tijolos, lingotes) — e a futura forja de equipamentos. <b>Construir</b>: só edifícios, que ficam onde você os constrói, visíveis para todos e destruíveis. O <b>Posto de Fronteira</b> (até 2 por personagem) é a âncora de conquista: ligue os dois postos a um monumento dominado para fechar a região — ela vale <b>2 pontos por km²</b> para sua nação no ranking global.</p>' },
       { id:'energia', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
         body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera sozinha: +1 por minuto. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Construir (1 erva + 1 madeira), compre no mercado (25 ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou compre no hospital.</p>' },
       { id:'construcoes', icon:'🏗️', title:'Construções no mapa', sub:'Ficam onde você constrói — e podem cair',
@@ -1468,13 +1537,12 @@
     if (!map || !mapReady || !map.getSource('conquest')) return;
     var color = myNation() ? myNation().color : '#e8c15a', feats = [];
     S.links.forEach(function (l) {
-      var a = node(l[0]), b = node(l[1]); if (!a || !b) return;
-      var pa = nodePos(a), pb = nodePos(b);
+      var pa = anchorPos(l[0]), pb = anchorPos(l[1]); if (!pa || !pb) return;
       feats.push({ type:'Feature', properties:{ color:color },
         geometry:{ type:'LineString', coordinates:[[pa.lng,pa.lat],[pb.lng,pb.lat]] } });
     });
     fieldList().forEach(function (f) {
-      var pts = f.map(function (id) { var p = nodePos(node(id)); return [p.lng, p.lat]; });
+      var pts = f.map(function (id) { var p = anchorPos(id); return [p.lng, p.lat]; });
       pts.push(pts[0]);
       feats.push({ type:'Feature', properties:{ color:color },
         geometry:{ type:'Polygon', coordinates:[pts] } });
@@ -1604,6 +1672,22 @@
         var fields = fieldList();
         addLog('🔗 Elo criado: <b>' + esc(from.name) + '</b> ↔ <b>' + esc(to.name) + '</b>.' +
           (fields.length ? ' Campos fechados: <b>' + fields.length + '</b>.' : ''));
+        toast('🔗 Elo criado!', 'ui_marcadores_especiais_pvp.webp');
+        save(); render(); drawConquest();
+      });
+    });
+    root.querySelectorAll('[data-link-anchor]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var parts = b.dataset.linkAnchor.split('|');
+        var pa = anchorPos(parts[0]), pb = anchorPos(parts[1]);
+        if (!pa || !pb) return;
+        var td = haversineM(pa, pb), cost = Math.ceil(td / 50);
+        if (S.energy < cost) { toast('⚡ Energia insuficiente para o elo (' + cost + '⚡).'); return; }
+        S.energy -= cost; S.links.push([parts[0], parts[1]]);
+        var fields = fieldList();
+        addLog('🔗 Elo criado: <b>' + esc(anchorName(parts[0])) + '</b> ↔ <b>' + esc(anchorName(parts[1])) + '</b>.' +
+          (fields.length ? ' Regiões fechadas: <b>' + fields.length + '</b> (' +
+            fields.reduce(function (sum, f) { return sum + fieldPoints(f); }, 0) + ' pts para a nação).' : ''));
         toast('🔗 Elo criado!', 'ui_marcadores_especiais_pvp.webp');
         save(); render(); drawConquest();
       });
