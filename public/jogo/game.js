@@ -396,6 +396,10 @@
       save();
     }
     selectedId = S.pos || 'camp';
+    if (!S.heroName) {
+      var cm = document.getElementById('create-modal');
+      if (cm) cm.hidden = false;
+    }
     showGate(false);
     refreshWorld(); initSpawn(); render(); loadWorld();
     if (S.spawn) fetchPois();
@@ -958,7 +962,7 @@
       '<span class="hero-avatar"><img src="' + ART + hero().portrait + '" alt=""></span>' +
       '<span class="hero-meta">' +
         '<span class="hero-name"><span class="level-badge">Nv. ' + S.level + '</span>' +
-        '<b>' + hero().name + '</b></span>' +
+        '<b>' + esc(S.heroName || hero().name) + '</b></span>' +
         '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
         '<span>' + S.hp + ' / ' + maxHp() + '</span></span>' +
         '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
@@ -1369,7 +1373,7 @@
     var html = screenHead('Personagem') +
       '<div class="char-head"><img src="' + ART + hero().img + '" alt="">' +
       '<div class="char-stats">' +
-        '<span class="level-badge">Nv. ' + S.level + '</span> <b>' + hero().name + '</b>' +
+        '<span class="level-badge">Nv. ' + S.level + '</span> <b>' + esc(S.heroName || hero().name) + '</b>' +
         '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
         '<span>Vida ' + S.hp + ' / ' + maxHp() + '</span></span>' +
         '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
@@ -2800,6 +2804,27 @@
       choosingSpawn = true;
       document.getElementById('spawn-modal').hidden = true;
       document.getElementById('spawn-banner').hidden = false;
+    });
+    var chosenHero = 'm';
+    document.querySelectorAll('.create-hero').forEach(function (b) {
+      b.addEventListener('click', function () {
+        chosenHero = b.dataset.hero;
+        document.querySelectorAll('.create-hero').forEach(function (x) {
+          x.classList.toggle('selected', x === b);
+        });
+      });
+    });
+    document.getElementById('create-confirm').addEventListener('click', function () {
+      var name = (document.getElementById('create-name').value || '').trim();
+      var msg = document.getElementById('create-msg');
+      if (name.length < 2) { msg.textContent = '⚠️ Dê um nome ao personagem (mín. 2 letras).'; return; }
+      S.heroName = name.slice(0, 20);
+      S.hero = chosenHero;
+      document.getElementById('create-modal').hidden = true;
+      addLog('✨ <b>' + esc(S.heroName) + '</b> nasceu no 2Horizon!');
+      toast('Bem-vindo, ' + S.heroName + '!', hero().portrait);
+      save(); render();
+      if (!S.spawn) showSpawnModal();
     });
     document.getElementById('build-confirm').addEventListener('click', confirmBuild);
     document.getElementById('build-cancel').addEventListener('click', cancelBuild);

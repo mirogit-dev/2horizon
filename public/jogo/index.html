@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#10122a">
 <link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="game.css?v=0.12.9">
+<link rel="stylesheet" href="game.css?v=0.13.2">
 </head>
 <body>
 <!-- Mapa em tela cheia -->
@@ -89,6 +89,23 @@
   <button class="btn btn-primary" id="build-confirm" type="button" hidden>🏗️ Construir aqui</button>
   <button class="btn btn-ghost" id="build-cancel" type="button">Cancelar</button>
 </div>
+<div class="modal-backdrop" id="create-modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <h2>✨ Crie seu personagem</h2>
+    <p>Como seu herói se chama e qual é a aparência dele?</p>
+    <input id="create-name" type="text" maxlength="20" placeholder="Nome do personagem (até 20 letras)">
+    <div class="create-heroes">
+      <button type="button" class="create-hero selected" data-hero="m">
+        <img src="../art/hero_m01_portrait.webp" alt="Herói masculino"><b>Masculino</b>
+      </button>
+      <button type="button" class="create-hero" data-hero="f">
+        <img src="../art/hero_f01_portrait.webp" alt="Heroína feminina"><b>Feminino</b>
+      </button>
+    </div>
+    <p class="modal-note" id="create-msg"></p>
+    <button class="btn btn-primary btn-block" id="create-confirm" type="button">Nascer no 2Horizon 🌍</button>
+  </div>
+</div>
 <div class="modal-backdrop" id="spawn-modal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spawn-title">
     <img class="modal-art" src="../art/hero_m01.webp" alt="">
@@ -121,7 +138,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="game.js?v=0.13.1"></script>
+<script src="game.js?v=0.13.2"></script>
 <div id="login-gate" hidden>
   <div class="gate-card">
     <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">
