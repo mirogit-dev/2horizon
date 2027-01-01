@@ -130,3 +130,15 @@ servidor. Diretor preferiu manter tudo na Cloudflare, com registro simples feito
 sob medida no Workers + D1. Esta nota fica só como registro da decisão — nenhuma
 parte do jogo deve ser implementada em Supabase ou Firebase sem uma nova decisão
 explícita.
+
+## IDs únicos e catálogo do servidor (2027-01-01)
+
+Regra do Diretor: tudo tem ID único com prefixo, e só fica no
+navegador o que não é passível de trapaça. O cliente envia IDs;
+números (HP, dano, XP, ouro, bônus) moram no catálogo do servidor
+(`functions/api/[[route]].js`).
+
+- `mon_*` monstros · `boss_*` chefes de local · `bld_*` construções
+- `wife_*` esposas · `guardian_marco` guardião de marco (escala pelo nível no save)
+- Nações, crafts, missões e itens seguem o mesmo padrão de prefixo
+  conforme migram para o servidor.
