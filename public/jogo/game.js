@@ -1013,10 +1013,12 @@
     document.getElementById('top-pills').innerHTML =
       '<button class="pill" id="pill-energy" type="button" title="Energia de jornada — toque para usar uma ração (+60)">' +
         '<img src="' + ART + 'ui_energy.webp" alt="">' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
-      '<span class="pill" title="Jogadores online agora">🟢 ' + onlineCount + ' online</span>' +
+      '<button class="pill" id="pill-online" type="button" title="Ver quem está online">🟢 ' + onlineCount + ' online</button>' +
       '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver a Competição">' +
         '<img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold + '<small>ouro</small></button>';
     document.getElementById('pill-energy').addEventListener('click', function () { useItem('ration'); });
+    var po = document.getElementById('pill-online');
+    if (po) po.addEventListener('click', function () { openSheet('online'); });
     document.getElementById('pill-gold').addEventListener('click', function () { openSheet('classificacoes'); });
     var claimable = MISSIONS.some(function (m) {
       return S.claimedMissions.indexOf(m.id) < 0 && (S.progress[m.id] || 0) >= m.goal;
@@ -1049,7 +1051,8 @@
     else if (sheet === 'personagem') html += sheetPersonagem();
     else if (sheet === 'personalizar') html += sheetPersonalizar();
     else if (sheet === 'esposa') html += sheetEsposa();
-    else if (sheet === 'amizades') html += sheetAmizades();
+    else if (sheet === 'amizades') { html += sheetAmizades(); loadFriendInfo(); }
+    else if (sheet === 'online') html += sheetOnline();
     else if (sheet === 'inventario') html += sheetInventario();
     else if (sheet === 'equipamento') html += sheetEquipamento();
     else if (sheet === 'construir') html += sheetConstruir();
@@ -1515,6 +1518,48 @@
     return html;
   }
 
+
+  function sheetOnline() {
+    var html = screenHead('🟢 Online agora') +
+      '<p class="muted">' + onlineCount + ' jogador(es) no mundo. Toque no nome para stalkear o perfil.</p>';
+    html += '<div class="row"><img src="' + ART + hero().portrait + '" alt="">' +
+      '<div class="grow"><b>' + esc(S.heroName || 'Você') + ' (você)</b><small>Nv. ' + S.level + '</small></div></div>';
+    worldPlayers.forEach(function (pl) {
+      var aura = (S.reactions || {})[pl.username];
+      html += '<div class="row"><img src="' + ART + (pl.heroId || 'hero_m01') + '_portrait.webp" alt="">' +
+        '<div class="grow"><b><a class="player-link" href="/jogador/' + (pl.publicId || pl.username) +
+        '" target="_blank" rel="noopener">' + esc(pl.heroName || pl.username) + '</a></b>' +
+        '<small>🟢 online' + (aura === 'like' ? ' · 👍 like' : aura === 'dislike' ? ' · 👎 dislike' : '') + '</small></div>' +
+        '<button class="btn btn-ghost react-btn' + (aura === 'like' ? ' liked' : '') +
+        '" data-react="like|' + pl.username + '" type="button">👍</button>' +
+        '<button class="btn btn-ghost react-btn' + (aura === 'dislike' ? ' disliked' : '') +
+        '" data-react="dislike|' + pl.username + '" type="button">👎</button></div>';
+    });
+    if (!worldPlayers.length) html += '<p class="muted">Só você por aqui agora. Chama alguém! 📸 @play2horizon</p>';
+    return html;
+  }
+
+  var friendInfoLoading = false;
+  function loadFriendInfo() {
+    if (friendInfoLoading) return;
+    var missing = Object.keys(S.reactions || {}).filter(function (u) {
+      return !(S.friendInfo || {})[u];
+    });
+    if (!missing.length) return;
+    friendInfoLoading = true;
+    Promise.all(missing.map(function (u) {
+      return fetch('/api/profile/' + encodeURIComponent(u)).then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.heroName) {
+            S.friendInfo = S.friendInfo || {};
+            S.friendInfo[u] = { heroName: d.heroName, publicId: d.publicId, heroId: d.heroId };
+          }
+        }).catch(function () {});
+    })).then(function () {
+      friendInfoLoading = false; save();
+      if (sheet === 'amizades') renderSheet();
+    });
+  }
   function sheetAmizades() {
     var html = '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
       '<h2>👥 Amizades</h2></div>' +
@@ -1526,8 +1571,10 @@
     if (!names.length) html += '<p class="muted">Nenhum jogador marcado ainda. Adicione pelo nick ou na Competição.</p>';
     names.forEach(function (u) {
       var r = S.reactions[u];
-      html += '<div class="row"><div class="grow"><b><a class="player-link" href="/jogador/' + u +
-        '" target="_blank" rel="noopener">@' + esc(u) + '</a></b><small>' +
+      var info = (S.friendInfo || {})[u] || {};
+      html += '<div class="row">' + (info.heroId ? '<img src="' + ART + info.heroId + '_portrait.webp" alt="">' : '') +
+        '<div class="grow"><b><a class="player-link" href="/jogador/' + (info.publicId || u) +
+        '" target="_blank" rel="noopener">' + esc(info.heroName || u) + '</a></b><small>' +
         (r === 'like' ? '👍 Like · aura azul' : '👎 Dislike · aura vermelha') + '</small></div>' +
         '<button class="btn btn-ghost react-btn' + (r === 'like' ? ' liked' : '') +
         '" data-react="like|' + u + '" type="button">👍</button>' +
