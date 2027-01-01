@@ -516,7 +516,7 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 .dmg-float.hero{color:#ff8a7a}
 @keyframes dmgFloat{0%{opacity:0;transform:translate(-50%,4px)}
   20%{opacity:1}100%{opacity:0;transform:translate(-50%,-18px)}}
-#battle-bar{position:absolute;left:12px;right:12px;bottom:96px;z-index:20;
+#battle-bar{position:absolute;left:76px;right:12px;bottom:96px;z-index:20;
   display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;
   background:rgba(20,16,40,.92);border:1px solid rgba(255,209,102,.35);
   box-shadow:0 8px 28px rgba(2,3,16,.6);font-size:.85rem}

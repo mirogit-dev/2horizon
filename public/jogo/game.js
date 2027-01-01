@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.18.6';
+  var GAME_VERSION = '0.18.7';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -692,6 +692,7 @@
     var steps = result.steps, won = result.won;
     foe = Object.assign({}, foe, { xp: result.xp, gold: result.gold, hp: result.foeHp || foe.hp });
     var totalMs = battleDurationMs(foe, opts.tier);
+    closeSheet();
     battleState = { foe:foe, foeName:foeName, onWin:onWin, nodeId:opts.nodeId || null,
       steps:steps, idx:0, totalMs:totalMs, startedAt:Date.now(), won:won,
       foeHpNow:foe.hp, timer:null };
