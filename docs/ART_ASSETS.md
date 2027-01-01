@@ -30,6 +30,74 @@ Para cenas/fundos, trocar o final por: "wide scenic background, no characters in
 
 ---
 
+## Como usar este arquivo (para a IA que vai gerar)
+
+Este arquivo é autossuficiente: pode ser enviado inteiro para outra IA
+(ChatGPT, Gemini etc.) junto do pedido do lote. Ao gerar:
+
+1. **Uma imagem por arquivo**, nunca folha com várias juntas.
+2. **Nome do arquivo = nome do slot** da tabela (ex.: `monster_slime.png`).
+3. **PNG com fundo transparente** na maior resolução possível, exceto cenas
+   marcadas como fundo completo. Sem texto, sem marca d'água, sem logo
+   desenhado (exceção: logo oficial).
+4. Sujeito **centralizado com margem** (zona segura), silhueta forte e
+   legível a 48px, luz de borda dourada sobre paleta noturna índigo.
+5. Estilo anime de Mushoku Tensei como **referência de estilo** — personagens
+   e cenas originais, sem copiar personagem existente.
+6. Entregar em zip com manifest simples listando os arquivos do lote.
+
+### Modelos de prompt por categoria (colar + descrição do slot)
+
+- **Personagem (corpo inteiro)**: prompt-base + "full body, standing pose,
+  practical worn adventurer gear, transparent background".
+- **Retrato**: prompt-base + "head and shoulders portrait, face centered,
+  framed for a circular crop, transparent background".
+- **Monstro**: prompt-base + "full body monster, clear readable pose at small
+  size, transparent background".
+- **Recurso/item/ícone**: prompt-base + "single centered game icon, bold
+  silhouette, readable at 48px, transparent background".
+- **Construção/local**: prompt-base + "slight isometric three-quarter view,
+  sits on a map, transparent background, no ground patch larger than the
+  building footprint".
+- **Cena/fundo**: prompt-base trocando o final por "wide scenic background,
+  no characters in foreground, no text".
+
+## Mapa de slots — refazer, gerar ou manter
+
+**Refazer no estilo novo (mesmo nome, entra no lugar):**
+`hero_m01`, `companion_knight`, `companion_mage`, `companion_archer`;
+monstros `monster_slime`, `monster_bat`, `monster_goblin`, `monster_wolf`,
+`monster_skeleton`, `monster_spider`, `monster_flame_elemental`,
+`monster_golem`; chefes `boss_dragon`, `boss_moon_lich`, `boss_war_troll`,
+`boss_crystal_sentinel`; recursos `res_wood`, `res_stone`, `res_herb`,
+`res_iron`, `res_crystal`; itens `item_planks`, `item_bricks`, `item_ingot`,
+`item_potion_hp`, `item_travel_ration`, `item_arcane_crystal`, `item_chest`;
+locais `site_old_guild`, `site_moon_temple`, `site_fortress`,
+`site_ancient_portal`; construções `build_base`, `build_collection_post`,
+`build_sawmill`, `build_mine`, `build_tower`, `build_sanctuary`, `build_ruin`;
+cenários `scenery_campfire`, `scenery_oak`, `scenery_pines`,
+`scenery_ruin_arch`, `scenery_signpost`, `scenery_tent`; equipamentos
+`equip_sword`, `equip_bow`, `equip_staff`, `equip_shield`, `equip_armor`;
+interface `ui_battle`, `ui_energy`, `ui_map_compass`, `guild_trophy`,
+`marker_player_flag`, `marker_rival_flag`.
+
+**Gerar (ainda não existem):** `hero_f01`, `hero_m01_portrait`,
+`hero_f01_portrait`, `companion_knight_portrait`, `companion_mage_portrait`,
+`companion_archer_portrait`, `companion_brenna`, `companion_mina`,
+`companion_elowen` (+ retratos das três), `class_basica`, `class_magica`,
+`class_fisica`, `class_abencoada`, `class_renegada`, `monster_dragon_whelp`,
+`item_potion_mp`, `item_gold`, `item_gem`, `item_key`, `item_scroll_mission`,
+`bg_loading`, `marker_dead` (ícone de monstro morto aguardando spawn),
+ícones do menu `ui_menu_character`, `ui_menu_inventory`, `ui_menu_build`,
+`ui_menu_missions`, `ui_menu_ranking`, `ui_menu_compendium`, `ui_menu_guild`,
+`ui_menu_shop`, `ui_menu_friends`, `ui_menu_settings`, brasões
+`guild_emblem_01` a `guild_emblem_08`, `empty_state`.
+
+**Manter por enquanto (refazer por último):** `logo_2horizon`,
+`logo_2horizon_icon`, `bg_login`, `bg_login_mobile`.
+
+---
+
 ## Lote 1 — Identidade (v0.2/v0.3, prioridade máxima)
 
 | Slot | O que é | Tamanho final |
