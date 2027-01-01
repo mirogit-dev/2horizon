@@ -56,6 +56,12 @@
     { id:'spider', type:'monster', name:'Aranha da Mata', species:'Aranha da Mata', kind:'Monstro', rarity:'raro', img:'monster_spider.webp',
       lat:-21.7586, lng:-41.3308, hp:58, atk:11, xp:34, gold:28, loot:['herb','wood'],
       desc:'Teias entre as árvores e paciência de predadora.' },
+    { id:'boar', type:'monster', name:'Javali Selvagem', species:'Javali Selvagem', kind:'Monstro', rarity:'comum', img:'monster_boar.webp',
+      lat:-21.7508, lng:-41.3212, hp:38, atk:8, xp:16, gold:10, loot:['herb'],
+      desc:'Territorial e de mau humor.' },
+    { id:'mushroom', type:'monster', name:'Cogumelo Andante', species:'Cogumelo Andante', kind:'Monstro', rarity:'comum', img:'monster_mushroom.webp',
+      lat:-21.7561, lng:-41.3190, hp:28, atk:5, xp:14, gold:9, loot:['herb'],
+      desc:'Solta esporos que fazem espirrar.' },
     { id:'flame', type:'monster', name:'Elemental de Chamas', species:'Elemental de Chamas', kind:'Monstro', rarity:'epico', img:'monster_flame_elemental.webp',
       lat:-21.7475, lng:-41.3208, hp:82, atk:14, xp:48, gold:45, loot:['crystal','herb'],
       desc:'Uma chama viva que guarda o veio de cristal.' },
@@ -155,6 +161,72 @@
   }
   function allNodes() { var a = NODES.concat(POI_NODES, WORLD_NODES); if (TRAVEL_NODE) a.push(TRAVEL_NODE); return a; }
 
+  /* Nações-continente (escolha no nível 3; 1-2 são aprendizado).
+     Glacien é selada: evento futuro, ninguém jura nela ainda. */
+  var NATIONS = [
+    { id:'tawara', name:'Tawara', continent:'América', color:'#3fae5a', crest:'ui_brasoes_arvore.webp',
+      motto:'O horizonte se conquista andando.', bonus:'+50% no bônus de descoberta',
+      lore:'Exploradores que cruzaram o segundo horizonte primeiro — e ficaram. Mapa em branco aqui é convite, não medo.' },
+    { id:'eldana', name:'Eldana', continent:'Europa', color:'#4a7dd4', crest:'ui_brasoes_espadas.webp',
+      motto:'Juramento feito, juramento guardado.', bonus:'Marcos e campos decaem 2× mais devagar',
+      lore:'As velhas guildas guardam as rotas, os sinos e os juramentos. Difícil de tomar, mais difícil de fazer cair.' },
+    { id:'hikaria', name:'Hikaria', continent:'Ásia', color:'#d44a4a', crest:'ui_brasoes_dragao.webp',
+      motto:'Disciplina é a primeira vitória.', bonus:'+50% de XP em treino e estudo',
+      lore:'Impérios do sol nascente. Não corre: aperfeiçoa. Campos poucos, geométricos, quase inquebráveis.' },
+    { id:'zahara', name:'Zahara', continent:'África', color:'#e0a33e', crest:'ui_brasoes_leao.webp',
+      motto:'A terra lembra quem a respeita.', bonus:'+1 recurso em coletas da natureza',
+      lore:'Reis e rainhas da savana, caravanas guiadas pelas estrelas. Conhece cada fonte, sombra e atalho.' },
+    { id:'pelagia', name:'Pelagia', continent:'Oceania', color:'#2fb3a8', crest:'ui_brasoes_estrela.webp',
+      motto:'O mar liga o que a terra separa.', bonus:'Expedições custam metade da energia',
+      lore:'Povos do mar aberto que leem o céu como livro. Seus elos cruzam águas que ninguém ousa ligar.' },
+    { id:'glacien', name:'Glacien', continent:'Antártida', color:'#cfe6f5', crest:'ui_brasoes_lua.webp', sealed:true,
+      motto:'O silêncio guarda o fim do mundo.', bonus:'Nação selada',
+      lore:'Nenhum juramento é aceito em Glacien — ainda. Sob o gelo dorme o primeiro portal.' }
+  ];
+  function nation(id) { return NATIONS.filter(function (n) { return n.id === id; })[0] || null; }
+  function myNation() { return nation(S.nation); }
+  /* Marcos: lugares reais importantes + locais especiais, disputados
+     entre nações. Estado em S.marcos[id] = {owner, level, decayAt};
+     chaves em S.keys[id]; elos em S.links = [[a,b],...]. Sem
+     temporadas: o mundo é contínuo (decisão do Diretor). */
+  function isMarco(n) { return !!n && (n.type === 'site' || !!n.service); }
+  function marcoState(n) {
+    if (!S.marcos[n.id]) {
+      var owners = [null,'tawara','eldana','hikaria','zahara','pelagia'];
+      var h = 0; for (var i = 0; i < n.id.length; i++) h = ((h << 5) - h + n.id.charCodeAt(i)) | 0;
+      S.marcos[n.id] = { owner: n.type === 'site' ? null : owners[Math.abs(h) % owners.length],
+        level: 1 + (Math.abs(h) % 3), decayAt: Date.now() + 3 * 24 * 3600 * 1000 };
+    }
+    var m = S.marcos[n.id];
+    if (m.owner && m.decayAt < Date.now()) { m.owner = null; m.level = 1; }
+    return m;
+  }
+  function marcoPoints(n) { var m = marcoState(n); return (n.points || 40) + m.level * 10; }
+  function fieldList() {
+    var fields = [], ids = {};
+    S.links.forEach(function (l) { ids[l[0]] = 1; ids[l[1]] = 1; });
+    var list = Object.keys(ids);
+    function linked(a, b) { return S.links.some(function (l) {
+      return (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a); }); }
+    for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++)
+      for (var k = j + 1; k < list.length; k++) {
+        var a = list[i], b = list[j], c = list[k];
+        if (linked(a,b) && linked(b,c) && linked(a,c)) fields.push([a,b,c]);
+      }
+    return fields;
+  }
+  function fieldPoints(f) {
+    return f.reduce(function (sum, id) { var n = node(id); return sum + (n ? marcoPoints(n) : 0); }, 0);
+  }
+  function conquestPoints() {
+    var p = 0;
+    Object.keys(S.marcos).forEach(function (id) {
+      if (S.marcos[id].owner === S.nation && S.nation) { var n = node(id); if (n) p += marcoPoints(n); }
+    });
+    fieldList().forEach(function (f) { p += fieldPoints(f); });
+    return p;
+  }
+
   var COMPANIONS = [
     { id:'knight', name:'Cavaleira', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp', bonus:'−25% do dano recebido', def:0.25, atk:3 },
     { id:'mage',   name:'Maga',      img:'companion_mage.webp',   portrait:'companion_mage_portrait.webp',   bonus:'+7 de dano por golpe',   def:0,    atk:7 },
@@ -202,6 +274,7 @@
       inv:{ wood:0, stone:0, iron:0, herb:0, crystal:0, planks:0, bricks:0, ingot:0, potion:1, ration:2 },
       buildings:[], sites:[], cooldowns:{}, progress:{ collect5:0, win3:0, build1:0, site1:0 },
       claimedMissions:[], rivals:{ Kael:180, Lyra:240, Bram:130 }, rivalTs:Date.now(),
+      nation:null, marcos:{}, keys:{}, links:[], discovered:{},
       produceTs:Date.now(), expedition:null, log:[]
     };
   }
@@ -217,6 +290,10 @@
   if (!S.buildings) S.buildings = [];
   if (!S.claimedMissions) S.claimedMissions = [];
   if (!S.log) S.log = [];
+  if (!S.marcos) S.marcos = {};
+  if (!S.keys) S.keys = {};
+  if (!S.links) S.links = [];
+  if (!S.discovered) S.discovered = {};
   if (S.hero !== 'f') S.hero = 'm'; // save antigo: masculino
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
@@ -285,6 +362,7 @@
       var b = BUILDINGS.filter(function (x) { return x.id === bid; })[0]; if (b) p += b.points;
     });
     S.sites.forEach(function (sid) { var n = node(sid); if (n) p += n.points; });
+    p += conquestPoints();
     return p;
   }
   function addLog(html) {
@@ -326,13 +404,13 @@
     S.energy -= cost; S.energyTs = Date.now();
     if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
     else { S.pos = n.id; S.heroAt = null; }
-    selectedId = n.id;
+    selectedId = n.id; discover(n);
     addLog('🧭 Você viajou para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡).');
     refreshWorld(); fetchPoisAroundHero();
     return true;
   }
   function startExpedition(n) {
-    var d = distFromHero(n), cost = Math.ceil(energyCost(d) / 2);
+    var d = distFromHero(n), cost = Math.ceil(energyCost(d) / (S.nation === 'pelagia' ? 4 : 2));
     if (S.energy < cost) { toast('⚡ Energia insuficiente para a expedição.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
     var secs = Math.max(15, Math.min(180, Math.round(d / 8)));
@@ -352,7 +430,7 @@
     S.expedition = null;
     if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
     else { S.pos = n.id; S.heroAt = null; }
-    selectedId = n.id;
+    selectedId = n.id; discover(n);
     refreshWorld(); fetchPoisAroundHero();
     addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
     toast('Você chegou a ' + n.name, 'ui_map_compass.webp');
@@ -360,10 +438,17 @@
     /* Chegou: abre o cartão do local na hora, para agir sem caçar o ícone. */
     openSheet('node');
   }
+  function discover(n) {
+    if (!n || !n.id || S.discovered[n.id]) return;
+    S.discovered[n.id] = 1;
+    var bonus = S.nation === 'tawara' ? 15 : 10;
+    S.gold += bonus;
+    addLog('🧭 Descoberta: <b>' + esc(n.name) + '</b> +' + bonus + ' de ouro.');
+  }
   function collect(n) {
     var now = Date.now();
     if ((S.cooldowns[n.id] || 0) > now) { toast('⏳ Este ponto precisa se recuperar um pouco.'); return; }
-    var q = n.res === 'ration' ? 1 : 2 + Math.floor(Math.random() * 3);
+    var q = n.res === 'ration' ? 1 : 2 + Math.floor(Math.random() * 3) + (S.nation === 'zahara' ? 1 : 0);
     S.inv[n.res] += q; S.cooldowns[n.id] = now + 60000;
     S.progress.collect5++;
     gainXp(6);
@@ -420,6 +505,29 @@
       addLog('🏰 <b>' + n.name + '</b> agora é seu! +' + n.points + ' pontos de território.');
       toast(n.name + ' conquistado!', n.img);
     });
+  }
+  function dominateMarco(n) {
+    var ms = marcoState(n);
+    var foe = { name:'Guardião do marco', hp: 40 + ms.level * 30, atk: 6 + ms.level * 4,
+      xp: 20 + ms.level * 10, gold: 15 + ms.level * 10, img:'ui_marcadores_especiais_pvp.webp' };
+    battle(foe, 'Guardião de ' + n.name, function () {
+      var was = ms.owner;
+      ms.owner = S.nation; ms.level = Math.max(1, ms.level - 1);
+      ms.decayAt = Date.now() + (S.nation === 'eldana' ? 6 : 3) * 24 * 3600 * 1000;
+      S.links = S.links.filter(function (l) { return l[0] !== n.id && l[1] !== n.id || was === S.nation; });
+      addLog('🏰 <b>' + esc(n.name) + '</b> agora é de <b>' + myNation().name + '</b>!');
+      toast('🏰 Marco conquistado!', myNation().crest);
+      save(); render(); drawConquest();
+    });
+  }
+  function reinforceMarco(n) {
+    if (S.gold < 20) { toast('🪙 Ouro insuficiente (20).'); return; }
+    var ms = marcoState(n);
+    if (ms.level >= 5) { toast('🛡️ Marco já está no nível máximo (5).'); return; }
+    S.gold -= 20; ms.level++;
+    ms.decayAt = Date.now() + (S.nation === 'eldana' ? 6 : 3) * 24 * 3600 * 1000;
+    addLog('🛡️ <b>' + esc(n.name) + '</b> reforçado para o nível ' + ms.level + '.');
+    save(); render();
   }
   function rest() {
     if (S.hp >= maxHp()) { toast('Você já está com a vida cheia.'); return; }
@@ -499,14 +607,15 @@
   //   ui_menu_compendio.webp · ui_menu_wiki.webp · ui_menu_configuracoes.webp
   var MENU = [
     { id:'personagem',     label:'Personagem',     img:'hero_m01.webp',           slot:'ui_menu_personagem.webp',     portrait:true },
-    { id:'inventario',     label:'Inventário',     img:'item_chest.webp',         slot:'ui_menu_inventario.webp' },
-    { id:'equipamento',    label:'Equipamento',    img:'equip_sword.webp',        slot:'ui_menu_equipamento.webp' },
-    { id:'construir',      label:'Construir',      img:'build_sawmill.webp',      slot:'ui_menu_construir.webp' },
-    { id:'missoes',        label:'Missões',        img:'scenery_signpost.webp',   slot:'ui_menu_missoes.webp' },
-    { id:'classificacoes', label:'Classificações', img:'guild_trophy.webp',       slot:'ui_menu_classificacoes.webp' },
-    { id:'compendio',      label:'Compêndio',      img:'ui_map_compass.webp',     slot:'ui_menu_compendio.webp' },
-    { id:'wiki',           label:'Wiki',           img:'scenery_signpost.webp',   slot:'ui_menu_wiki.webp' },
-    { id:'configuracoes',  label:'Configurações',  img:'marker_player_flag.webp', slot:'ui_menu_configuracoes.webp' }
+    { id:'inventario',     label:'Inventário',     img:'ui_menu_inventario.webp' },
+    { id:'equipamento',    label:'Equipamento',    img:'ui_menu_habilidades.webp' },
+    { id:'construir',      label:'Construir',      img:'ui_menu_forja.webp' },
+    { id:'missoes',        label:'Missões',        img:'ui_menu_missoes.webp' },
+    { id:'classificacoes', label:'Classificações', img:'ui_menu_aventura.webp' },
+    { id:'compendio',      label:'Compêndio',      img:'ui_outros_mapa.webp' },
+    { id:'wiki',           label:'Wiki',           img:'ui_servicos_quadro.webp' },
+    { id:'nacoes',         label:'Nações',         img:'ui_menu_guilda.webp' },
+    { id:'configuracoes',  label:'Configurações',  img:'ui_menu_config.webp' }
   ];
 
   var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial', service:'Serviço', travel:'Destino' };
@@ -574,6 +683,7 @@
     else if (sheet === 'wiki') html += sheetWiki();
     else if (sheet === 'configuracoes') html += sheetConfig();
     else if (sheet === 'diario') html += sheetDiario();
+    else if (sheet === 'nacoes') html += sheetNacoes();
     c.innerHTML = html;
     bindActions(c);
   }
@@ -674,6 +784,26 @@
         '<small>' + esc(n.boss.kind) + ' · raridade <b>Chefe</b> · Vida ' + n.boss.hp + ' · ataque ' + n.boss.atk +
         ' · recompensa ' + n.boss.gold + ' ouro, ' + n.boss.xp + ' XP · não renasce: conquista única</small></div></div>';
     }
+    if (isMarco(n)) {
+      var ms = marcoState(n), mo = nation(ms.owner);
+      html += '<div class="boss-row"><img src="' + ART + (mo ? mo.crest : 'ui_marcadores_especiais_ponto_interesse.webp') + '" alt="">' +
+        '<div class="grow"><b>Marco ' + (mo ? 'de <span style="color:' + mo.color + '">' + mo.name + '</span>' : 'neutro') +
+        ' · nível ' + ms.level + '</b><small>' + marcoPoints(n) + ' pts · suas chaves: ' + (S.keys[n.id] || 0) +
+        (mo ? ' · decai em ' + fmtSecs((ms.decayAt - Date.now()) / 1000) : ' · domine para a sua nação') +
+        '</small></div></div>';
+      if (here && S.nation && ms.owner === S.nation) {
+        var targets = allNodes().filter(function (t) {
+          return t.id !== n.id && isMarco(t) && marcoState(t).owner === S.nation &&
+            (S.keys[t.id] || 0) > 0 && !S.links.some(function (l) {
+              return (l[0] === n.id && l[1] === t.id) || (l[0] === t.id && l[1] === n.id); });
+        });
+        targets.forEach(function (t) {
+          var td = Math.round(haversineM(nodePos(n), nodePos(t)));
+          html += '<button class="btn btn-ghost btn-block" data-link="' + t.id + '" type="button">' +
+            '🔗 Ligar elo a ' + esc(t.name) + ' (' + td + ' m · ' + Math.ceil(td / 50) + '⚡ · usa 1 chave)</button>';
+        });
+      }
+    }
     if (S.expedition) {
       html += '<p class="muted">🧭 Expedição a caminho de <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') +
         '</b> — aguarde a chegada para agir.</p>';
@@ -716,6 +846,21 @@
         html += '<button class="btn btn-yellow btn-block" data-open="construir" type="button">' +
           '🏗️ Construir no seu território</button>';
       }
+      if (isMarco(n) && S.level >= 3 && !S.nation) {
+        html += '<button class="btn btn-yellow btn-block" data-open="nacoes" type="button">' +
+          '🏳️ Jure lealdade a uma nação para disputar marcos</button>';
+      }
+      if (isMarco(n) && S.nation) {
+        var ms2 = marcoState(n);
+        if (ms2.owner !== S.nation) {
+          html += '<button class="btn btn-yellow btn-block" data-act="dominate" type="button">' +
+            '⚔️ Dominar marco para ' + myNation().name + ' (guardião nível ' + ms2.level + ')</button>';
+        } else {
+          html += '<div class="btn-row">' +
+            '<button class="btn btn-ghost" data-act="key" type="button">🔑 Pegar chave (' + (S.keys[n.id] || 0) + ')</button>' +
+            '<button class="btn btn-ghost" data-act="reinforce" type="button">🛡️ Reforçar (20 ouro)</button></div>';
+        }
+      }
       if (n.type === 'camp') {
         html += '<button class="btn btn-primary btn-block" data-act="rest" type="button">' +
           '🔥 Descansar (restaura a vida)</button>' +
@@ -728,6 +873,31 @@
       '<button class="btn btn-ghost" data-act="ration" type="button"><img src="' + ART + 'item_travel_ration.webp" alt="">Ração +60⚡ (' + S.inv.ration + ')</button>' +
       '<button class="btn btn-ghost" data-act="potion" type="button"><img src="' + ART + 'item_potion_hp.webp" alt="">Poção +50❤️ (' + S.inv.potion + ')</button>' +
       '</div>';
+    return html;
+  }
+
+  function sheetNacoes() {
+    var mine = myNation();
+    var html = screenHead('Nações') +
+      '<p class="muted">Uma nação para cada continente. Níveis 1 e 2 são aprendizado; ' +
+      'no <b>nível 3</b> você jura lealdade e entra na disputa por marcos, elos e campos. ' +
+      'Sem temporadas: o mundo é contínuo.</p>';
+    if (mine) html += '<div class="stat-line"><span>Sua nação</span><b style="color:' + mine.color + '">' +
+      mine.name + ' · ' + mine.continent + '</b></div>' +
+      '<div class="stat-line"><span>🏰 Pontos de conquista</span><b>' + conquestPoints() + ' pts</b></div>' +
+      '<div class="stat-line"><span>🔺 Campos fechados</span><b>' + fieldList().length + '</b></div>';
+    else if (S.level < 3) html += '<p class="muted">🔒 Você está no nível ' + S.level +
+      '. Alcance o nível 3 para jurar lealdade a uma nação.</p>';
+    NATIONS.forEach(function (n) {
+      html += '<div class="row"><img src="' + ART + n.crest + '" alt="">' +
+        '<div class="grow"><b style="color:' + n.color + '">' + n.name + '</b> <small>' + n.continent + '</small>' +
+        '<small><i>“' + n.motto + '”</i></small><small>' + n.lore + '</small>' +
+        '<small>Bônus: <b>' + n.bonus + '</b></small></div>' +
+        (n.sealed ? '<span class="tag">Selada 🔒</span>'
+          : mine && mine.id === n.id ? '<span class="tag">Sua nação ✅</span>'
+          : S.level >= 3 ? '<button class="btn btn-primary" data-nation="' + n.id + '" type="button">Jurar</button>'
+          : '<span class="tag">Nv. 3</span>') + '</div>';
+    });
     return html;
   }
 
@@ -996,6 +1166,14 @@
     return html + '</tbody></table></div>';
   }
   var WIKI = [
+    { cat:'Nações e conquista', items:[
+      { id:'nacoes', icon:'🏳️', title:'As Nações', sub:'Tawara, Eldana, Hikaria, Zahara, Pelagia e a selada Glacien',
+        body:'<p>Uma nação para cada continente. Níveis 1 e 2 são aprendizado; no <b>nível 3</b> você jura lealdade em Menu → Nações. Cada nação tem cor, brasão, lema e um bônus lateral — nenhuma é a “certa”. Glacien (Antártida) é selada: evento futuro.</p>' },
+      { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
+        body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
+      { id:'exploracao', icon:'🧭', title:'Exploração e descoberta', sub:'O mundo existe; você descobre',
+        body:'<p>Nem tudo aparece ao redor do herói: pontos surgem a partir de ~500 m conforme você explora. Primeira visita a um lugar paga bônus de descoberta. Pressione o mapa para marcar um destino livre e viajar.</p>' }
+    ]},
     { cat:'🌱 Começando', items:[
       { id:'comecar', icon:'🌱', title:'Como começar', sub:'O básico em um minuto',
         body:'<p>O <b>2Horizon</b> é um RPG de mapa para jogar de casa: seu herói virtual anda pelo mapa real, você não precisa sair nem andar na rua.</p>' +
@@ -1188,10 +1366,36 @@
       '<div id="wiki-list">' + wikiListHtml(wikiQuery) + '</div>';
   }
 
+  function addConquestLayers() {
+    if (!map || map.getSource('conquest')) return;
+    map.addSource('conquest', { type:'geojson', data:{ type:'FeatureCollection', features:[] } });
+    map.addLayer({ id:'conquest-fill', type:'fill', source:'conquest',
+      filter:['==', ['geometry-type'], 'Polygon'],
+      paint:{ 'fill-color':['get','color'], 'fill-opacity':0.22 } });
+    map.addLayer({ id:'conquest-line', type:'line', source:'conquest',
+      paint:{ 'line-color':['get','color'], 'line-width':2.5, 'line-opacity':0.9 } });
+  }
+  function drawConquest() {
+    if (!map || !mapReady || !map.getSource('conquest')) return;
+    var color = myNation() ? myNation().color : '#e8c15a', feats = [];
+    S.links.forEach(function (l) {
+      var a = node(l[0]), b = node(l[1]); if (!a || !b) return;
+      var pa = nodePos(a), pb = nodePos(b);
+      feats.push({ type:'Feature', properties:{ color:color },
+        geometry:{ type:'LineString', coordinates:[[pa.lng,pa.lat],[pb.lng,pb.lat]] } });
+    });
+    fieldList().forEach(function (f) {
+      var pts = f.map(function (id) { var p = nodePos(node(id)); return [p.lng, p.lat]; });
+      pts.push(pts[0]);
+      feats.push({ type:'Feature', properties:{ color:color },
+        geometry:{ type:'Polygon', coordinates:[pts] } });
+    });
+    map.getSource('conquest').setData({ type:'FeatureCollection', features:feats });
+  }
   function render() {
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
     if (sheet) renderSheet();
-    updateHeroMarker(); drawExpeditionRoute();
+    updateHeroMarker(); drawExpeditionRoute(); drawConquest();
   }
   function renderLog() { if (sheet === 'diario') renderSheet(); }
   function renderExpedition() {
@@ -1253,6 +1457,10 @@
         else if (act === 'claim') claimSite(n);
         else if (act === 'rest') rest();
         else if (act === 'service') useService(n);
+        else if (act === 'dominate') dominateMarco(n);
+        else if (act === 'key') { S.keys[n.id] = Math.min(5, (S.keys[n.id] || 0) + 1);
+          addLog('🔑 Chave de <b>' + esc(n.name) + '</b> (' + S.keys[n.id] + '/5).'); save(); render(); }
+        else if (act === 'reinforce') reinforceMarco(n);
         else if (act === 'ration') useItem('ration');
         else if (act === 'potion') useItem('potion');
         else if (act === 'reset-spawn') {
@@ -1282,6 +1490,33 @@
       b.addEventListener('click', function () {
         S.hero = b.dataset.hero === 'f' ? 'f' : 'm';
         save(); render();
+      });
+    });
+    root.querySelectorAll('[data-nation]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var n = nation(b.dataset.nation);
+        if (!n || n.sealed || S.level < 3) return;
+        if (S.nation && !confirm('Trocar de nação? Seus elos caem e os marcos ficam com a antiga nação.')) return;
+        S.nation = n.id; S.links = [];
+        addLog('🏳️ Juramento feito: você agora luta por <b>' + n.name + '</b> (' + n.continent + ').');
+        toast('🏳️ ' + n.name + ' recebe você!', n.crest);
+        save(); render();
+      });
+    });
+    root.querySelectorAll('[data-link]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var from = node(selectedId), to = node(b.dataset.link);
+        if (!from || !to || (S.keys[to.id] || 0) < 1) return;
+        var td = haversineM(nodePos(from), nodePos(to));
+        var cost = Math.ceil(td / 50);
+        if (S.energy < cost) { toast('⚡ Energia insuficiente para o elo (' + cost + '⚡).'); return; }
+        S.energy -= cost; S.keys[to.id]--;
+        S.links.push([from.id, to.id]);
+        var fields = fieldList();
+        addLog('🔗 Elo criado: <b>' + esc(from.name) + '</b> ↔ <b>' + esc(to.name) + '</b>.' +
+          (fields.length ? ' Campos fechados: <b>' + fields.length + '</b>.' : ''));
+        toast('🔗 Elo criado!', 'ui_marcadores_especiais_pvp.webp');
+        save(); render(); drawConquest();
       });
     });
     root.querySelectorAll('[data-companion]').forEach(function (b) {
@@ -1367,19 +1602,19 @@
      e mercearia continuam spawn de ração. Oficina mantém o spawn de
      ferro e ganha o serviço de forja no mesmo ponto. */
   var POI_CATEGORIES = [
-    { key:'hospital', label:'Hospital / clínica', service:'heal', img:'item_potion_hp.webp',
+    { key:'hospital', label:'Hospital / clínica', service:'heal', img:'place_loja_pocoes.webp',
       test:function (t) { return /^(hospital|clinic|doctors)$/.test(t.amenity || ''); } },
-    { key:'delegacia', label:'Delegacia', service:'patrol', img:'marker_player_flag.webp',
+    { key:'delegacia', label:'Delegacia', service:'patrol', img:'place_torre_vigia.webp',
       test:function (t) { return t.amenity === 'police'; } },
-    { key:'hotel', label:'Hotel / pousada', service:'rest', img:'scenery_tent.webp',
+    { key:'hotel', label:'Hotel / pousada', service:'rest', img:'place_acampamento_tenda.webp',
       test:function (t) { return /^(hotel|hostel|guest_house)$/.test(t.tourism || ''); } },
-    { key:'escola', label:'Escola / universidade', service:'train', img:'scenery_signpost.webp',
+    { key:'escola', label:'Escola / universidade', service:'train', img:'place_campo_treinamento.webp',
       test:function (t) { return /^(school|university|college)$/.test(t.amenity || ''); } },
-    { key:'biblioteca', label:'Biblioteca / museu', service:'study', img:'build_sanctuary.webp',
+    { key:'biblioteca', label:'Biblioteca / museu', service:'study', img:'place_quadro_missoes.webp',
       test:function (t) { return t.amenity === 'library' || t.tourism === 'museum'; } },
-    { key:'ginastica', label:'Estádio / ginásio', service:'gym', img:'equip_shield.webp',
+    { key:'ginastica', label:'Estádio / ginásio', service:'gym', img:'place_campo_treinamento.webp',
       test:function (t) { return /^(stadium|sports_centre|fitness_centre)$/.test(t.leisure || ''); } },
-    { key:'mercado', label:'Mercado / shopping', service:'market', img:'item_chest.webp',
+    { key:'mercado', label:'Mercado / shopping', service:'market', img:'place_barraca_mercado.webp',
       test:function (t) { return /^(mall|supermarket)$/.test(t.shop || '') || t.amenity === 'marketplace'; } },
     { key:'comida', label:'Bar / restaurante', spawn:'comida',
       test:function (t) { return /^(bar|pub|restaurant|cafe|fast_food|biergarten)$/.test(t.amenity || ''); } },
@@ -1570,7 +1805,8 @@
     { res:'stone', name:'Afloramento de Pedra' }, { res:'iron', name:'Veio de Ferro' },
     { monster:'goblin' }, { res:'herb', name:'Clareira de Ervas' },
     { monster:'slime' }, { res:'crystal', name:'Veio de Cristal' },
-    { monster:'wolf' }, { res:'stone', name:'Pedreira' }
+    { monster:'wolf' }, { res:'stone', name:'Pedreira' },
+    { monster:'boar' }, { monster:'mushroom' }, { res:'herb', name:'Clareira de Ervas' }
   ];
   function generateWorldNodes() {
     var h = heroPos(), stepLat = 0.0024;
@@ -1687,7 +1923,9 @@
       var f = document.getElementById('map-fallback');
       if (f) f.hidden = true;
       addRouteLayers();
+      addConquestLayers();
       drawExpeditionRoute();
+      drawConquest();
     });
     map.on('error', function () { if (!mapReady) showFallback(); });
     allNodes().forEach(addNodeMarker);

@@ -1,5 +1,26 @@
 # Changelog
 
+## Nações e conquista de territórios + packs de arte — 2027-01-01
+- **Nations** (Director's design): one nation per real continent —
+  **Tawara** (América), **Eldana** (Europa), **Hikaria** (Ásia),
+  **Zahara** (África), **Pelagia** (Oceania) and sealed **Glacien**
+  (Antártida, future event). Levels 1-2 are learning; at **level 3**
+  the player swears loyalty (Menu → Nações) with crest, color, motto,
+  lore and a lateral bonus per nation.
+- **Territory conquest** (Ingress-inspired, own identity, competitive):
+  real important places and special sites are **marcos** owned by a
+  nation (simulated rivals for now), with level and decay; dominate by
+  defeating the guardian, collect **keys** at your marcos, create
+  **links** between them, and three linked marcos close a **field**
+  painted on the map in the nation's color, worth points. **No
+  seasons** (Director's call): the world is continuous, ranking is
+  live. Exploration discovery bonus on first visit.
+- **Art packs** delivered by the Director (UI, items, buildings/places,
+  monsters, characters), audited (real transparency), standardized to
+  WebP in `public/art/` and applied: new monster/ companion art, menu
+  icons, POI place art, nation crests. Wiki updated with nations,
+  conquest and exploration guides.
+
 ## Arte lote 1 refeita — herói, heroína e companheiras — 2027-01-01
 - New Mushoku-style character art delivered by the Director as variant
   sheets; the circular navy-framed portrait sheet was chosen as the single

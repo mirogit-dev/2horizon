@@ -183,3 +183,20 @@ territory → claim special sites → ranking points → rivals dispute everythi
   Wiki in the same change.** If a number, rule or system changes and the
   Wiki would become wrong or incomplete, fixing the Wiki is part of that
   change, not a follow-up.
+
+
+## Nations and territory conquest (2027-01-01)
+
+- One nation per real continent: **Tawara** (América), **Eldana**
+  (Europa), **Hikaria** (Ásia), **Zahara** (África), **Pelagia**
+  (Oceania); **Glacien** (Antártida) is sealed for a future event.
+  Levels 1-2 are learning; the player chooses a nation at **level 3**.
+  Nation bonuses are lateral, never raw power.
+- Competitive map control inspired by Ingress: important real places
+  and special sites are **marcos** owned by nations; players dominate
+  marcos, collect keys, link marcos and close triangular **fields**
+  claimed for their nation, painted on the map. Marcos decay without
+  care. **No seasons** — the world is continuous and ranking is live.
+- Exploration is rewarded: points are discovered by exploring (from
+  ~500 m), first visits pay a discovery bonus, remote places matter.
+  Not everything spawns around the player.
