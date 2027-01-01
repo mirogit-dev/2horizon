@@ -235,8 +235,34 @@
       area += xy[i][0] * xy[j][1] - xy[j][0] * xy[i][1]; }
     return Math.abs(area / 2);
   }
-  /* Regra do Diretor: região fechada vale 2 pontos por km² para a nação. */
-  function fieldPoints(f) { return Math.round(fieldAreaKm2(f) * 2); }
+  /* Regra do Diretor: região fechada vale 2 pontos por km² para a nação.
+     Sobrepor o domínio de Casa da mesma nação: 1,5x por Casa sobreposta.
+     Só Casa gera bônus; o resto pode sobrepor sem bônus. */
+  function pointInField(p, f) {
+    var pts = f.map(anchorPos); if (pts.some(function (x) { return !x; })) return false;
+    var inside = false;
+    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      var xi = pts[i].lng, yi = pts[i].lat, xj = pts[j].lng, yj = pts[j].lat;
+      if (((yi > p.lat) !== (yj > p.lat)) &&
+          (p.lng < (xj - xi) * (p.lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function fieldCasas(f) {
+    if (!S.nation) return 0;
+    var count = 0;
+    (S.buildings || []).filter(function (x) { return x.id === 'camp'; }).forEach(function (c) {
+      if (pointInField(c, f)) count++;
+    });
+    (S.rivalBuildings || []).filter(function (x) {
+      return x.id === 'camp' && x.nation === S.nation;
+    }).forEach(function (c) { if (pointInField(c, f)) count++; });
+    return count;
+  }
+  function fieldPoints(f) {
+    var mult = Math.pow(1.5, fieldCasas(f));
+    return Math.round(fieldAreaKm2(f) * 2 * mult);
+  }
   function conquestPoints() {
     var p = 0;
     Object.keys(S.marcos).forEach(function (id) {
