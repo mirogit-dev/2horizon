@@ -104,6 +104,8 @@
      bar/restaurante, igreja, farmácia etc. viram pontos fixos de recurso
      ou monstro — quem aprende os lugares joga com estratégia. */
   var POI_NODES = [];
+  var WORLD_NODES = []; // spawns do mundo ao redor do herói (raio de 500 m+)
+  var TRAVEL_NODE = null; // destino marcado pressionando o mapa
   var POI_CACHE_PREFIX = '2horizon-poi-v2:';
 
   /* Serviços de lugares reais: o ponto deixa de ser só coleta e vira
@@ -151,7 +153,7 @@
     if (sv.iron) parts.push(sv.iron + '× Ferro');
     return parts.length ? parts.join(' + ') : 'grátis';
   }
-  function allNodes() { return NODES.concat(POI_NODES); }
+  function allNodes() { var a = NODES.concat(POI_NODES, WORLD_NODES); if (TRAVEL_NODE) a.push(TRAVEL_NODE); return a; }
 
   var COMPANIONS = [
     { id:'knight', name:'Cavaleira', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp', bonus:'−25% do dano recebido', def:0.25, atk:3 },
@@ -231,7 +233,7 @@
   }
   function spawnCenter() { return S.spawn || { lat: CENTER[0], lng: CENTER[1] }; }
   function nodePos(n) {
-    if (n.poi) return { lat: n.lat, lng: n.lng }; // lugar real: posição própria
+    if (n.poi || n.world || n.type === 'travel') return { lat: n.lat, lng: n.lng }; // posição própria
     var c = spawnCenter();
     return { lat: c.lat + (n.lat - CENTER[0]), lng: c.lng + (n.lng - CENTER[1]) };
   }
@@ -248,7 +250,7 @@
       Math.cos(pa.lat*Math.PI/180)*Math.cos(pb.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
     return Math.round(2 * R * Math.asin(Math.sqrt(h)));
   }
-  function heroPos() { return expeditionPos() || nodePos(node(S.pos) || node('camp')); }
+  function heroPos() { return expeditionPos() || S.heroAt || nodePos(node(S.pos) || node('camp')); }
   function distFromHero(n) { return haversineM(heroPos(), nodePos(n)); }
   function energyCost(m) { return Math.ceil(m / 10); }
   function tickEnergy() {
@@ -318,31 +320,40 @@
 
   // ---------- Ações ----------
   function travel(n, viaExpedition) {
-    var d = dist(node(S.pos), n), cost = energyCost(d);
+    var d = distFromHero(n), cost = energyCost(d);
     if (viaExpedition) cost = Math.ceil(cost / 2);
     if (S.energy < cost) { toast('⚡ Energia insuficiente — descanse ou use uma ração (+60).'); return false; }
     S.energy -= cost; S.energyTs = Date.now();
-    S.pos = n.id; selectedId = n.id;
+    if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
+    else { S.pos = n.id; S.heroAt = null; }
+    selectedId = n.id;
     addLog('🧭 Você viajou para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡).');
+    refreshWorld(); fetchPoisAroundHero();
     return true;
   }
   function startExpedition(n) {
-    var d = dist(node(S.pos), n), cost = Math.ceil(energyCost(d) / 2);
+    var d = distFromHero(n), cost = Math.ceil(energyCost(d) / 2);
     if (S.energy < cost) { toast('⚡ Energia insuficiente para a expedição.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
     var secs = Math.max(15, Math.min(180, Math.round(d / 8)));
     var now = Date.now();
-    S.expedition = { from: S.pos, to: n.id, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
+    S.expedition = { from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
     addLog('🧭 Expedição para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
     save(); closeSheet(); render();
     if (map) {
-      var a = nodePos(node(S.expedition.from)), b = nodePos(n);
+      var a = S.expedition.fromPos || nodePos(node(S.expedition.from)), b = nodePos(n);
       map.fitBounds([[a.lng, a.lat], [b.lng, b.lat]], { padding: 70, maxZoom: 15 });
     }
   }
   function finishExpedition() {
-    var n = node(S.expedition.to); S.expedition = null;
-    S.pos = n.id; selectedId = n.id;
+    var n = node(S.expedition.to) || TRAVEL_NODE ||
+      { id:'travel-point', type:'travel', name:S.expedition.toName || 'Ponto escolhido',
+        lat:S.expedition.toPos.lat, lng:S.expedition.toPos.lng, img:'marker_player_flag.webp' };
+    S.expedition = null;
+    if (n.type === 'travel') { S.heroAt = { lat: n.lat, lng: n.lng }; }
+    else { S.pos = n.id; S.heroAt = null; }
+    selectedId = n.id;
+    refreshWorld(); fetchPoisAroundHero();
     addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
     toast('Você chegou a ' + n.name, 'ui_map_compass.webp');
     save(); render();
@@ -498,7 +509,7 @@
     { id:'configuracoes',  label:'Configurações',  img:'marker_player_flag.webp', slot:'ui_menu_configuracoes.webp' }
   ];
 
-  var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial', service:'Serviço' };
+  var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial', service:'Serviço', travel:'Destino' };
   var COMPANION_LINES = {
     knight: '“Atrás do meu escudo, você está seguro. Para onde vamos?”',
     mage: '“Sinto cristais por perto… ou é só o meu entusiasmo. Vamos explorar!”',
@@ -598,7 +609,7 @@
   }
 
   function sheetNode(n) {
-    var here = S.pos === n.id, d = dist(node(S.pos), n), cost = energyCost(d);
+    var d = distFromHero(n), cost = energyCost(d), here = d < 30 && !S.expedition;
     var owned = n.type === 'site' && S.sites.indexOf(n.id) >= 0;
     var dead = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
     var html = '<div class="entity-head">' +
@@ -664,7 +675,7 @@
         ' · recompensa ' + n.boss.gold + ' ouro, ' + n.boss.xp + ' XP · não renasce: conquista única</small></div></div>';
     }
     if (S.expedition) {
-      html += '<p class="muted">🧭 Expedição a caminho de <b>' + esc(node(S.expedition.to).name) +
+      html += '<p class="muted">🧭 Expedição a caminho de <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') +
         '</b> — aguarde a chegada para agir.</p>';
     } else if (!here) {
       if (d > 300) {
@@ -1010,6 +1021,7 @@
     { cat:'🧭 Explorando o mapa', items:[
       { id:'viajar-expedicao', icon:'🧭', title:'Viajar × Expedição', sub:'Ir agora ou mandar o herói sozinho',
         body:'<p>Para destinos de até <b>300 m</b>, você <b>viaja na hora</b> pagando o custo cheio de energia.</p>' +
+          '<p><b>Pressione e segure qualquer ponto do mapa</b> para marcar um destino livre e viajar até lá. Ao chegar, novos pontos de coleta, monstros e lugares reais aparecem ao redor do herói — sempre há o que fazer a até <b>500 m</b>.</p>' +
           '<p>Acima de 300 m abre a <b>expedição</b>: custa <b>metade da energia</b> e o herói caminha sozinho pela rota desenhada no mapa, no ritmo certinho do cronômetro (de <b>15 s a 3 min</b>, conforme a distância). Ao chegar, o cartão do local abre automaticamente.</p>' +
           '<ul><li>Durante a expedição você pode fechar o jogo: ao voltar, o herói está no ponto certo da rota — ou já chegou.</li>' +
           '<li><b>Cancelar</b> faz o herói voltar ao ponto de partida, mas a energia gasta <b>não volta</b>.</li>' +
@@ -1188,7 +1200,7 @@
     var left = Math.max(0, S.expedition.endsAt - Date.now());
     var pctDone = Math.min(100, 100 - (left / S.expedition.total) * 100);
     bar.hidden = false;
-    bar.innerHTML = '<span>🧭 Expedição para <b>' + esc(node(S.expedition.to).name) + '</b> · ' +
+    bar.innerHTML = '<span>🧭 Expedição para <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') + '</b> · ' +
       Math.ceil(left / 1000) + 's</span><span class="track"><i style="width:' + pctDone + '%"></i></span>' +
       '<button id="exp-cancel" type="button">Cancelar</button>';
     document.getElementById('exp-cancel').addEventListener('click', function () {
@@ -1381,6 +1393,10 @@
       test:function (t) { return /^(park|garden|nature_reserve)$/.test(t.leisure || ''); } },
     { key:'oficina', label:'Oficina / ferraria', spawn:'iron', service:'forge',
       test:function (t) { return !!t.craft || /^(doityourself|hardware|trade)$/.test(t.shop || ''); } },
+    { key:'pedreira', label:'Material de construção', spawn:'stone',
+      test:function (t) { return /^(building_materials|stone|tiles)$/.test(t.shop || '') || t.landuse === 'quarry'; } },
+    { key:'mata', label:'Mata / bosque', spawn:'wood',
+      test:function (t) { return t.natural === 'wood' || t.landuse === 'forest'; } },
     { key:'cemiterio', label:'Cemitério', spawn:'skeleton',
       test:function (t) { return t.amenity === 'grave_yard' || t.landuse === 'cemetery'; } }
   ];
@@ -1435,18 +1451,18 @@
       if (!cat) return;
       var n = poiNodeFrom(el, cat);
       if (!n) return;
-      if (haversineM(center, n) > 1200) return;
+      if (haversineM(center, n) > 800) return;
       (byCat[cat.key] = byCat[cat.key] || []).push(n);
     });
     Object.keys(byCat).forEach(function (k) {
       byCat[k].sort(function (a, b) { return poiHash(a.id) - poiHash(b.id); });
     });
     var chosen = [], perCat = {}, round = 0;
-    while (chosen.length < 18 && round < 4) {
+    while (chosen.length < 24 && round < 5) {
       var added = false;
       POI_CATEGORIES.forEach(function (cat) {
         var list = byCat[cat.key] || [];
-        if (chosen.length >= 18 || (perCat[cat.key] || 0) >= 3) return;
+        if (chosen.length >= 24 || (perCat[cat.key] || 0) >= 4) return;
         for (var i = 0; i < list.length; i++) {
           var cand = list[i];
           if (chosen.indexOf(cand) >= 0) continue;
@@ -1484,17 +1500,27 @@
         JSON.stringify({ ts: Date.now(), nodes: POI_NODES }));
     } catch (e) {}
   }
+  var lastPoiFetch = null, lastPoiFetchTs = 0;
+  function fetchPoisAroundHero() {
+    var h = heroPos();
+    if (lastPoiFetch && haversineM(lastPoiFetch, h) < 350) return;
+    if (Date.now() - lastPoiFetchTs < 45000 && lastPoiFetch) return;
+    fetchPois();
+  }
   function fetchPois() {
     if (!S.spawn || typeof fetch === 'undefined') return;
-    var c = spawnCenter();
-    var around = '(around:1200,' + c.lat + ',' + c.lng + ')';
+    var hp = heroPos();
+    var c = { lat: Math.round(hp.lat * 1000) / 1000, lng: Math.round(hp.lng * 1000) / 1000 };
+    lastPoiFetch = c; lastPoiFetchTs = Date.now();
+    var around = '(around:800,' + c.lat + ',' + c.lng + ')';
     var q = '[out:json][timeout:20];(' +
       'nwr["amenity"~"^(bar|pub|restaurant|cafe|fast_food|biergarten|place_of_worship|pharmacy|grave_yard|school|library|university|college|hospital|clinic|doctors|police|marketplace)$"]' + around + ';' +
-      'nwr["shop"~"^(bakery|supermarket|mall|convenience|greengrocer|chemist|doityourself|hardware|trade)$"]' + around + ';' +
+      'nwr["shop"~"^(bakery|supermarket|mall|convenience|greengrocer|chemist|doityourself|hardware|trade|building_materials|stone|tiles)$"]' + around + ';' +
       'nwr["leisure"~"^(park|garden|nature_reserve|stadium|sports_centre|fitness_centre)$"]' + around + ';' +
       'nwr["tourism"~"^(hotel|hostel|guest_house|museum)$"]' + around + ';' +
       'nwr["craft"]' + around + ';' +
-      'nwr["landuse"="cemetery"]' + around + ';' +
+      'nwr["landuse"~"^(cemetery|quarry|forest)$"]' + around + ';' +
+      'nwr["natural"="wood"]' + around + ';' +
       ');out center tags 400;';
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
@@ -1508,12 +1534,14 @@
       return r.json();
     }).then(function (data) {
       if (timer) clearTimeout(timer);
-      var centerNow = spawnCenter();
-      if (Math.abs(centerNow.lat - c.lat) > 0.0001 || Math.abs(centerNow.lng - c.lng) > 0.0001) return;
       var chosen = selectPoiNodes(data.elements, c);
       if (!chosen.length && POI_NODES.length) return; // mantém o mundo conhecido
+      var keep = POI_NODES.filter(function (old) {
+        return haversineM(heroPos(), old) <= 1100 &&
+          !chosen.some(function (n) { return n.id === old.id; });
+      });
       removePoiMarkers();
-      POI_NODES = chosen;
+      POI_NODES = keep.concat(chosen).slice(0, 36);
       savePoiCache();
       POI_NODES.forEach(addNodeMarker);
       sanitizePosition();
@@ -1529,6 +1557,78 @@
     if (S.expedition && (!node(S.expedition.to) || !node(S.expedition.from || S.pos))) {
       S.expedition = null;
     }
+  }
+
+  /* ----- Mundo ao redor do herói -----
+     Além dos lugares reais, a grade do mundo semeia recursos e
+     monstros determinísticos num raio de ~600 m do herói: explorando
+     o mapa sempre há o que coletar/lutar a até 500 m, mesmo onde o
+     OpenStreetMap é esparso. Mesmo ponto = mesmo spawn, sempre. */
+  var WORLD_KINDS = [
+    { res:'wood', name:'Bosque' }, { res:'stone', name:'Pedreira' },
+    { res:'herb', name:'Clareira de Ervas' }, { res:'wood', name:'Bosque' },
+    { res:'stone', name:'Afloramento de Pedra' }, { res:'iron', name:'Veio de Ferro' },
+    { monster:'goblin' }, { res:'herb', name:'Clareira de Ervas' },
+    { monster:'slime' }, { res:'crystal', name:'Veio de Cristal' },
+    { monster:'wolf' }, { res:'stone', name:'Pedreira' }
+  ];
+  function generateWorldNodes() {
+    var h = heroPos(), stepLat = 0.0024;
+    var stepLng = stepLat / Math.max(0.3, Math.cos(h.lat * Math.PI / 180));
+    var gx0 = Math.floor(h.lng / stepLng), gy0 = Math.floor(h.lat / stepLat);
+    var out = [];
+    for (var gy = gy0 - 3; gy <= gy0 + 3; gy++) {
+      for (var gx = gx0 - 3; gx <= gx0 + 3; gx++) {
+        var id = 'w-' + gx + '-' + gy, hash = poiHash(id);
+        var lat = (gy + 0.2 + (hash % 60) / 100) * stepLat;
+        var lng = (gx + 0.2 + ((hash >> 6) % 60) / 100) * stepLng;
+        var d = haversineM(h, { lat: lat, lng: lng });
+        if (d > 620 || d < 70) continue;
+        var clash = NODES.concat(POI_NODES).some(function (o) {
+          return haversineM(nodePos(o), { lat: lat, lng: lng }) < 85;
+        });
+        if (clash) continue;
+        var kind = WORLD_KINDS[hash % WORLD_KINDS.length];
+        if (kind.monster) {
+          var tpl = node(kind.monster);
+          out.push({ id:id, world:true, type:'monster', name:tpl.name, species:tpl.species,
+            kind:tpl.kind, rarity:tpl.rarity, img:tpl.img, hp:tpl.hp, atk:tpl.atk,
+            xp:tpl.xp, gold:tpl.gold, loot:tpl.loot.slice(), lat:lat, lng:lng, _d:d,
+            desc:'Um ' + tpl.species + ' ronda esta parte do mapa. Derrotado, outro renasce aqui em ' +
+              fmtSecs(rarityOf(tpl).respawn) + '.' });
+        } else {
+          out.push({ id:id, world:true, type:'res', res:kind.res, name:kind.name,
+            img:RES[kind.res].img, lat:lat, lng:lng, _d:d,
+            desc:'Ponto de coleta de ' + RES[kind.res].name + ' descoberto explorando o mapa. ' +
+              'Depois de coletar, recupera em 60 segundos.' });
+        }
+      }
+    }
+    out.sort(function (a, b) { return a._d - b._d; });
+    return out.slice(0, 22);
+  }
+  function refreshWorld() {
+    var fresh = generateWorldNodes();
+    WORLD_NODES.forEach(function (n) {
+      if (!fresh.some(function (f) { return f.id === n.id; }) && nodeMarkers[n.id]) {
+        nodeMarkers[n.id].remove(); delete nodeMarkers[n.id];
+      }
+    });
+    WORLD_NODES = fresh;
+    WORLD_NODES.forEach(addNodeMarker);
+    if (map) updateHeroMarker();
+  }
+  /* Pressionar o mapa marca um destino livre: o cartão mostra distância
+     e custo em valores reais, e o herói viaja ou vai de expedição. */
+  function setTravelDest(lat, lng) {
+    if (S.expedition) { toast('🧭 Expedição em andamento — aguarde a chegada.'); return; }
+    TRAVEL_NODE = { id:'travel-point', type:'travel', name:'Ponto escolhido no mapa',
+      img:'marker_player_flag.webp', lat:lat, lng:lng,
+      desc:'Você marcou este ponto pressionando o mapa. Viaje agora ou mande o herói de expedição — ao chegar, novos pontos aparecem ao redor (até 500 m e além).' };
+    if (nodeMarkers['travel-point']) { nodeMarkers['travel-point'].remove(); delete nodeMarkers['travel-point']; }
+    addNodeMarker(TRAVEL_NODE);
+    selectedId = 'travel-point';
+    openSheet('node'); refreshMarkers();
   }
   function initMap() {
     var retry = document.getElementById('map-retry');
@@ -1551,9 +1651,32 @@
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
     if (map.pitchWithRotate) map.pitchWithRotate.disable();
+    var pressTimer = null, pressStart = null, pressFired = false;
     map.on('click', function (e) {
+      if (pressFired) { pressFired = false; return; }
       if (choosingSpawn) setSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa');
       else if (sheet) closeSheet();
+    });
+    map.on('contextmenu', function (e) {
+      if (!choosingSpawn) setTravelDest(e.lngLat.lat, e.lngLat.lng);
+    });
+    var canvasBox = map.getCanvasContainer();
+    canvasBox.addEventListener('pointerdown', function (e) {
+      pressStart = { x: e.clientX, y: e.clientY };
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(function () {
+        if (choosingSpawn || !pressStart) return;
+        var ll = map.unproject([e.clientX, e.clientY]);
+        pressFired = true;
+        setTravelDest(ll.lat, ll.lng);
+      }, 550);
+    });
+    ['pointermove', 'pointerup', 'pointercancel'].forEach(function (ev) {
+      canvasBox.addEventListener(ev, function (e) {
+        if (ev === 'pointermove' && pressStart &&
+            Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) < 12) return;
+        clearTimeout(pressTimer); pressStart = null;
+      });
     });
     /* Se o estilo/tiles não vierem (rede, WebGL), avisa sem travar o
        jogo: os cartões e o menu continuam utilizáveis. */
@@ -1590,8 +1713,8 @@
   }
   function expeditionPos() {
     if (!S.expedition) return null;
-    var a = nodePos(node(S.expedition.from || S.pos));
-    var b = nodePos(node(S.expedition.to));
+    var a = S.expedition.fromPos || nodePos(node(S.expedition.from || S.pos));
+    var b = S.expedition.toPos || nodePos(node(S.expedition.to));
     var t = expeditionProgress();
     return { lat: a.lat + (b.lat - a.lat) * t, lng: a.lng + (b.lng - a.lng) * t };
   }
@@ -1629,7 +1752,7 @@
       return;
     }
     var a = nodePos(node(S.expedition.from || S.pos));
-    var b = nodePos(node(S.expedition.to));
+    var b = S.expedition.toPos || nodePos(node(S.expedition.to));
     var here = expeditionPos();
     map.getSource('route-remaining').setData(routeData([[a.lng, a.lat], [b.lng, b.lat]]));
     map.getSource('route-done').setData(routeData([[a.lng, a.lat], [here.lng, here.lat]]));
@@ -1680,10 +1803,10 @@
   function setSpawn(lat, lng, label) {
     var snapped = snap(lat, lng);
     S.spawn = { lat: snapped.lat, lng: snapped.lng, label: label };
-    S.pos = 'camp'; selectedId = 'camp'; choosingSpawn = false;
+    S.pos = 'camp'; S.heroAt = null; selectedId = 'camp'; choosingSpawn = false;
     document.getElementById('spawn-modal').hidden = true;
     document.getElementById('spawn-banner').hidden = true;
-    removePoiMarkers(); POI_NODES = [];
+    removePoiMarkers(); POI_NODES = []; lastPoiFetch = null;
     if (map) {
       NODES.forEach(function (n) {
         var p = nodePos(n);
@@ -1756,14 +1879,14 @@
   document.getElementById('hero-cluster').addEventListener('click', function () { openSheet('personagem'); });
   document.getElementById('btn-recenter').addEventListener('click', function () {
     closeSheet();
-    if (map) { var p = nodePos(node(S.pos));
+    if (map) { var p = heroPos();
       map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 450 }); }
   });
   document.getElementById('btn-battle').addEventListener('click', function () {
     var here = node(S.pos);
     var monsters = allNodes().filter(function (n) {
       return n.type === 'monster' && (S.cooldowns[n.id] || 0) <= Date.now();
-    }).sort(function (a, b) { return dist(here, a) - dist(here, b); });
+    }).sort(function (a, b) { return distFromHero(a) - distFromHero(b); });
     if (!monsters.length) { toast('💀 Nenhum monstro vivo por perto — aguarde o renascimento.'); return; }
     selectedId = monsters[0].id;
     focusNode(selectedId);
@@ -1778,7 +1901,7 @@
   if (S.expedition && S.expedition.endsAt <= Date.now()) finishExpedition();
   if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>, visitante! Colete madeira no Bosque, ' +
     'lute com o Goblin e sonhe com a Guilda Antiga. Sem GPS — quem anda é o herói.');
-  initMap(); initSpawn(); render(); save();
+  initMap(); refreshWorld(); initSpawn(); render(); save();
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
