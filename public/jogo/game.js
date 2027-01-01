@@ -1368,7 +1368,7 @@
     return html;
   }
 
-  var COSPLAY_PRICE = 1000; // ouro/mês por avatar cosplay (regra do Diretor)
+  var COSPLAY_PRICE = 12000; // ouro/mês por avatar cosplay (regra do Diretor)
   function cosplayActive(k) {
     return !!(S.cosplayUntil && S.cosplayUntil[k] && S.cosplayUntil[k] > Date.now());
   }
