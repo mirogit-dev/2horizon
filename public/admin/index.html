@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>2Horizon — Admin</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#10122e;color:#eef0ff;padding:20px}
+h1{font-family:Georgia,serif} .card{background:#1b1e3d;border:1px solid #34386b;border-radius:16px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#23265c;border-radius:12px;padding:12px;text-align:center}.stat b{font-size:1.5rem;display:block}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:8px;border-bottom:1px solid #34386b;text-align:left}
+button{background:#f2c94c;border:0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer;margin:2px}
+button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8}button.danger{background:#e05252;color:#fff}
+input{padding:10px;border-radius:10px;border:1px solid #565ca8;background:#14163a;color:#fff}
+.muted{color:#a8add8}.ban{color:#ff9c8a;font-weight:700}
+</style>
+</head>
+<body>
+<h1>👑 2Horizon — Painel do Diretor</h1>
+<p class="muted" id="who">Verificando sessão…</p>
+<div class="card" id="claim" hidden>
+  <h3>Ativar admin</h3>
+  <p class="muted">Entre no jogo com sua conta, volte aqui e cole o código de ativação de uso único.</p>
+  <input id="code" placeholder="Código de ativação"> <button id="claim-btn">Virar admin</button>
+  <p id="claim-msg"></p>
+</div>
+<div class="card"><h3>Estatísticas</h3><div class="grid" id="stats"></div><p class="muted" id="nations"></p></div>
+<div class="card"><h3>Contas</h3><div style="overflow-x:auto"><table id="users">
+<thead><tr><th>Login</th><th>Nível</th><th>Ouro</th><th>Nação</th><th>Constr.</th><th>Último login</th><th>Ações</th></tr></thead>
+<tbody></tbody></table></div></div>
+<script>
+const $=id=>document.getElementById(id);
+async function api(path,opts){const r=await fetch('/api/'+path,Object.assign({credentials:'same-origin',headers:{'content-type':'application/json'}},opts||{}));
+const d=await r.json();if(!r.ok)throw new Error(d.error||'Erro');return d;}
+async function action(username,act,extra){
+  if(!confirm(act+' em '+username+'?'))return;
+  try{const d=await api('admin/action',{method:'POST',body:JSON.stringify(Object.assign({username,action:act},extra||{}))});
+  if(d.recoveryCode)alert('Novo código de recuperação de '+username+':\n\n'+d.recoveryCode);
+  load();}catch(e){alert(e.message);}}
+async function load(){
+  try{const me=await api('me');$('who').textContent=me.user?('Logado como '+me.user.username):'Sem login — entre no jogo primeiro.';}catch(e){}
+  try{const s=await api('admin/stats');$('claim').hidden=true;
+    $('stats').innerHTML=[['Contas',s.users],['Personagens',s.characters],['Ativos 7d',s.active7d],['Construções',s.buildings],['Banidos',s.banned]]
+      .map(x=>'<div class="stat"><b>'+x[1]+'</b>'+x[0]+'</div>').join('');
+    $('nations').textContent='Nações: '+Object.entries(s.nations).map(([k,v])=>k+' '+v).join(' · ');
+  }catch(e){$('claim').hidden=false;$('stats').innerHTML='<p class="muted">'+e.message+'</p>';return;}
+  const d=await api('admin/users');
+  document.querySelector('#users tbody').innerHTML=d.users.map(u=>'<tr><td><b>'+u.username+'</b>'+(u.admin?' 👑':'')+(u.banned?' <span class="ban">BANIDO</span>':'')+
+    '</td><td>'+(u.level??'—')+'</td><td>'+(u.gold??'—')+'</td><td>'+(u.nation||'—')+'</td><td>'+u.buildings+'</td><td>'+
+    (u.lastLoginAt?new Date(u.lastLoginAt).toLocaleDateString('pt-BR'):'—')+'</td><td>'+
+    '<button class="ghost" onclick="editUser(\''+u.username+'\')">Editar</button>'+
+    (u.banned?'<button onclick="action(\''+u.username+'\',\'unban\')">Desbanir</button>'
+             :'<button class="danger" onclick="action(\''+u.username+'\',\'ban\')">Banir</button>')+
+    '<button class="ghost" onclick="action(\''+u.username+'\',\'reset-password\')">Reset senha</button>'+
+    '<button class="ghost" onclick="action(\''+u.username+'\',\'delete-character\')">Zerar personagem</button>'+
+    '<button class="danger" onclick="action(\''+u.username+'\',\'delete\')">Deletar conta</button>'+
+    '</td></tr>').join('');
+}
+window.action=action;
+window.editUser=function(username){
+  const level=prompt('Nível de '+username+' (vazio = manter):');if(level===null)return;
+  const gold=prompt('Ouro de '+username+' (vazio = manter):');if(gold===null)return;
+  const extra={};if(level!=='')extra.level=+level;if(gold!=='')extra.gold=+gold;
+  action(username,'edit',extra);};
+$('claim-btn').onclick=async()=>{try{await api('admin/claim',{method:'POST',body:JSON.stringify({code:$('code').value})});
+  $('claim-msg').textContent='✅ Admin ativado!';load();}catch(e){$('claim-msg').textContent='⚠️ '+e.message;}};
+load();
+</script>
+</body>
+</html>

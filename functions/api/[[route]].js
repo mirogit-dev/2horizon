@@ -31,6 +31,8 @@ async function ensureSchema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL,
       created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY, value TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS saves (
       user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)`)
   ]);
@@ -146,11 +148,29 @@ const WIVES = {
   wife_archer: { atk:5, def:0.10 }
 };
 
+
+async function ensureAdminColumns(db) {
+  const cols = await db.prepare("PRAGMA table_info(users)").all();
+  const names = (cols.results || []).map(c => c.name);
+  if (!names.includes('is_admin'))
+    await db.prepare('ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0').run();
+  if (!names.includes('banned'))
+    await db.prepare('ALTER TABLE users ADD COLUMN banned INTEGER DEFAULT 0').run();
+}
+async function requireAdmin(db, request) {
+  const user = await currentUser(db, request);
+  if (!user) return null;
+  const row = await db.prepare('SELECT is_admin, banned FROM users WHERE id = ?').bind(user.id).first();
+  return row && row.is_admin && !row.banned ? user : null;
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: 'Banco de dados ainda não conectado (binding DB).' }, 503);
   const db = env.DB;
   await ensureSchema(db);
+  await ensureAdminColumns(db);
+  await db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_bootstrap_hash', '463ce66740d67e6ff8c350bb4d55def1cbb0780bc90efdf73820d7228b9c4983')").run();
   const route = (params.route || []).join('/');
   const method = request.method;
 
@@ -200,6 +220,7 @@ export async function onRequest(context) {
       if (!user) return json({ error: 'Login ou senha incorretos.' }, 401);
       const hash = await pbkdf2(String(password || ''), user.password_salt);
       if (hash !== user.password_hash) return json({ error: 'Login ou senha incorretos.' }, 401);
+      if (user.banned) return json({ error: 'Conta banida. Fale com a administração.' }, 403);
       await db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').bind(Date.now(), user.id).run();
       const cookie = await startSession(db, user.id);
       return json({ username: login }, 200, { 'set-cookie': cookie });
@@ -323,6 +344,97 @@ export async function onRequest(context) {
       const won = foeHp <= 0 && heroHp > 0;
       return json({ won: won, steps: steps, heroHp: Math.max(1, heroHp),
         foeHp: foe.hp, xp: won ? foe.xp : 0, gold: won ? foe.gold : 0 });
+    }
+
+    if (route === 'admin/claim' && method === 'POST') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Faça login primeiro.' }, 401);
+      const body = await request.json();
+      const setting = await db.prepare("SELECT value FROM settings WHERE key = 'admin_bootstrap_hash'").first();
+      if (!setting) return json({ error: 'Bootstrap já usado ou não configurado.' }, 403);
+      const hash = await sha256(String(body.code || '').trim().toUpperCase());
+      if (hash !== setting.value) return json({ error: 'Código inválido.' }, 401);
+      await db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').bind(user.id).run();
+      await db.prepare("DELETE FROM settings WHERE key = 'admin_bootstrap_hash'").run();
+      return json({ ok: true, admin: user.username });
+    }
+    if (route === 'admin/stats' && method === 'GET') {
+      if (!(await requireAdmin(db, request))) return json({ error: 'Acesso de admin necessário.' }, 403);
+      const users = await db.prepare('SELECT COUNT(*) AS n FROM users').first();
+      const banned = await db.prepare('SELECT COUNT(*) AS n FROM users WHERE banned = 1').first();
+      const saves = await db.prepare('SELECT state, updated_at FROM saves').all();
+      const nations = {}; let buildings = 0, active7 = 0;
+      const week = Date.now() - 7 * 24 * 3600 * 1000;
+      (saves.results || []).forEach(function (r) {
+        if (r.updated_at > week) active7++;
+        try { const st = JSON.parse(r.state);
+          if (st.nation) nations[st.nation] = (nations[st.nation] || 0) + 1;
+          buildings += (st.buildings || []).length;
+        } catch (e) {}
+      });
+      return json({ users: users.n, banned: banned.n, characters: (saves.results || []).length,
+        active7d: active7, buildings: buildings, nations: nations });
+    }
+    if (route === 'admin/users' && method === 'GET') {
+      if (!(await requireAdmin(db, request))) return json({ error: 'Acesso de admin necessário.' }, 403);
+      const rows = await db.prepare(
+        `SELECT u.username, u.is_admin, u.banned, u.created_at, u.last_login_at, s.state, s.updated_at
+         FROM users u LEFT JOIN saves s ON s.user_id = u.id ORDER BY u.created_at DESC LIMIT 200`).all();
+      const list = (rows.results || []).map(function (r) {
+        let st = {}; try { st = JSON.parse(r.state || '{}'); } catch (e) {}
+        return { username: r.username, admin: !!r.is_admin, banned: !!r.banned,
+          createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at,
+          level: st.level || null, gold: st.gold ?? null, nation: st.nation || null,
+          buildings: (st.buildings || []).length };
+      });
+      return json({ users: list });
+    }
+    if (route === 'admin/action' && method === 'POST') {
+      const admin = await requireAdmin(db, request);
+      if (!admin) return json({ error: 'Acesso de admin necessário.' }, 403);
+      const body = await request.json();
+      const target = await db.prepare('SELECT * FROM users WHERE username = ?')
+        .bind(String(body.username || '').toLowerCase()).first();
+      if (!target) return json({ error: 'Conta não encontrada.' }, 404);
+      if (target.id === admin.id && (body.action === 'ban' || body.action === 'delete'))
+        return json({ error: 'Você não pode banir/deletar a si mesmo.' }, 400);
+      if (body.action === 'ban' || body.action === 'unban') {
+        await db.prepare('UPDATE users SET banned = ? WHERE id = ?')
+          .bind(body.action === 'ban' ? 1 : 0, target.id).run();
+        if (body.action === 'ban')
+          await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(target.id).run();
+        return json({ ok: true });
+      }
+      if (body.action === 'edit') {
+        const row = await db.prepare('SELECT state FROM saves WHERE user_id = ?').bind(target.id).first();
+        let st = {}; try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
+        if (body.level != null) st.level = Math.max(1, Math.min(100, Math.floor(body.level)));
+        if (body.gold != null) st.gold = Math.max(0, Math.min(1000000, Math.floor(body.gold)));
+        if (body.hp != null) st.hp = Math.max(1, Math.min(10000, Math.floor(body.hp)));
+        if (body.energy != null) st.energy = Math.max(0, Math.min(240, Math.floor(body.energy)));
+        await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`)
+          .bind(target.id, JSON.stringify(st), Date.now()).run();
+        return json({ ok: true });
+      }
+      if (body.action === 'reset-password') {
+        const code = hex(crypto.getRandomValues(new Uint8Array(6)).buffer).toUpperCase();
+        await db.prepare('UPDATE users SET recovery_code_hash = ? WHERE id = ?')
+          .bind(await sha256(code), target.id).run();
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(target.id).run();
+        return json({ ok: true, recoveryCode: code });
+      }
+      if (body.action === 'delete-character') {
+        await db.prepare('DELETE FROM saves WHERE user_id = ?').bind(target.id).run();
+        return json({ ok: true });
+      }
+      if (body.action === 'delete') {
+        await db.prepare('DELETE FROM saves WHERE user_id = ?').bind(target.id).run();
+        await db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(target.id).run();
+        await db.prepare('DELETE FROM users WHERE id = ?').bind(target.id).run();
+        return json({ ok: true });
+      }
+      return json({ error: 'Ação desconhecida.' }, 400);
     }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
