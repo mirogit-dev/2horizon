@@ -769,15 +769,15 @@
   //   ui_menu_compendio.webp · ui_menu_wiki.webp · ui_menu_configuracoes.webp
   var MENU = [
     { id:'personagem',     label:'Personagem',     img:'hero_m01.webp',           slot:'ui_menu_personagem.webp',     portrait:true },
-    { id:'inventario',     label:'Inventário',     img:'item_mochila.webp' },
-    { id:'equipamento',    label:'Equipamento',    img:'equip_sword.webp' },
-    { id:'construir',      label:'Construir',      img:'item_tabuas_madeira.webp' },
-    { id:'oficina',        label:'Oficina',        img:'place_forja_ferreiro.webp' },
-    { id:'missoes',        label:'Missões',        img:'item_pergaminho_selo.webp' },
-    { id:'compendio',      label:'Compêndio',      img:'item_livro_magico.webp' },
-    { id:'wiki',           label:'Wiki',           img:'item_pergaminho.webp' },
-    { id:'nacoes',         label:'Nações',         img:'ui_brasoes_espadas.webp' },
-    { id:'configuracoes',  label:'Configurações',  img:'ui_sistema_menu.webp' }
+    { id:'inventario',     label:'Inventário',     img:'menu_inventario.webp' },
+    { id:'equipamento',    label:'Equipamento',    img:'menu_equipamento.webp' },
+    { id:'construir',      label:'Construir',      img:'menu_construir.webp' },
+    { id:'oficina',        label:'Oficina',        img:'menu_oficina.webp' },
+    { id:'missoes',        label:'Missões',        img:'menu_missoes.webp' },
+    { id:'compendio',      label:'Compêndio',      img:'menu_compendio.webp' },
+    { id:'wiki',           label:'Wiki',           img:'menu_wiki.webp' },
+    { id:'nacoes',         label:'Nações',         img:'menu_nacoes.webp' },
+    { id:'configuracoes',  label:'Configurações',  img:'menu_configuracoes.webp' }
   ];
 
   var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial', service:'Serviço', travel:'Destino' };
