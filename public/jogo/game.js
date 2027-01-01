@@ -1374,7 +1374,7 @@
   }
 
   function sheetPersonalizar() {
-    return '<div class="screen-head"><button class="back-btn" data-sheet="personagem" type="button">‹ Personagem</button>' +
+    return '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
       '<h2>🎨 Personalizar</h2></div>' +
       '<h3 style="margin-top:0">Avatar</h3>' + heroRows() +
       '<p class="muted">Trocar o avatar não muda nome, nível nem progresso.</p>';
@@ -1396,7 +1396,7 @@
       '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc(node(S.pos).name) + '</b></div>' +
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
-      '<button class="btn btn-primary btn-block" data-sheet="personalizar" type="button">🎨 Personalizar</button>' +
+      '<button class="btn btn-primary btn-block" data-open="personalizar" type="button">🎨 Personalizar</button>' +
       '<h3>💍 Esposas</h3>' + companionRows();
     return html;
   }
