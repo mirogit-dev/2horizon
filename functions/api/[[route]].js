@@ -551,7 +551,7 @@ export async function onRequest(context) {
         } catch (e) {}
       });
       return json({ username: row.username, publicId: await publicId(row.id), heroName: st.heroName || row.username,
-        hero: st.hero || 'm01', level: st.level || 1, nation: st.nation || null,
+        hero: st.hero || 'm01', heroId: st.heroId || null, wife: st.companion || null, level: st.level || 1, nation: st.nation || null,
         points: points, buildings: (st.buildings || []).length, marcos: marcos,
         destroyed: (st.stats && st.stats.buildingsDestroyed) || 0,
         campPlace: camp ? (camp.place || '') : '', createdAt: row.created_at, likes: likes, dislikes: dislikes });

@@ -5,40 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2Horizon — Perfil do jogador</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(120% 120% at 50% 0%,#23265c,#0a0c22);color:#eef0ff;padding:20px;min-height:100vh}
-.card{max-width:460px;margin:30px auto;background:rgba(27,30,61,.9);border:1px solid #34386b;border-radius:24px;padding:26px;text-align:center}
-.card img.hero{width:180px;height:240px;object-fit:cover;border-radius:18px}
-h1{font-family:Georgia,serif;margin:.3em 0}.muted{color:#a8add8}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
-.stat{background:#23265c;border-radius:12px;padding:12px}.stat b{font-size:1.4rem;display:block}
-button,a.btn{display:inline-block;background:#f2c94c;color:#14163a;border:0;border-radius:12px;padding:13px 18px;font-weight:700;cursor:pointer;margin:4px;text-decoration:none}
-button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#eef0ff;min-height:100vh;
+background:radial-gradient(90% 60% at 50% 0%,#3a2d7a 0%,#191c48 45%,#080a20 100%);padding:18px}
+.card{max-width:480px;margin:24px auto;background:linear-gradient(180deg,rgba(43,47,102,.95),rgba(18,20,52,.97));
+border:1px solid rgba(232,193,90,.45);border-radius:28px;overflow:hidden;text-align:center;
+box-shadow:0 24px 70px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.12)}
+.banner{position:relative;padding:26px 20px 0;background:
+radial-gradient(70% 90% at 50% 20%,rgba(232,193,90,.35),transparent 65%),
+linear-gradient(180deg,#2b2f66,#171a44)}
+.banner::after{content:'';position:absolute;inset:auto 0 0;height:70px;
+background:linear-gradient(180deg,transparent,rgba(18,20,52,.97))}
+img.hero{height:330px;max-width:88%;object-fit:contain;filter:drop-shadow(0 18px 24px rgba(0,0,0,.6))}
+.level{position:absolute;top:18px;left:18px;z-index:2;background:linear-gradient(180deg,#ffd166,#e8a13a);
+color:#241a05;font-weight:900;padding:7px 14px;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.online{position:absolute;top:18px;right:18px;z-index:2;background:rgba(10,12,32,.75);
+border:1px solid rgba(88,214,138,.6);padding:7px 12px;border-radius:99px;font-size:.82rem;font-weight:800}
+.body{padding:4px 24px 26px;position:relative;z-index:1}
+h1{font-family:Georgia,serif;font-size:2.35rem;margin:.05em 0 .1em;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.sub{color:#b9bde6;margin:0 0 6px}.place{color:#ffd98a;font-weight:700;margin:4px 0 14px}
+.wife{display:flex;align-items:center;gap:12px;text-align:left;background:rgba(255,255,255,.06);
+border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:10px 14px;margin:14px 0}
+.wife img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #e8c15a}
+.wife small{color:#b9bde6;display:block}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.stat{background:linear-gradient(180deg,#2a2e66,#202354);border:1px solid rgba(255,255,255,.08);
+border-radius:16px;padding:14px 6px}.stat b{font-size:1.45rem;display:block;color:#fff}
+.stat span{color:#a8add8;font-size:.82rem}
+button,a.btn{display:inline-block;background:linear-gradient(180deg,#ffd166,#f2b63c);color:#241a05;border:0;
+border-radius:14px;padding:14px 20px;font-weight:900;cursor:pointer;margin:4px;text-decoration:none;
+box-shadow:0 10px 24px rgba(242,182,60,.25)}
+button.ghost{background:transparent;color:#eef0ff;border:1px solid #565ca8;box-shadow:none}
+.play{display:block;font-size:1.05rem;margin-top:12px}.muted{color:#a8add8}
 </style>
 </head>
 <body>
-<div class="card" id="profile"><p class="muted">Carregando perfil…</p></div>
+<div class="card" id="profile"><p class="muted" style="padding:30px">Carregando perfil…</p></div>
 <script>
 const name=(location.pathname.split('/').filter(Boolean).pop()||'').toLowerCase();
-const nations={tawara:'Tawara 🌎',eldana:'Eldana 🌍',hikaria:'Hikaria 🌏',zahara:'Zahara 🌍',pelagia:'Pelagia 🌊'};
+const nations={tawara:'🌎 Tawara',eldana:'🌍 Eldana',hikaria:'🌏 Hikaria',zahara:'🌍 Zahara',pelagia:'🌊 Pelagia'};
+const wives={knight:['Valéria, a Bárbara','wife_knight_portrait.webp','−25% do dano recebido'],
+mage:['Luna, a Sacerdotisa','wife_mage_portrait.webp','+7 de dano por golpe'],
+archer:['Freya, a Exploradora','wife_archer_portrait.webp','+5 de dano e −10% recebido']};
 fetch('/api/profile/'+encodeURIComponent(name)).then(r=>r.json().then(d=>({ok:r.ok,d})))
 .then(({ok,d})=>{
   const el=document.getElementById('profile');
-  if(!ok){el.innerHTML='<h1>Jogador não encontrado</h1><p class="muted">Confira o link.</p>';return;}
+  if(!ok){el.innerHTML='<div class="body"><h1>Jogador não encontrado</h1><p class="muted">Confira o link.</p></div>';return;}
   document.title='2Horizon — '+d.heroName;
-  el.innerHTML='<img class="hero" src="/art/hero_'+(d.hero||'m01')+'.webp" alt="">'+
-  '<h1>'+d.heroName+'</h1><p class="muted">Nv. '+d.level+
-  (d.nation?' · '+nations[d.nation]:' · sem nação ainda')+'</p>'+
-  (d.campPlace?'<p>🏠 Casa: '+d.campPlace+'</p>':'')+
+  const heroImg=d.heroId?'/art/'+d.heroId+'.webp':'/art/hero_'+(d.hero||'m01')+'.webp';
+  const wife=wives[d.wife];
+  el.innerHTML='<div class="banner"><span class="level">Nv. '+d.level+'</span>'+
+  '<img class="hero" src="'+heroImg+'" alt=""></div><div class="body">'+
+  '<h1>'+d.heroName+'</h1><p class="sub">'+(d.nation?nations[d.nation]:'Sem nação ainda — jura no Nv. 3')+'</p>'+
+  (d.campPlace?'<p class="place">🏠 Casa · '+d.campPlace+'</p>':'')+
+  (wife?'<div class="wife"><img src="/art/'+wife[1]+'" alt=""><div><b>💍 '+wife[0]+'</b><small>'+wife[2]+'</small></div></div>':'')+
   '<div class="grid">'+
-  '<div class="stat"><b>'+d.points+'</b>pontos</div>'+
-  '<div class="stat"><b>'+d.buildings+'</b>construções</div>'+
-  '<div class="stat"><b>'+d.marcos+'</b>marcos</div>'+
-  '<div class="stat"><b>'+d.destroyed+'</b>destruídas</div>'+
-  '<div class="stat"><b>👍 '+(d.likes||0)+'</b>likes</div>'+
-  '<div class="stat"><b>👎 '+(d.dislikes||0)+'</b>dislikes</div></div>'+
+  '<div class="stat"><b>'+d.points+'</b><span>pontos</span></div>'+
+  '<div class="stat"><b>'+d.buildings+'</b><span>construções</span></div>'+
+  '<div class="stat"><b>'+d.marcos+'</b><span>marcos</span></div>'+
+  '<div class="stat"><b>'+d.destroyed+'</b><span>destruídas</span></div>'+
+  '<div class="stat"><b>👍 '+(d.likes||0)+'</b><span>likes</span></div>'+
+  '<div class="stat"><b>👎 '+(d.dislikes||0)+'</b><span>dislikes</span></div></div>'+
   '<button id="fav">⭐ Marcar jogador</button>'+
   '<button class="ghost" id="share">🔗 Copiar link</button>'+
-  '<p><a class="btn" href="/jogo/">▶ Jogar 2Horizon</a></p><p class="muted" id="msg"></p>';
+  '<a class="btn play" href="/jogo/">▶ Jogar 2Horizon</a><p class="muted" id="msg"></p></div>';
   document.getElementById('share').onclick=()=>{
     navigator.clipboard.writeText(location.href);
     document.getElementById('msg').textContent='✅ Link copiado!';};
