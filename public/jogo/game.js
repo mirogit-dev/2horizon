@@ -262,8 +262,8 @@
   /* Aparência do herói (lote de arte 1): corpo inteiro para cartões e
      landing, retrato circular emoldurado para HUD/marcadores/menu. */
   var HEROES = {
-    m: { label:'Masculino', name:'Herói visitante',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
-    f: { label:'Feminino',  name:'Heroína visitante', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' }
+    m: { label:'Masculino', name:'Herói',  img:'hero_m01.webp', portrait:'hero_m01_portrait.webp' },
+    f: { label:'Feminino',  name:'Heroína', img:'hero_f01.webp', portrait:'hero_f01_portrait.webp' }
   };
 
   var CRAFTS = [
@@ -308,10 +308,10 @@
       produceTs:Date.now(), expedition:null, log:[]
     };
   }
-  var S;
-  try { S = JSON.parse(localStorage.getItem(SAVE_KEY)) || freshState(); }
-  catch (e) { S = freshState(); }
-  if (!S.inv) S = freshState();
+  /* Sem visitante e sem save no navegador (regra do Diretor):
+     tudo vive na nuvem, para evitar hack. */
+  var S = freshState();
+  
 
   var selectedId = S.pos, sheet = null, map = null, heroMarker = null, companionMarker = null, nodeMarkers = {}, choosingSpawn = false;
   if (!S.cooldowns) S.cooldowns = {};
@@ -349,7 +349,6 @@
 
   var account = null, cloudTimer = null;
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
     if (account) {
       clearTimeout(cloudTimer);
       cloudTimer = setTimeout(function () {
@@ -367,20 +366,43 @@
         return d;
       }); });
   }
+  function showGate(show) {
+    var gate = document.getElementById('login-gate');
+    if (gate) gate.hidden = !show;
+  }
+  function enterGame(username, cloudSave) {
+    account = { username: username };
+    if (cloudSave && cloudSave.state && cloudSave.state.level) {
+      S = Object.assign(freshState(), cloudSave.state);
+      addLog('☁️ Save da nuvem carregado. Bem-vindo de volta, <b>' + esc(username) + '</b>!');
+    } else {
+      S = freshState();
+      addLog('☁️ Bem-vindo ao 2Horizon, <b>' + esc(username) + '</b>! Seu personagem vive na nuvem.');
+      save();
+    }
+    selectedId = S.pos || 'camp';
+    showGate(false);
+    refreshWorld(); initSpawn(); render();
+    if (S.spawn) fetchPois();
+  }
   function loadAccount() {
     api('me').then(function (d) {
-      if (!d.user) return;
-      account = d.user;
-      if (d.save && d.save.state && d.save.state.level) {
-        S = Object.assign(S, d.save.state);
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
-        addLog('☁️ Save da nuvem carregado. Bem-vindo de volta, <b>' + esc(account.username) + '</b>!');
-      } else {
-        addLog('☁️ Conta <b>' + esc(account.username) + '</b> conectada. Seu progresso de visitante migrou para a nuvem.');
-        save();
-      }
-      render();
-    }).catch(function () {});
+      if (!d.user) { showGate(true); return; }
+      enterGame(d.user.username, d.save);
+    }).catch(function () { showGate(true); });
+  }
+  function gateAuth(action) {
+    var user = (document.getElementById('gate-user') || {}).value || '';
+    var pass = (document.getElementById('gate-pass') || {}).value || '';
+    var msg = document.getElementById('gate-msg');
+    api(action, { method:'POST', body: JSON.stringify({ username:user, password:pass }) })
+      .then(function (d) {
+        if (d.recoveryCode) alert('Conta criada! Seu código de recuperação (guarde print):\n\n' + d.recoveryCode +
+          '\n\nSem ele, senha esquecida = conta perdida.');
+        return api('me');
+      })
+      .then(function (d) { enterGame(d.user.username, d.save); })
+      .catch(function (e) { if (msg) msg.textContent = '⚠️ ' + e.message; });
   }
   function node(id) { return allNodes().filter(function (n) { return n.id === id; })[0]; }
   function maxHp() { return 100 + (S.level - 1) * 15; }
@@ -1385,7 +1407,7 @@
 
   function sheetRanking() {
     var rows = Object.keys(S.rivals).map(function (k) { return { name:k, pts:S.rivals[k], me:false }; });
-    rows.push({ name:'Você (visitante)', pts:playerPoints(), me:true });
+    rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
     rows.sort(function (a, b) { return b.pts - a.pts; });
     var myPos = rows.findIndex(function (r) { return r.me; }) + 1;
     var above = myPos > 1 ? rows[myPos - 2] : null;
@@ -1485,15 +1507,7 @@
       '<b>' + esc(account.username) + '</b><small>Save sincronizado na nuvem · um personagem por conta</small></div>' +
       '<button class="btn btn-ghost" data-account="logout" type="button">Sair</button></div>' +
       '<button class="btn btn-ghost btn-block" data-account="delete-character" type="button">🗑️ Deletar personagem e recomeçar</button>';
-    return '<h3 style="margin-top:0">☁️ Conta — salve na nuvem</h3>' +
-      '<p class="muted">Só login + senha, sem pedir e-mail. Seu progresso de visitante migra junto. ' +
-      'Guarde o código de recuperação: sem ele, senha esquecida = conta perdida.</p>' +
-      '<div class="account-form">' +
-      '<input id="acc-user" type="text" autocomplete="username" placeholder="Login (3-20, letras/números/_)">' +
-      '<input id="acc-pass" type="password" autocomplete="current-password" placeholder="Senha (mín. 6)">' +
-      '<div class="btn-row"><button class="btn btn-primary" data-account="register" type="button">Criar conta</button>' +
-      '<button class="btn btn-ghost" data-account="login" type="button">Entrar</button></div>' +
-      '<p class="muted" id="acc-msg"></p></div>';
+    return '<h3 style="margin-top:0">☁️ Conta</h3><p class="muted">Faça login para jogar — tudo vive na nuvem.</p>';
   }
   function sheetConfig() {
     return screenHead('Configurações') + accountSection() +
@@ -1504,7 +1518,7 @@
       '<div class="row"><img src="' + ART + 'ui_map_compass.webp" alt=""><div class="grow">' +
       '<b>Página inicial</b><small>Voltar para a apresentação do 2Horizon</small></div>' +
       '<a class="btn btn-ghost" href="../?landing=1">Abrir</a></div>' +
-      '<p class="muted">Sem conta, você joga como visitante e o progresso fica neste aparelho. ' +
+      '<p class="muted">Seu personagem vive na nuvem — nada fica salvo no navegador. ' +
       'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>' +
       '<p class="muted">📍 Lugares reais do mapa: para ancorar recursos, monstros e serviços ' +
       '(hospital, escola, delegacia, hotel…) em pontos reais, o jogo consulta o OpenStreetMap ' +
@@ -1515,7 +1529,7 @@
 
   function sheetDiario() {
     var items = S.log.length ? S.log :
-      ['Bem-vindo ao 2Horizon, visitante. Toque num ponto do mapa para começar.'];
+      ['Bem-vindo ao 2Horizon. Toque num ponto do mapa para começar.'];
     return screenHead('Diário') + '<div class="log-list">' +
       items.map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>';
   }
@@ -1669,9 +1683,9 @@
           '<p>Seus <b>pontos de território</b> somam nível, construções e locais conquistados, e disputam as <b>Classificações</b> contra rivais — por enquanto simulados; no mundo compartilhado serão jogadores de verdade.</p>' }
     ]},
     { cat:'💾 Sua conta e o futuro', items:[
-      { id:'save-contas', icon:'💾', title:'Save de visitante e contas', sub:'Seu progresso neste aparelho',
-        body:'<p>Hoje você joga como <b>visitante</b>: o progresso fica salvo <b>neste aparelho/navegador</b>. Limpar os dados do navegador apaga o save, então cuidado.</p>' +
-          '<p><b>Em breve:</b> contas com <b>login + senha</b> (sem pedir e-mail), um personagem por conta e save na nuvem — e o progresso de visitante migra junto para a conta.</p>' },
+      { id:'save-contas', icon:'💾', title:'Conta e save na nuvem', sub:'Tudo no servidor, nada no navegador',
+        body:'<p>Seu personagem vive <b>na nuvem</b>: nada fica salvo no navegador, para evitar hack. Troque de aparelho, entre com login e senha e continue.</p>' +
+          '<p>Conta é só <b>login + senha</b>, sem pedir e-mail, um personagem por conta. Guarde o código de recuperação do cadastro.</p>' },
       { id:'teletransporte', icon:'🌀', title:'Teletransporte (em breve)', sub:'Pular para outros mapas',
         body:'<p><b>Em breve:</b> uma habilidade para <b>teletransportar</b> o herói para outro ponto do mapa — ou outro mapa — escolhendo o destino, com tempo de recarga e requisitos ainda em balanceamento.</p>' +
           '<p>Como os spawns de lugares reais são fixos, o teletransporte vira uma ferramenta estratégica: pular direto para o cemitério do esqueleto raro ou para a igreja do cristal. Por enquanto, quem manda é a energia de jornada e as expedições.</p>' }
@@ -1932,7 +1946,7 @@
         function fail(e) { if (msg) msg.textContent = '⚠️ ' + e.message; else toast('⚠️ ' + e.message); }
         if (action === 'logout') {
           api('logout', { method:'POST', body:'{}' }).then(function () {
-            account = null; toast('Você saiu da conta.'); render();
+            account = null; toast('Você saiu da conta.'); setTimeout(function () { location.reload(); }, 500);
           }).catch(fail);
           return;
         }
@@ -2678,9 +2692,13 @@
   var poiCacheFresh = loadPoiCache();
   sanitizePosition();
   if (S.expedition && S.expedition.endsAt <= Date.now()) finishExpedition();
-  if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>, visitante! Colete madeira no Bosque, ' +
+  if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>! Colete madeira no Bosque, ' +
     'lute com o Goblin e sonhe com a Guilda Antiga. Sem GPS — quem anda é o herói.');
-  initMap(); refreshWorld(); initSpawn(); render(); save(); loadAccount();
+  initMap(); refreshWorld(); render(); loadAccount();
+  var gateLogin = document.getElementById('gate-login');
+  var gateRegister = document.getElementById('gate-register');
+  if (gateLogin) gateLogin.addEventListener('click', function () { gateAuth('login'); });
+  if (gateRegister) gateRegister.addEventListener('click', function () { gateAuth('register'); });
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }

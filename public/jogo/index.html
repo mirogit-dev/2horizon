@@ -100,5 +100,19 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="game.js"></script>
+<div id="login-gate" hidden>
+  <div class="gate-card">
+    <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">
+    <h1>2Horizon</h1>
+    <p class="gate-tag">Two worlds. One map.</p>
+    <p class="gate-sub">Seu personagem vive na nuvem. Só login + senha — sem pedir e-mail.</p>
+    <input id="gate-user" type="text" autocomplete="username" placeholder="Login (3-20, letras/números/_)">
+    <input id="gate-pass" type="password" autocomplete="current-password" placeholder="Senha (mín. 6)">
+    <button class="btn btn-primary btn-block" id="gate-login" type="button">Entrar</button>
+    <button class="btn btn-ghost btn-block" id="gate-register" type="button">Criar conta</button>
+    <p class="gate-msg" id="gate-msg"></p>
+    <p class="gate-foot">Guarde o código de recuperação do cadastro: sem ele, senha esquecida = conta perdida.</p>
+  </div>
+</div>
 </body>
 </html>
