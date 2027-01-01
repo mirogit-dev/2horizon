@@ -663,6 +663,7 @@
   }
   function battle(foe, foeName, onWin, opts) {
     opts = opts || {};
+    if (battleState && Date.now() - battleState.startedAt > battleState.totalMs + 3000) endBattle();
     if (battleState) { toast('⚔️ Você já está em batalha!'); return; }
     var comp = companion();
     /* O servidor sorteia e decide; aqui só animamos o resultado. */
@@ -1616,7 +1617,7 @@
     var html = '<div class="screen-head"><button class="back-btn" data-open="personagem" type="button">‹ Personagem</button>' +
       '<h2>👥 Amizades</h2></div>' +
       '<p class="muted">👍 Like = aura azul no mapa · 👎 Dislike = aura vermelha. Toque de novo para remover.</p>' +
-      '<div class="btn-row"><input id="friend-nick" type="text" placeholder="Nick do jogador (login)" ' +
+      '<div class="btn-row"><input id="friend-nick" type="text" placeholder="Nome do personagem" ' +
       'style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)">' +
       '<button class="btn btn-primary" data-act="friend-add" type="button">Adicionar 👍</button></div>';
     var names = Object.keys(S.reactions || {});
@@ -1626,7 +1627,7 @@
       var info = (S.friendInfo || {})[u] || {};
       html += '<div class="row">' + (info.heroId ? '<img src="' + ART + info.heroId + '_portrait.webp" alt="">' : '') +
         '<div class="grow"><b><a class="player-link" href="/jogador/' + (info.publicId || u) +
-        '" target="_blank" rel="noopener">' + esc(info.heroName || u) + '</a></b><small>' +
+        '" target="_blank" rel="noopener">' + esc(info.heroName || 'Jogador') + '</a></b><small>' +
         (r === 'like' ? '👍 Like · aura azul' : '👎 Dislike · aura vermelha') + '</small></div>' +
         '<button class="btn btn-ghost react-btn' + (r === 'like' ? ' liked' : '') +
         '" data-react="like|' + u + '" type="button">👍</button>' +
@@ -3427,6 +3428,7 @@ var cp = base;
   });
   if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
+    if (battleState && Date.now() - battleState.startedAt > battleState.totalMs + 3000) endBattle();
     if (S.resting && S.resting.endsAt <= Date.now()) finishRest();
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
