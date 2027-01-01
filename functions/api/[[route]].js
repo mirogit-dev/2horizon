@@ -526,11 +526,21 @@ export async function onRequest(context) {
         marcos * 120 + (st.links || []).length * 25 +
         ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
       const camp = (st.buildings || []).filter(function (b) { return b.id === 'camp'; })[0];
+      let likes = 0, dislikes = 0;
+      const all = await db.prepare('SELECT state FROM saves LIMIT 1000').all();
+      (all.results || []).forEach(function (r) {
+        try {
+          const other = JSON.parse(r.state);
+          const reaction = other.reactions && other.reactions[row.username];
+          if (reaction === 'like') likes++;
+          else if (reaction === 'dislike') dislikes++;
+        } catch (e) {}
+      });
       return json({ username: row.username, heroName: st.heroName || row.username,
         hero: st.hero || 'm01', level: st.level || 1, nation: st.nation || null,
         points: points, buildings: (st.buildings || []).length, marcos: marcos,
         destroyed: (st.stats && st.stats.buildingsDestroyed) || 0,
-        campPlace: camp ? (camp.place || '') : '', createdAt: row.created_at });
+        campPlace: camp ? (camp.place || '') : '', createdAt: row.created_at, likes: likes, dislikes: dislikes });
     }
     if (route === 'favorites' && method === 'GET') {
       const user = await currentUser(db, request);

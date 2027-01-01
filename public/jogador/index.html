@@ -28,12 +28,14 @@ fetch('/api/profile/'+encodeURIComponent(name)).then(r=>r.json().then(d=>({ok:r.
   el.innerHTML='<img class="hero" src="/art/hero_'+(d.hero||'m01')+'.webp" alt="">'+
   '<h1>'+d.heroName+'</h1><p class="muted">@'+d.username+' · Nv. '+d.level+
   (d.nation?' · '+nations[d.nation]:' · sem nação ainda')+'</p>'+
-  (d.campPlace?'<p>🏕️ Acampamento: '+d.campPlace+'</p>':'')+
+  (d.campPlace?'<p>🏠 Casa: '+d.campPlace+'</p>':'')+
   '<div class="grid">'+
   '<div class="stat"><b>'+d.points+'</b>pontos</div>'+
   '<div class="stat"><b>'+d.buildings+'</b>construções</div>'+
   '<div class="stat"><b>'+d.marcos+'</b>marcos</div>'+
-  '<div class="stat"><b>'+d.destroyed+'</b>destruídas</div></div>'+
+  '<div class="stat"><b>'+d.destroyed+'</b>destruídas</div>'+
+  '<div class="stat"><b>👍 '+(d.likes||0)+'</b>likes</div>'+
+  '<div class="stat"><b>👎 '+(d.dislikes||0)+'</b>dislikes</div></div>'+
   '<button id="fav">⭐ Marcar jogador</button>'+
   '<button class="ghost" id="share">🔗 Copiar link</button>'+
   '<p><a class="btn" href="/jogo/">▶ Jogar 2Horizon</a></p><p class="muted" id="msg"></p>';
