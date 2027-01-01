@@ -477,3 +477,15 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
   padding:0 5px;border-radius:99px;background:var(--yellow);color:#241a05;
   font-size:12px;font-weight:800;display:grid;place-items:center;
   border:2px solid #141736;box-shadow:0 2px 8px rgba(2,3,16,.6)}
+
+/* Polimento dos ícones do menu: a arte já tem moldura própria —
+   nada de círculo colorido por cima. Ícone inteiro, mesmo tamanho. */
+.menu-item .disc{width:64px;height:64px;border-radius:18px;border:none;
+  background:none;box-shadow:0 4px 14px rgba(2,3,16,.5);overflow:hidden}
+.menu-item .disc img{width:100%;height:100%;object-fit:cover}
+.menu-item .disc.portrait{border-radius:50%;border:2px solid rgba(255,255,255,.8)}
+.menu-item .disc.portrait img{object-fit:cover}
+.menu-grid .menu-item .disc{background:none}
+.quick-row .btn{min-height:84px;justify-content:center;gap:5px}
+.quick-row .btn img{width:40px;height:40px}
+.menu-item{font-size:.74rem}
