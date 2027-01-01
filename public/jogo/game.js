@@ -1077,7 +1077,7 @@
 
 
   function sheetResumo(n) {
-    var d = distFromHero(n), cost = energyCost(d), here = d <= 150 && !S.expedition;
+    var d = distFromHero(n), cost = energyCost(d), here = d <= 250 && !S.expedition;
     var action = '';
     if (S.expedition) action = '<p class="muted">🧭 Expedição a caminho — aguarde a chegada.</p>';
     else if (!here && d > 300) action =
@@ -1102,7 +1102,7 @@
       '<button class="btn btn-ghost btn-block" data-open="node" type="button">ℹ️ Informações</button>';
   }
   function sheetNode(n) {
-    var d = distFromHero(n), cost = energyCost(d), here = d <= 150 && !S.expedition;
+    var d = distFromHero(n), cost = energyCost(d), here = d <= 250 && !S.expedition;
     var owned = n.type === 'site' && S.sites.indexOf(n.id) >= 0;
     var dead = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
     var html = '<div class="entity-head">' +
