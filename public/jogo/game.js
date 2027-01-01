@@ -267,7 +267,13 @@
     m02: { cat:'inicial', label:'Masculino', name:'Herói',  img:'hero_m02.webp', portrait:'hero_m02_portrait.webp' },
     f02: { cat:'inicial', label:'Feminino',  name:'Heroína', img:'hero_f02.webp', portrait:'hero_f02_portrait.webp' },
     m03: { cat:'inicial', label:'Masculino', name:'Herói',  img:'hero_m03.webp', portrait:'hero_m03_portrait.webp' },
-    f03: { cat:'inicial', label:'Feminino',  name:'Heroína', img:'hero_f03.webp', portrait:'hero_f03_portrait.webp' }
+    f03: { cat:'inicial', label:'Feminino', name:'Heroína', img:'hero_f03.webp', portrait:'hero_f03_portrait.webp' },
+    cos_m01: { cat:'cosplay', label:'Pirata do Chapéu de Palha', name:'Cosplay', img:'cos_m01.webp', portrait:'cos_m01_portrait.webp' },
+    cos_f01: { cat:'cosplay', label:'Pirata da Bandana', name:'Cosplay', img:'cos_f01.webp', portrait:'cos_f01_portrait.webp' },
+    cos_m02: { cat:'cosplay', label:'Feiticeiro do Cachecol', name:'Cosplay', img:'cos_m02.webp', portrait:'cos_m02_portrait.webp' },
+    cos_f02: { cat:'cosplay', label:'Feiticeira do Rabo de Cavalo', name:'Cosplay', img:'cos_f02.webp', portrait:'cos_f02_portrait.webp' },
+    cos_m03: { cat:'cosplay', label:'Mago da Faixa', name:'Cosplay', img:'cos_m03.webp', portrait:'cos_m03_portrait.webp' },
+    cos_f03: { cat:'cosplay', label:'Maga das Tranças', name:'Cosplay', img:'cos_f03.webp', portrait:'cos_f03_portrait.webp' }
   };
 
   var CRAFTS = [
