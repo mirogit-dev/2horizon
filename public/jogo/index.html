@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#10122a">
 <link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="game.css?v=0.12.6">
+<link rel="stylesheet" href="game.css?v=0.12.7">
 </head>
 <body>
 <!-- Mapa em tela cheia -->
@@ -47,6 +47,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2.2L13 21l-3-2.2L7 21l-3-2.2V4a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7v6M12 16.2v.3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       <span class="quest-dot" id="quest-dot" hidden></span>
     </button>
+    <button class="round-btn small" id="btn-search" type="button" aria-label="Buscar lugar no mapa" title="Buscar lugar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
     <button class="round-btn recenter" id="btn-recenter" type="button" aria-label="Voltar para o herói">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
@@ -67,6 +70,14 @@
   </section>
 </div>
 
+<div class="map-search" id="map-search" hidden>
+  <div class="spawn-search">
+    <input id="map-search-input" type="text" placeholder="🔎 Buscar lugar no mapa…">
+    <button class="btn btn-primary" id="map-search-btn" type="button">Buscar</button>
+    <button class="btn btn-ghost" id="map-search-close" type="button">✕</button>
+  </div>
+  <div id="map-search-results"></div>
+</div>
 <div class="spawn-banner" id="spawn-banner" hidden>
   <span>🗺️ Toque no mapa onde seu herói vai nascer.</span>
   <button class="btn btn-ghost" id="spawn-banner-cancel" type="button">Voltar</button>
@@ -104,7 +115,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="game.js?v=0.12.6"></script>
+<script src="game.js?v=0.12.7"></script>
 <div id="login-gate" hidden>
   <div class="gate-card">
     <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">

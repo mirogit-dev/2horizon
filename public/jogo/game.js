@@ -2755,6 +2755,42 @@
     if (sheet === 'natela') closeSheet(); else openSheet('natela');
   });
   document.getElementById('hero-cluster').addEventListener('click', function () { openSheet('personagem'); });
+  var searchBox = document.getElementById('map-search');
+  document.getElementById('btn-search').addEventListener('click', function () {
+    searchBox.hidden = !searchBox.hidden;
+    if (!searchBox.hidden) document.getElementById('map-search-input').focus();
+  });
+  document.getElementById('map-search-close').addEventListener('click', function () {
+    searchBox.hidden = true;
+  });
+  function runMapSearch() {
+    var q = (document.getElementById('map-search-input').value || '').trim();
+    var box = document.getElementById('map-search-results');
+    if (!q) return;
+    box.innerHTML = '<p class="modal-note">⏳ Buscando…</p>';
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=6&q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (list) {
+        if (!list.length) { box.innerHTML = '<p class="modal-note">Nada encontrado.</p>'; return; }
+        box.innerHTML = '';
+        list.forEach(function (place) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = '📍 ' + place.display_name;
+          b.addEventListener('click', function () {
+            searchBox.hidden = true;
+            if (map) map.flyTo({ center:[parseFloat(place.lon), parseFloat(place.lat)], zoom:15, duration:1600 });
+            toast('🗺️ ' + place.display_name.split(',')[0]);
+          });
+          box.appendChild(b);
+        });
+      })
+      .catch(function () { box.innerHTML = '<p class="modal-note">Busca indisponível agora.</p>'; });
+  }
+  document.getElementById('map-search-btn').addEventListener('click', runMapSearch);
+  document.getElementById('map-search-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') runMapSearch();
+  });
   document.getElementById('btn-recenter').addEventListener('click', function () {
     closeSheet();
     if (map) { var p = heroPos();

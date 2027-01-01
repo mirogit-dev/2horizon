@@ -574,3 +574,11 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 #spawn-search-results{display:flex;flex-direction:column;gap:6px}
 #spawn-search-results button{text-align:left;padding:11px 14px;border-radius:12px;
   border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}
+
+.map-search{position:fixed;top:calc(64px + env(safe-area-inset-top));left:12px;right:12px;z-index:1600;
+  background:rgba(27,30,61,.96);border:1px solid var(--line);border-radius:18px;padding:12px;
+  box-shadow:0 14px 40px rgba(2,3,16,.6)}
+.map-search[hidden]{display:none}
+#map-search-results{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#map-search-results button{text-align:left;padding:11px 14px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer}
