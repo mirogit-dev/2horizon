@@ -356,6 +356,13 @@
       S.energy = Math.min(ENERGY_MAX, S.energy + gained);
       S.energyTs = S.energy >= ENERGY_MAX ? now : S.energyTs + gained * REGEN_MS;
     }
+    /* Vida regenera devagar: +1 por minuto, mesmo com o jogo fechado. */
+    if (!S.hpTs) S.hpTs = now;
+    var healed = Math.floor((now - S.hpTs) / 60000);
+    if (healed > 0) {
+      S.hp = Math.min(maxHp(), S.hp + healed);
+      S.hpTs = S.hp >= maxHp() ? now : S.hpTs + healed * 60000;
+    }
   }
   function tickWorld() {
     tickEnergy();
@@ -1250,7 +1257,7 @@
       { id:'conquista', icon:'🏰', title:'Marcos, elos e campos', sub:'A disputa competitiva pelo mapa',
         body:'<p>Lugares reais importantes e locais especiais são <b>marcos</b> disputados entre nações. Domine um marco vencendo o guardião, pegue <b>chaves</b> nos seus marcos e crie <b>elos</b> entre eles. Três marcos ligados em triângulo fecham um <b>campo</b>: a área é pintada na cor da sua nação e rende pontos. Marcos decaem em dias sem cuidado — revisite e reforce (20 ouro). Sem temporadas: o mundo é contínuo.</p>' },
       { id:'energia', icon:'⚡', title:'Energia e vida', sub:'Regeneram sozinhas — ração acelera',
-        body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera devagar. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Construir (1 erva + 1 madeira), compre no mercado (25 ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou compre no hospital.</p>' },
+        body:'<p><b>Energia de jornada</b> (máx. 240) regenera sozinha com o tempo, mesmo com o jogo fechado. <b>Vida (HP)</b> também regenera sozinha: +1 por minuto. Para acelerar: <b>Ração de Viagem +60 de energia</b> — prepare em Menu → Construir (1 erva + 1 madeira), compre no mercado (25 ouro) ou colete em padarias/mercearias do mapa. <b>Poção +50 de vida</b> — prepare com 2 ervas ou compre no hospital.</p>' },
       { id:'construcoes', icon:'🏗️', title:'Construções no mapa', sub:'Ficam onde você constrói — e podem cair',
         body:'<p>A construção fica <b>onde você a constrói</b>, visível para <b>todos os jogadores</b> no mapa. Outros jogadores podem <b>destruí-la</b> — e você pode destruir as deles chegando perto. Cada construção tem vida própria; repare a sua em Menu → Construir (15 ouro). Construir longe de tudo esconde, mas também afasta a produção da sua rotina: escolha o lugar com estratégia.</p>' },
       { id:'exploracao', icon:'🧭', title:'Exploração e descoberta', sub:'O mundo existe; você descobre',
