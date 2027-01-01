@@ -1,0 +1,4 @@
+/version.json
+  Cache-Control: no-store
+/jogo/
+  Cache-Control: no-cache
