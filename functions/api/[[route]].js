@@ -85,6 +85,15 @@ function validateState(st) {
     seen[b.id] = (seen[b.id] || 0) + 1;
     if (b.id === 'frontier' && seen[b.id] > 2) return 'Postos de Fronteira demais.';
   }
+  for (var i2 = 0; i2 < st.buildings.length; i2++) {
+    for (var j2 = i2 + 1; j2 < st.buildings.length; j2++) {
+      var a = st.buildings[i2], c = st.buildings[j2];
+      var dLat = (a.lat - c.lat) * 111320;
+      var dLng = (a.lng - c.lng) * 111320 * Math.cos(a.lat * Math.PI / 180);
+      if (Math.sqrt(dLat * dLat + dLng * dLng) < 50)
+        return 'Construções a menos de 50 m uma da outra.';
+    }
+  }
   var nations = [null, 'tawara', 'eldana', 'hikaria', 'zahara', 'pelagia'];
   if (nations.indexOf(st.nation || null) < 0) return 'Nação inválida.';
   if (st.nation && st.level < 3) return 'Juramento antes do nível 3.';

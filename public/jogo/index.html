@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#10122a">
 <link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="game.css?v=0.12.8">
+<link rel="stylesheet" href="game.css?v=0.12.9">
 </head>
 <body>
 <!-- Mapa em tela cheia -->
@@ -84,6 +84,11 @@
   <button class="btn btn-ghost" id="spawn-banner-cancel" type="button">Voltar</button>
 </div>
 
+<div class="spawn-banner" id="build-banner" hidden>
+  <span id="build-banner-text">🏗️ Toque no mapa no ponto exato da construção.</span>
+  <button class="btn btn-primary" id="build-confirm" type="button" hidden>🏗️ Construir aqui</button>
+  <button class="btn btn-ghost" id="build-cancel" type="button">Cancelar</button>
+</div>
 <div class="modal-backdrop" id="spawn-modal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="spawn-title">
     <img class="modal-art" src="../art/hero_m01.webp" alt="">
@@ -116,7 +121,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="game.js?v=0.12.8"></script>
+<script src="game.js?v=0.12.9"></script>
 <div id="login-gate" hidden>
   <div class="gate-card">
     <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">

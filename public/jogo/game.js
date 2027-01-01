@@ -805,6 +805,7 @@
     return cost;
   }
   function buildingCap() { return 3 + Math.floor(S.level / 2); }
+  var pendingBuild = null;
   function build(b) {
     var count = S.buildings.filter(function (x) { return x.id === b.id; }).length;
     if (count >= (b.max || 1)) { toast('Limite de ' + (b.max || 1) + ' por personagem.'); return; }
@@ -813,19 +814,58 @@
       toast('🏗️ Limite de construções: ' + buildingCap() + ' no seu nível. Suba de nível para liberar mais.');
       return;
     }
-    var hpCheck = heroPos();
-    var tooClose = S.buildings.some(function (x) { return haversineM(hpCheck, x) < 150; });
-    if (tooClose) { toast('📍 Muito perto de outra construção sua (mínimo 150 m). Espalhe pelo mapa!'); return; }
     if (!canPay(b.cost)) { toast('Faltam materiais: ' + costText(b.cost)); return; }
+    /* Toda construção: jogador toca no ponto exato e confirma. */
+    pendingBuild = { tpl:b, lat:null, lng:null };
+    closeSheet();
+    document.getElementById('build-banner-text').textContent =
+      '🏗️ Toque no mapa no ponto exato onde quer construir: ' + b.name + ' (mín. 50 m de outra construção).';
+    document.getElementById('build-confirm').hidden = true;
+    document.getElementById('build-banner').hidden = false;
+    if (map) { var p = heroPos(); map.flyTo({ center:[p.lng, p.lat], zoom: Math.max(map.getZoom(), 15), duration: 700 }); }
+  }
+  function proposeBuildSpot(lat, lng) {
+    if (!pendingBuild) return;
+    pendingBuild.lat = lat; pendingBuild.lng = lng;
+    var spot = { lat:lat, lng:lng };
+    var all = (S.buildings || []).concat(S.rivalBuildings || []);
+    var near = all.filter(function (x) { return haversineM(spot, x) < 50; })[0];
+    var text = document.getElementById('build-banner-text');
+    var confirmBtn = document.getElementById('build-confirm');
+    if (near) {
+      text.textContent = '🚫 Muito perto de outra construção (' +
+        Math.round(haversineM(spot, near)) + ' m). Mínimo 50 m — toque em outro ponto.';
+      confirmBtn.hidden = true;
+    } else {
+      text.textContent = '🏗️ Construir ' + pendingBuild.tpl.name + ' aqui? Toque em outro ponto para ajustar.';
+      confirmBtn.hidden = false;
+    }
+    if (map && window.maplibregl) {
+      if (pendingMarker) pendingMarker.remove();
+      var el = document.createElement('div');
+      el.className = 'pending-pin'; el.textContent = '🏗️';
+      pendingMarker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+    }
+  }
+  function cancelBuild() {
+    pendingBuild = null;
+    if (pendingMarker) { pendingMarker.remove(); pendingMarker = null; }
+    document.getElementById('build-banner').hidden = true;
+  }
+  function confirmBuild() {
+    if (!pendingBuild || pendingBuild.lat == null) return;
+    var b = pendingBuild.tpl;
+    if (!canPay(b.cost)) { toast('Faltam materiais: ' + costText(b.cost)); cancelBuild(); return; }
     pay(b.cost);
-    var hp0 = heroPos(), placeNode = node(S.pos);
-    S.buildings.push({ uid:'b' + Date.now().toString(36), id:b.id, lat:hp0.lat, lng:hp0.lng, hp:b.hp, level:1,
-      place: S.heroAt ? 'ponto escolhido no mapa' : (placeNode ? placeNode.name : 'território') });
+    S.buildings.push({ uid:'b' + Date.now().toString(36), id:b.id,
+      lat:pendingBuild.lat, lng:pendingBuild.lng, hp:b.hp, level:1,
+      place:'ponto escolhido no mapa' });
     S.progress.build1++;
     if (S.buildings.length === 1) S.produceTs = Date.now();
     gainXp(20);
-    addLog('🏗️ <b>' + b.name + '</b> construída aqui, visível para todos os jogadores — e eles podem destruí-la. +' + b.points + ' pts, ' + b.hp + ' de vida.');
+    addLog('🏗️ <b>' + b.name + '</b> construída no ponto escolhido, visível para todos — e eles podem destruí-la. +' + b.points + ' pts, ' + b.hp + ' de vida.');
     toast(b.name + ' pronta!', b.img);
+    cancelBuild();
     save(); render();
   }
   function claimMission(m) {
@@ -2497,7 +2537,8 @@
     var pressTimer = null, pressStart = null, pressFired = false;
     map.on('click', function (e) {
       if (pressFired) { pressFired = false; return; }
-      if (choosingSpawn || pendingSpawn) proposeSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa');
+      if (pendingBuild) proposeBuildSpot(e.lngLat.lat, e.lngLat.lng);
+      else if (choosingSpawn || pendingSpawn) proposeSpawn(e.lngLat.lat, e.lngLat.lng, 'Local escolhido no mapa');
       else if (sheet) closeSheet();
     });
     map.on('contextmenu', function (e) {
@@ -2715,6 +2756,8 @@
       document.getElementById('spawn-modal').hidden = true;
       document.getElementById('spawn-banner').hidden = false;
     });
+    document.getElementById('build-confirm').addEventListener('click', confirmBuild);
+    document.getElementById('build-cancel').addEventListener('click', cancelBuild);
     document.getElementById('spawn-confirm').addEventListener('click', function () {
       if (pendingSpawn) setSpawn(pendingSpawn.lat, pendingSpawn.lng, pendingSpawn.label, true);
     });
