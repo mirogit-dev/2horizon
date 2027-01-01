@@ -2810,7 +2810,7 @@
     if (retry) retry.addEventListener('click', function () { location.reload(); });
     if (typeof maplibregl === 'undefined') { showFallback(); return; }
     try {
-      var c0 = spawnCenter();
+      var c0 = S.spawn ? heroPos() : spawnCenter();
       map = new maplibregl.Map({
         container: 'map',
         style: 'map-style.json',
