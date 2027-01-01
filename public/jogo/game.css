@@ -146,7 +146,7 @@ img{user-select:none;-webkit-user-drag:none}
 
 /* ---------- Pílulas (topo direito) ---------- */
 .top-pills{
-  position:fixed;z-index:800;top:calc(12px + env(safe-area-inset-top));right:12px;
+  position:fixed;z-index:900;top:calc(12px + env(safe-area-inset-top));right:12px;
   display:flex;flex-direction:column;align-items:flex-end;gap:7px;
 }
 .pill{
