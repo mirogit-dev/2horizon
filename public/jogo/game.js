@@ -347,7 +347,7 @@
   if (S.hero !== 'f') S.hero = 'm'; // save antigo: masculino
   var mapReady = false; // estilo do mapa carregado (fontes da rota prontas)
 
-  var account = null, cloudTimer = null;
+  var account = null, cloudTimer = null, serverPlayers = null;
   function save() {
     if (account) {
       clearTimeout(cloudTimer);
@@ -1405,9 +1405,25 @@
     return html + '<p class="muted">Novas missões chegam com as contas e o mundo compartilhado.</p>';
   }
 
+  function loadLeaderboard() {
+    api('leaderboard').then(function (d) {
+      serverPlayers = d.players || [];
+      if (sheet === 'ranking') renderSheet();
+    }).catch(function () {});
+  }
   function sheetRanking() {
-    var rows = Object.keys(S.rivals).map(function (k) { return { name:k, pts:S.rivals[k], me:false }; });
-    rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
+    if (!serverPlayers) loadLeaderboard();
+    var rows;
+    if (serverPlayers && serverPlayers.length) {
+      rows = serverPlayers.map(function (p) {
+        return { name:p.username, pts:p.points, me: account && p.username === account.username };
+      });
+      if (!rows.some(function (r) { return r.me; }))
+        rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
+    } else {
+      rows = Object.keys(S.rivals).map(function (k) { return { name:k, pts:S.rivals[k], me:false }; });
+      rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
+    }
     rows.sort(function (a, b) { return b.pts - a.pts; });
     var myPos = rows.findIndex(function (r) { return r.me; }) + 1;
     var above = myPos > 1 ? rows[myPos - 2] : null;
@@ -1433,7 +1449,7 @@
         (mine && mine.id === n.id ? ' · a sua nação' : '') + (n.sealed ? ' · selada' : '') +
         '</small></div><b>' + ((nationBase[n.id] || 0) + (mine && mine.id === n.id ? conquestPoints() : 0)) + ' pts</b></div>';
     });
-    html += '<h3>⚔️ Jogadores</h3>';
+    html += '<h3>⚔️ Jogadores' + (serverPlayers && serverPlayers.length ? ' (servidor)' : '') + '</h3>';
     rows.forEach(function (r, i) {
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
         (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +

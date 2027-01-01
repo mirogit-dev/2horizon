@@ -170,6 +170,24 @@ export async function onRequest(context) {
         save: save ? { state: JSON.parse(save.state), updatedAt: save.updated_at } : null });
     }
 
+    if (route === 'leaderboard' && method === 'GET') {
+      const rows = await db.prepare(
+        'SELECT u.username AS username, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id LIMIT 500'
+      ).all();
+      const list = (rows.results || []).map(function (r) {
+        let st = {};
+        try { st = JSON.parse(r.state); } catch (e) {}
+        const marcos = st.marcos ? Object.keys(st.marcos).filter(function (k) {
+          return st.marcos[k] && st.marcos[k].owner === 'player';
+        }).length : 0;
+        const points = (st.level || 1) * 100 + (st.buildings || []).length * 80 +
+          marcos * 120 + (st.links || []).length * 25 +
+          ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
+        return { username: r.username, nation: st.nation || null,
+          level: st.level || 1, points: points };
+      }).sort(function (a, b) { return b.points - a.points; }).slice(0, 50);
+      return json({ players: list });
+    }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login para salvar na nuvem.' }, 401);
