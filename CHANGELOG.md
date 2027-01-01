@@ -1,3 +1,11 @@
+## 0.17 — presença, domínio da Casa e Instagram
+- Presença em tempo real com avatar/esposa, lista de online paginada
+  (8 por página), glow suave, perfil público rico, descanso com tempo.
+- Domínio da Casa: círculo 250 m (+100 m/nível), elo rival bloqueado,
+  sobreposição da mesma nação vale 1,5x por Casa. Chave a cada 2 min.
+- Instagram oficial @play2horizon integrado (landing, jogo, perfil).
+- Atualização automática ao logar; timers pausam em segundo plano.
+
 ## 0.12 — revisão geral
 - Auditoria de textos/código, recuperação de senha por código, correções de validação e Wiki.
 
