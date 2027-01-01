@@ -1306,7 +1306,11 @@
             '⚔️ Dominar marco para ' + myNation().name + ' (guardião nível ' + ms2.level + ')</button>';
         } else {
           html += '<div class="btn-row">' +
-            '<button class="btn btn-ghost" data-act="key" type="button">🔑 Pegar chave (' + (S.keys[n.id] || 0) + ')</button>' +
+            '<button class="btn btn-ghost" data-act="key" type="button"' +
+            (((S.keyCd || {})[n.id] || 0) > Date.now() ? ' disabled' : '') + '>🔑 Pegar chave (' +
+            (S.keys[n.id] || 0) + ')' +
+            (((S.keyCd || {})[n.id] || 0) > Date.now()
+              ? ' · ' + fmtCountdown(((S.keyCd || {})[n.id] - Date.now()) / 1000) : '') + '</button>' +
             '<button class="btn btn-ghost" data-act="reinforce" type="button">🛡️ Reforçar (20 ouro)</button></div>';
         }
       }
@@ -2201,6 +2205,33 @@
     map.addLayer({ id:'conquest-line', type:'line', source:'conquest',
       paint:{ 'line-color':['get','color'], 'line-width':2.5, 'line-opacity':0.9 } });
   }
+
+  function casaRadius(level) { return 250 + ((level || 1) - 1) * 100; }
+  function circleCoords(c, radiusM) {
+    var pts = [], latR = radiusM / 111320, lngR = radiusM / (111320 * Math.cos(c.lat * Math.PI / 180));
+    for (var i = 0; i <= 48; i++) {
+      var a = i / 48 * Math.PI * 2;
+      pts.push([c.lng + Math.cos(a) * lngR, c.lat + Math.sin(a) * latR]);
+    }
+    return pts;
+  }
+  function segCrossesCircle(a, b, c, radiusM) {
+    var kx = 111320 * Math.cos(c.lat * Math.PI / 180), ky = 111320;
+    var ax = (a.lng - c.lng) * kx, ay = (a.lat - c.lat) * ky;
+    var bx = (b.lng - c.lng) * kx, by = (b.lat - c.lat) * ky;
+    var dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    var tt = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+    var px = ax + tt * dx, py = ay + tt * dy;
+    return Math.sqrt(px * px + py * py) < radiusM;
+  }
+  function linkBlockedByCasa(a, b) {
+    var blocker = null;
+    (S.rivalBuildings || []).forEach(function (rb) {
+      if (blocker || rb.id !== 'camp' || !rb.nation || rb.nation === S.nation) return;
+      if (segCrossesCircle(a, b, rb, casaRadius(rb.level))) blocker = rb;
+    });
+    return blocker;
+  }
   function drawConquest() {
     if (!map || !mapReady || !map.getSource('conquest')) return;
     var color = myNation() ? myNation().color : '#e8c15a', feats = [];
@@ -2214,6 +2245,15 @@
       pts.push(pts[0]);
       feats.push({ type:'Feature', properties:{ color:color },
         geometry:{ type:'Polygon', coordinates:[pts] } });
+    });
+    (S.buildings || []).filter(function (x) { return x.id === 'camp'; }).forEach(function (camp) {
+      feats.push({ type:'Feature', properties:{ color:color },
+        geometry:{ type:'Polygon', coordinates:[circleCoords(camp, casaRadius(camp.level))] } });
+    });
+    (S.rivalBuildings || []).filter(function (x) { return x.id === 'camp' && x.nation; }).forEach(function (camp) {
+      var rn = nation(camp.nation);
+      feats.push({ type:'Feature', properties:{ color: rn ? rn.color : '#e05252' },
+        geometry:{ type:'Polygon', coordinates:[circleCoords(camp, casaRadius(camp.level))] } });
     });
     map.getSource('conquest').setData({ type:'FeatureCollection', features:feats });
   }
@@ -2289,8 +2329,15 @@
         else if (act === 'rest-cancel') { S.resting = null; save(); render(); }
         else if (act === 'service') useService(n);
         else if (act === 'dominate') dominateMarco(n);
-        else if (act === 'key') { S.keys[n.id] = Math.min(5, (S.keys[n.id] || 0) + 1);
-          addLog('🔑 Chave de <b>' + esc(n.name) + '</b> (' + S.keys[n.id] + '/5).'); save(); render(); }
+        else if (act === 'key') {
+          S.keyCd = S.keyCd || {};
+          var wait = (S.keyCd[n.id] || 0) - Date.now();
+          if (wait > 0) { toast('🔑 Nova chave em ' + fmtCountdown(wait / 1000) + '.'); return; }
+          if ((S.keys[n.id] || 0) >= 5) { toast('🔑 Você já tem 5 chaves deste marco.'); return; }
+          S.keys[n.id] = Math.min(5, (S.keys[n.id] || 0) + 1);
+          S.keyCd[n.id] = Date.now() + 2 * 60 * 1000;
+          addLog('🔑 Chave de <b>' + esc(n.name) + '</b> (' + S.keys[n.id] + '/5). Próxima em 2m.');
+          save(); render(); }
         else if (act === 'reinforce') reinforceMarco(n);
         else if (act === 'ration') useItem('ration');
         else if (act === 'potion') useItem('potion');
@@ -2355,6 +2402,9 @@
         var td = haversineM(nodePos(from), nodePos(to));
         var cost = Math.ceil(td / 50);
         if (S.energy < cost) { toast('⚡ Energia insuficiente para o elo (' + cost + '⚡).'); return; }
+        var blocker = linkBlockedByCasa(nodePos(from), nodePos(to));
+        if (blocker) { toast('🏠 O elo cruza o domínio da Casa de ' + (blocker.ownerName || 'um rival') +
+          '. Demula a Casa para passar!'); return; }
         S.energy -= cost; S.keys[to.id]--;
         S.links.push([from.id, to.id]);
         var fields = fieldList();
@@ -2371,6 +2421,9 @@
         if (!pa || !pb) return;
         var td = haversineM(pa, pb), cost = Math.ceil(td / 50);
         if (S.energy < cost) { toast('⚡ Energia insuficiente para o elo (' + cost + '⚡).'); return; }
+        var blocker2 = linkBlockedByCasa(pa, pb);
+        if (blocker2) { toast('🏠 O elo cruza o domínio da Casa de ' + (blocker2.ownerName || 'um rival') +
+          '. Demula a Casa para passar!'); return; }
         S.energy -= cost; S.links.push([parts[0], parts[1]]);
         var fields = fieldList();
         addLog('🔗 Elo criado: <b>' + esc(anchorName(parts[0])) + '</b> ↔ <b>' + esc(anchorName(parts[1])) + '</b>.' +
