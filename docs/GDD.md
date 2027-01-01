@@ -40,7 +40,50 @@ territory → claim special sites → ranking points → rivals dispute everythi
   destination on the map and the hero teleports there.
 - Must have a cooldown and requirements, to be balanced later (candidates:
   journey-energy cost, arcane crystal, minimum level, building/site held).
+- Strategic layer (Pablo, 2027-01-01): because POI spawns are fixed known
+  places (below), teleport becomes strategic repositioning between known
+  spawn spots — jump near the church for crystal before it respawns, or
+  near the cemetery when the skeleton is due — not just fast travel.
 - Until then, spawn choice at first access is how a player starts elsewhere.
+
+## Monsters: rarity, kind, death and spawn time
+
+- Every monster has a species, a kind (**Monstro** or **Semi-humano** —
+  goblin and skeleton are semi-human) and a rarity: **Comum, Incomum,
+  Raro, Épico, Chefe** (site guardians are Chefe, one-time claims).
+- Spawn (respawn) time scales with rarity: Comum 60 s, Incomum 2 min,
+  Raro 4 min, Épico 8 min. The card always states rarity, kind and spawn
+  time in real values.
+- A defeated monster stays on the map as a dead marker (greyed art, skull
+  badge, empty HP bar). Tapping it shows species/kind/rarity and the exact
+  respawn countdown; it cannot be farmed before another one appears.
+- Current assignments: slime/bat Comum; goblin/wolf Incomum;
+  skeleton/spider Raro; flame elemental/stone golem Épico.
+
+## POI spawns: fixed places on the real map
+
+- Real map elements anchor spawns (Pablo, 2027-01-01): the category of a
+  real place decides what spawns there, always at that same spot, so
+  attentive players learn strategic places (and future teleport gains
+  meaning between them).
+- Source: OpenStreetMap POIs via the Overpass API, queried around the
+  rounded spawn center (~1 km grid; only that rounded center leaves the
+  device), radius ~1,200 m, capped at ~12 nodes spread across categories,
+  deterministic selection by OSM id, cached on-device per spawn area.
+  Offline/Overpass failure: the fixed world stays fully playable.
+- Category table (prototype): bar/restaurant/café → travel ration or
+  goblin (semi-human); market/bakery → travel ration; church/temple →
+  arcane crystal; pharmacy → herbs; park/square → herbs or wood;
+  workshop/smithy → iron; cemetery → skeleton; school/library → arcane
+  crystal. POI nodes show the real place name and obey the same
+  distance/energy/expedition/cooldown/rarity rules as fixed nodes.
+
+## On-screen list
+
+- A small discreet list button shows, grouped by category (Monstros,
+  Recursos, Locais especiais), everything inside the current map viewport,
+  sorted by distance, with rarity/status (dead countdown, recovering,
+  owned). Tapping a row focuses the map on that node and opens its card.
 
 ## Expeditions (idle)
 
@@ -54,6 +97,7 @@ territory → claim special sites → ranking points → rivals dispute everythi
 - Nodes: wood, stone, herbs, iron, crystal — cooldown/respawn after gathering.
 - Monsters guard points (only monsters have elements): Slime, Bat, Goblin,
   Flame Elemental, Wolf, Skeleton, Spider, Stone Golem, Dragon Whelp.
+  Rarity/kind/death/spawn-time and POI-anchored spawns: see sections below.
 - Automatic battles with turn log; companion intervention; defeat leaves low HP
   with rest/potion recovery.
 - Companions (NPC guild adventurers, weak-to-medium, practical worn gear,

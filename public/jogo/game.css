@@ -84,8 +84,27 @@ img{user-select:none;-webkit-user-drag:none}
 }
 .pin .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e05244,#ff6b57)}
 .pin.selected .disc{outline:3px solid var(--yellow);outline-offset:1px}
-/* Monstro derrotado aguardando renascer: apagado, sem vida */
+/* Monstro morto aguardando renascer: apagado, sem vida, com caveira */
 .pin.defeated .disc{filter:grayscale(.9);opacity:.42}
+.dead-badge{
+  position:absolute;top:-7px;right:-3px;z-index:2;font-size:19px;line-height:1;
+  filter:drop-shadow(0 2px 3px rgba(2,3,16,.8));pointer-events:none;
+}
+.dead-badge.big{top:-4px;right:-2px;font-size:27px}
+.entity-art{position:relative}
+.entity-art.dead img{filter:grayscale(.9);opacity:.5}
+.type-chip.rarity-comum{background:#2c4a34;color:#a9e5b8}
+.type-chip.rarity-incomum{background:#274a75;color:#b9d9ff}
+.type-chip.rarity-raro{background:#4a3a7d;color:#d9ccff}
+.type-chip.rarity-epico{background:#6e3049;color:#ffc4d6}
+.type-chip.rarity-chefe{background:#6e571f;color:#ffe1a1}
+.type-chip.dead-chip{background:#33334d;color:#c9c9dd}
+.type-chip.poi-chip{background:#2a4a4a;color:#b9ecdf}
+.node.dead .disc img{filter:grayscale(.9);opacity:.45}
+.node .disc{position:relative}
+.node .dead-badge{top:-3px;right:-3px;font-size:16px}
+.round-btn.small{width:46px;height:46px;align-self:center;opacity:.92}
+.round-btn.small svg{width:22px;height:22px}
 
 /* ---------- Herói (topo esquerdo) ---------- */
 .hero-cluster{
@@ -414,3 +433,7 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 .spawn-banner .btn{padding:9px 16px;border-radius:999px}
 
 @media(max-width:520px){.menu-head .pts-pill{display:none}}
+/* Caveira do pin acima do disco, entre herói e companheira que flanqueiam o ponto */
+.pin .dead-badge{left:50%;right:auto;transform:translateX(-50%);top:-14px}
+/* Barra de expedição acima da pilha de botões da esquerda (3 botões) */
+.expedition-bar{bottom:calc(196px + env(safe-area-inset-bottom))}

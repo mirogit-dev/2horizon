@@ -35,47 +35,77 @@
       lat:-21.7579, lng:-41.3202, desc:'Ervas medicinais para poções.' },
     { id:'crystal1', type:'res', res:'crystal', name:'Veio de Cristal', img:'res_crystal.webp',
       lat:-21.7489, lng:-41.3187, desc:'Cristais arcanos raros e valiosos.' },
-    { id:'goblin', type:'monster', name:'Goblin Saqueador', img:'monster_goblin.webp',
+    { id:'goblin', type:'monster', name:'Goblin Saqueador', species:'Goblin Saqueador', kind:'Semi-humano', rarity:'incomum', img:'monster_goblin.webp',
       lat:-21.7559, lng:-41.3226, hp:34, atk:6, xp:18, gold:14, loot:['wood','herb'],
       desc:'Rouba viajantes distraídos. Fraco, mas rápido.' },
-    { id:'wolf', type:'monster', name:'Lobo Sombrio', img:'monster_wolf.webp',
+    { id:'wolf', type:'monster', name:'Lobo Sombrio', species:'Lobo Sombrio', kind:'Monstro', rarity:'incomum', img:'monster_wolf.webp',
       lat:-21.7501, lng:-41.3258, hp:48, atk:9, xp:26, gold:20, loot:['herb','wood'],
       desc:'Olhos brilhando entre as árvores.' },
-    { id:'skeleton', type:'monster', name:'Esqueleto Guerreiro', img:'monster_skeleton.webp',
+    { id:'skeleton', type:'monster', name:'Esqueleto Guerreiro', species:'Esqueleto Guerreiro', kind:'Semi-humano', rarity:'raro', img:'monster_skeleton.webp',
       lat:-21.7593, lng:-41.3263, hp:66, atk:12, xp:38, gold:32, loot:['iron','stone'],
       desc:'Um guarda antigo que nunca abandonou o posto.' },
-    { id:'golem', type:'monster', name:'Golem de Pedra', img:'monster_golem.webp',
+    { id:'golem', type:'monster', name:'Golem de Pedra', species:'Golem de Pedra', kind:'Monstro', rarity:'epico', img:'monster_golem.webp',
       lat:-21.7468, lng:-41.3301, hp:110, atk:15, xp:60, gold:55, loot:['stone','crystal'],
       desc:'Lento, enorme e feito de pedra viva.' },
-    { id:'slime', type:'monster', name:'Slime Azul', img:'monster_slime.webp',
+    { id:'slime', type:'monster', name:'Slime Azul', species:'Slime Azul', kind:'Monstro', rarity:'comum', img:'monster_slime.webp',
       lat:-21.7529, lng:-41.3196, hp:24, atk:4, xp:12, gold:8, loot:['herb'],
       desc:'Gelatinoso e simpático — até você chegar perto.' },
-    { id:'bat', type:'monster', name:'Morcego da Mata', img:'monster_bat.webp',
+    { id:'bat', type:'monster', name:'Morcego da Mata', species:'Morcego da Mata', kind:'Monstro', rarity:'comum', img:'monster_bat.webp',
       lat:-21.7497, lng:-41.3235, hp:30, atk:7, xp:16, gold:12, loot:['wood'],
       desc:'Voa em círculos sobre as trilhas ao entardecer.' },
-    { id:'spider', type:'monster', name:'Aranha da Mata', img:'monster_spider.webp',
+    { id:'spider', type:'monster', name:'Aranha da Mata', species:'Aranha da Mata', kind:'Monstro', rarity:'raro', img:'monster_spider.webp',
       lat:-21.7586, lng:-41.3308, hp:58, atk:11, xp:34, gold:28, loot:['herb','wood'],
       desc:'Teias entre as árvores e paciência de predadora.' },
-    { id:'flame', type:'monster', name:'Elemental de Chamas', img:'monster_flame_elemental.webp',
+    { id:'flame', type:'monster', name:'Elemental de Chamas', species:'Elemental de Chamas', kind:'Monstro', rarity:'epico', img:'monster_flame_elemental.webp',
       lat:-21.7475, lng:-41.3208, hp:82, atk:14, xp:48, gold:45, loot:['crystal','herb'],
       desc:'Uma chama viva que guarda o veio de cristal.' },
     { id:'guild', type:'site', name:'Guilda Antiga', img:'site_old_guild.webp',
       lat:-21.7524, lng:-41.3179, points:120,
-      boss:{ name:'Troll de Guerra', img:'boss_war_troll.webp', hp:130, atk:16, xp:90, gold:120 },
+      boss:{ name:'Troll de Guerra', kind:'Semi-humano', rarity:'chefe', img:'boss_war_troll.webp', hp:130, atk:16, xp:90, gold:120 },
       desc:'O salão dos aventureiros de outrora. Quem detém a Guilda, detém respeito.' },
     { id:'temple', type:'site', name:'Templo da Lua', img:'site_moon_temple.webp',
       lat:-21.7618, lng:-41.3195, points:150,
-      boss:{ name:'Lich Lunar', img:'boss_moon_lich.webp', hp:160, atk:19, xp:120, gold:160 },
+      boss:{ name:'Lich Lunar', kind:'Semi-humano', rarity:'chefe', img:'boss_moon_lich.webp', hp:160, atk:19, xp:120, gold:160 },
       desc:'Magia antiga dorme sob a cúpula prateada.' },
     { id:'fortress', type:'site', name:'Fortaleza', img:'site_fortress.webp',
       lat:-21.7446, lng:-41.3221, points:200,
-      boss:{ name:'Dragão', img:'boss_dragon.webp', hp:230, atk:24, xp:180, gold:260 },
+      boss:{ name:'Dragão', kind:'Monstro', rarity:'chefe', img:'boss_dragon.webp', hp:230, atk:24, xp:180, gold:260 },
       desc:'Muralhas que nenhum exército tomou. Ainda.' },
     { id:'portal', type:'site', name:'Portal Ancestral', img:'site_ancient_portal.webp',
       lat:-21.7639, lng:-41.3338, points:180,
-      boss:{ name:'Sentinela de Cristal', img:'boss_crystal_sentinel.webp', hp:195, atk:21, xp:150, gold:200 },
+      boss:{ name:'Sentinela de Cristal', kind:'Monstro', rarity:'chefe', img:'boss_crystal_sentinel.webp', hp:195, atk:21, xp:150, gold:200 },
       desc:'Um arco de pedra que humilha o segundo horizonte.' }
   ];
+
+  /* Raridade manda no tempo de spawn: quanto mais raro, mais demora
+     para outro aparecer no mesmo ponto. Chefe é conquista única. */
+  var RARITY = {
+    comum:   { label:'Comum',   respawn:60 },
+    incomum: { label:'Incomum', respawn:120 },
+    raro:    { label:'Raro',    respawn:240 },
+    epico:   { label:'Épico',   respawn:480 },
+    chefe:   { label:'Chefe',   respawn:0 }
+  };
+  function rarityOf(n) { return RARITY[n.rarity] || RARITY.comum; }
+  function fmtSecs(secs) {
+    secs = Math.max(0, Math.ceil(secs));
+    if (secs < 60) return secs + 's';
+    var m = Math.floor(secs / 60), r = secs % 60;
+    return r ? m + ' min ' + r + 's' : m + ' min';
+  }
+  function fmtCountdown(secs) {
+    secs = Math.max(0, Math.ceil(secs));
+    if (secs < 60) return secs + 's';
+    var m = Math.floor(secs / 60), r = secs % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  /* Spawns ancorados em lugares reais do mapa (POIs do OpenStreetMap):
+     bar/restaurante, igreja, farmácia etc. viram pontos fixos de recurso
+     ou monstro — quem aprende os lugares joga com estratégia. */
+  var POI_NODES = [];
+  var POI_CACHE_PREFIX = '2horizon-poi-v1:';
+  function allNodes() { return NODES.concat(POI_NODES); }
 
   var COMPANIONS = [
     { id:'knight', name:'Cavaleira', img:'companion_knight.webp', bonus:'−25% do dano recebido', def:0.25, atk:3 },
@@ -126,10 +156,16 @@
   if (!S.inv) S = freshState();
 
   var selectedId = S.pos, sheet = null, map = null, heroMarker = null, companionMarker = null, nodeMarkers = {}, choosingSpawn = false;
+  if (!S.cooldowns) S.cooldowns = {};
+  if (!S.progress) S.progress = { collect5:0, win3:0, build1:0, site1:0 };
+  if (!S.sites) S.sites = [];
+  if (!S.buildings) S.buildings = [];
+  if (!S.claimedMissions) S.claimedMissions = [];
+  if (!S.log) S.log = [];
   var routeRemaining = null, routeDone = null, routeDest = null;
 
   function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
-  function node(id) { return NODES.filter(function (n) { return n.id === id; })[0]; }
+  function node(id) { return allNodes().filter(function (n) { return n.id === id; })[0]; }
   function maxHp() { return 100 + (S.level - 1) * 15; }
   function xpNext() { return S.level * 60; }
   function companion() { return COMPANIONS.filter(function (c) { return c.id === S.companion; })[0]; }
@@ -140,8 +176,15 @@
   }
   function spawnCenter() { return S.spawn || { lat: CENTER[0], lng: CENTER[1] }; }
   function nodePos(n) {
+    if (n.poi) return { lat: n.lat, lng: n.lng }; // lugar real: posição própria
     var c = spawnCenter();
     return { lat: c.lat + (n.lat - CENTER[0]), lng: c.lng + (n.lng - CENTER[1]) };
+  }
+  function haversineM(a, b) {
+    var R = 6371000, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lng - a.lng) * Math.PI / 180;
+    var h = Math.sin(dLa/2)*Math.sin(dLa/2) +
+      Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+    return Math.round(2 * R * Math.asin(Math.sqrt(h)));
   }
   function dist(a, b) {
     var pa = nodePos(a), pb = nodePos(b);
@@ -150,6 +193,8 @@
       Math.cos(pa.lat*Math.PI/180)*Math.cos(pb.lat*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
     return Math.round(2 * R * Math.asin(Math.sqrt(h)));
   }
+  function heroPos() { return expeditionPos() || nodePos(node(S.pos) || node('camp')); }
+  function distFromHero(n) { return haversineM(heroPos(), nodePos(n)); }
   function energyCost(m) { return Math.ceil(m / 10); }
   function tickEnergy() {
     var now = Date.now(), gained = Math.floor((now - S.energyTs) / REGEN_MS);
@@ -252,7 +297,7 @@
   function collect(n) {
     var now = Date.now();
     if ((S.cooldowns[n.id] || 0) > now) { toast('⏳ Este ponto precisa se recuperar um pouco.'); return; }
-    var q = 2 + Math.floor(Math.random() * 3);
+    var q = n.res === 'ration' ? 1 : 2 + Math.floor(Math.random() * 3);
     S.inv[n.res] += q; S.cooldowns[n.id] = now + 60000;
     S.progress.collect5++;
     gainXp(6);
@@ -285,20 +330,21 @@
     save(); render();
   }
   function fightMonster(n) {
-    var now = Date.now();
+    var now = Date.now(), species = n.species || n.name;
     if ((S.cooldowns[n.id] || 0) > now) {
-      toast('⏳ ' + n.name + ' foi derrotado — outro aparece em ' +
-        Math.ceil((S.cooldowns[n.id] - now) / 1000) + 's.');
+      toast('💀 ' + species + ' está morto aqui — outro aparece em ' +
+        fmtCountdown((S.cooldowns[n.id] - now) / 1000) + '.');
       return;
     }
-    battle(n, n.name, function () {
-      /* Derrotado some do mapa e só renasce depois da recarga,
-         igual aos pontos de recurso. */
-      S.cooldowns[n.id] = Date.now() + 60000;
+    battle(n, species, function () {
+      /* Morto fica no mapa com a caveira; outro da espécie só renasce
+         depois do tempo de spawn da raridade dele. */
+      var respawn = rarityOf(n).respawn || 60;
+      S.cooldowns[n.id] = Date.now() + respawn * 1000;
       var loot = n.loot[Math.floor(Math.random() * n.loot.length)];
       S.inv[loot] += 2;
-      addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. Outro ' + n.name +
-        ' pode aparecer aqui em 60s.');
+      addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. 💀 O corpo fica aqui: outro ' +
+        species + ' (' + rarityOf(n).label + ') aparece neste ponto em ' + fmtSecs(respawn) + '.');
     });
   }
   function claimSite(n) {
@@ -430,6 +476,7 @@
     else if (sheet === 'node') html += sheetNode(node(selectedId));
     else if (sheet === 'companion') html += sheetCompanion();
     else if (sheet === 'perto') html += sheetPerto();
+    else if (sheet === 'natela') html += sheetNaTela();
     else if (sheet === 'personagem') html += sheetPersonagem();
     else if (sheet === 'inventario') html += sheetInventario();
     else if (sheet === 'equipamento') html += sheetEquipamento();
@@ -475,10 +522,19 @@
   function sheetNode(n) {
     var here = S.pos === n.id, d = dist(node(S.pos), n), cost = energyCost(d);
     var owned = n.type === 'site' && S.sites.indexOf(n.id) >= 0;
+    var dead = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
     var html = '<div class="entity-head">' +
-      '<span class="entity-art ' + n.type + '"><img src="' + ART + n.img + '" alt=""></span>' +
+      '<span class="entity-art ' + n.type + (dead ? ' dead' : '') + '"><img src="' + ART + n.img + '" alt="">' +
+      (dead ? '<span class="dead-badge big">💀</span>' : '') + '</span>' +
       '<div class="entity-title"><h2>' + esc(n.name) + '</h2>' +
-      '<span class="type-chip">' + TYPE_LABEL[n.type] + (owned ? ' · ✅ seu' : '') + '</span></div></div>' +
+      '<span class="type-chip">' + TYPE_LABEL[n.type] + (owned ? ' · ✅ seu' : '') + '</span>' +
+      (n.poi ? ' <span class="type-chip poi-chip">📍 ' + esc(n.poiLabel) + ' · lugar real</span>' : '') +
+      (n.type === 'monster'
+        ? ' <span class="type-chip rarity-' + n.rarity + '">' + rarityOf(n).label + '</span>' +
+          ' <span class="type-chip">' + esc(n.kind) + '</span>' +
+          (dead ? ' <span class="type-chip dead-chip">💀 Morto</span>' : '')
+        : '') +
+      '</div></div>' +
       '<p class="entity-desc">' + esc(n.desc) + '</p><div class="stat-pills">';
     if (here) html += '<span>📍 Você está aqui</span>';
     else {
@@ -488,27 +544,37 @@
     }
     if (n.type === 'res') {
       var cd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
-      html += '<span> rende <b>2 a 4× ' + RES[n.res].name + '</b></span>';
+      html += '<span>rende <b>' + (n.res === 'ration' ? '1× ' : '2 a 4× ') + RES[n.res].name + '</b></span>' +
+        (n.poi ? '<span>spawn fixo deste lugar</span>' : '');
       if (cd > 0) html += '<span>Recuperando: <b>' + cd + 's</b></span>';
     }
     if (n.type === 'monster') {
       var mcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
-      html += '<span>Vida <b>' + n.hp + '</b></span><span>Ataque <b>' + n.atk + '</b></span>' +
-        '<span>Recompensa <b>' + n.gold + ' ouro · ' + n.xp + ' XP</b></span>';
-      if (mcd > 0) html += '<span>Derrotado — outro aparece em <b>' + mcd + 's</b></span>';
+      html += '<span>Espécie <b>' + esc(n.species || n.name) + '</b></span>' +
+        '<span>Tipo <b>' + esc(n.kind) + '</b></span>' +
+        '<span>Raridade <b>' + rarityOf(n).label + '</b></span>' +
+        '<span>Vida <b>' + n.hp + '</b></span><span>Ataque <b>' + n.atk + '</b></span>' +
+        '<span>Recompensa <b>' + n.gold + ' ouro · ' + n.xp + ' XP</b></span>' +
+        '<span>Tempo de spawn <b>' + fmtSecs(rarityOf(n).respawn) + '</b></span>';
+      if (mcd > 0) html += '<span>💀 Morto — outro aparece em <b>' + fmtCountdown(mcd) + '</b></span>';
+      if (n.poi) html += '<span>spawn fixo deste lugar</span>';
     }
     if (n.type === 'site') html += '<span>Território <b>' + n.points + ' pts</b></span>';
     html += '</div>';
     if (n.type === 'monster') {
-      html += '<div class="mini-bar"><i style="width:100%"></i></div>' +
-        '<p class="muted">Vida do monstro: ' + n.hp + ' · a sua: ' + S.hp + '/' + maxHp() +
-        ' · companheira: ' + companion().name + ' (' + companion().bonus + ')</p>';
+      html += '<div class="mini-bar"><i style="width:' + (dead ? 0 : 100) + '%"></i></div>' +
+        '<p class="muted">' + (dead
+          ? '💀 Este ' + esc(n.species || n.name) + ' está morto. Outro da espécie renasce aqui em ' +
+            fmtCountdown(((S.cooldowns[n.id] || 0) - Date.now()) / 1000) +
+            ' (tempo de spawn ' + fmtSecs(rarityOf(n).respawn) + ' pela raridade ' + rarityOf(n).label + ').'
+          : 'Vida do monstro: ' + n.hp + ' · a sua: ' + S.hp + '/' + maxHp() +
+            ' · companheira: ' + companion().name + ' (' + companion().bonus + ')') + '</p>';
     }
     if (n.type === 'site') {
       html += '<div class="boss-row"><img src="' + ART + n.boss.img + '" alt="">' +
         '<div class="grow"><b>Guardião: ' + esc(n.boss.name) + '</b>' +
-        '<small>Vida ' + n.boss.hp + ' · ataque ' + n.boss.atk +
-        ' · recompensa ' + n.boss.gold + ' ouro, ' + n.boss.xp + ' XP</small></div></div>';
+        '<small>' + esc(n.boss.kind) + ' · raridade <b>Chefe</b> · Vida ' + n.boss.hp + ' · ataque ' + n.boss.atk +
+        ' · recompensa ' + n.boss.gold + ' ouro, ' + n.boss.xp + ' XP · não renasce: conquista única</small></div></div>';
     }
     if (S.expedition) {
       html += '<p class="muted">🧭 Expedição a caminho de <b>' + esc(node(S.expedition.to).name) +
@@ -534,7 +600,7 @@
         var mcd2 = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
         html += '<button class="btn btn-primary btn-block" data-act="fight" type="button"' +
           (mcd2 > 0 ? ' disabled' : '') + '>' +
-          (mcd2 > 0 ? '⏳ Derrotado — outro aparece em ' + mcd2 + 's' : '⚔️ Lutar') + '</button>';
+          (mcd2 > 0 ? '💀 Morto — outro aparece em ' + fmtCountdown(mcd2) : '⚔️ Lutar') + '</button>';
       }
       if (n.type === 'site' && !owned) {
         html += '<button class="btn btn-primary btn-block" data-act="claim" type="button">' +
@@ -572,20 +638,60 @@
     return html;
   }
 
+  function nodeStatus(n) {
+    var cd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
+    if (n.type === 'monster') {
+      return rarityOf(n).label + ' · ' + n.kind +
+        (cd > 0 ? ' · 💀 morto, renasce em ' + fmtCountdown(cd) : ' · vivo');
+    }
+    if (n.type === 'res') return RES[n.res].name + (cd > 0 ? ' · recuperando ' + fmtCountdown(cd) : ' · pronto');
+    if (n.type === 'site') return S.sites.indexOf(n.id) >= 0 ? '✅ seu' : 'guardião Chefe';
+    return TYPE_LABEL[n.type];
+  }
+  function nodeRow(n) {
+    var d = distFromHero(n);
+    var dead = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
+    return '<button class="node' + (dead ? ' dead' : '') + '" data-node="' + n.id + '" type="button">' +
+      '<span class="disc' + (n.type === 'monster' ? ' portrait' : '') + '"><img src="' + ART + n.img + '" alt="">' +
+      (dead ? '<span class="dead-badge">💀</span>' : '') + '</span>' +
+      '<span class="grow"><b>' + esc(n.name) + '</b>' +
+      '<small>' + (n.poi ? '📍 ' + esc(n.poiLabel) + ' · ' : '') + esc(nodeStatus(n)) +
+      ' · ' + (d === 0 ? 'você está aqui' : d + ' m') + '</small></span>' +
+      '<span class="cost">' + (d === 0 ? '📍' : energyCost(d) + '⚡') + '</span></button>';
+  }
   function sheetPerto() {
     var here = node(S.pos);
-    var sorted = NODES.slice().sort(function (a, b) { return dist(here, a) - dist(here, b); });
+    var sorted = allNodes().slice().sort(function (a, b) { return dist(here, a) - dist(here, b); });
     var html = screenHead('Perto de você') + '<div class="node-list">';
-    sorted.forEach(function (n) {
-      var d = dist(here, n);
-      var tag = n.type === 'site' && S.sites.indexOf(n.id) >= 0 ? ' · ✅ seu' : '';
-      html += '<button class="node" data-node="' + n.id + '" type="button">' +
-        '<span class="disc"><img src="' + ART + n.img + '" alt=""></span>' +
-        '<span class="grow"><b>' + esc(n.name) + tag + '</b>' +
-        '<small>' + TYPE_LABEL[n.type] + ' · ' + (d === 0 ? 'você está aqui' : d + ' m') + '</small></span>' +
-        '<span class="cost">' + (d === 0 ? '📍' : energyCost(d) + '⚡') + '</span></button>';
-    });
+    sorted.forEach(function (n) { html += nodeRow(n); });
     return html + '</div>';
+  }
+
+  /* Lista do que está na tela agora, por categoria — para ver sem caçar
+     ícone por ícone no mapa. Tocar numa linha vai até o ponto e abre o cartão. */
+  function sheetNaTela() {
+    var bounds = map ? map.getBounds() : null;
+    var visible = allNodes().filter(function (n) {
+      if (n.type === 'camp') return false;
+      if (!bounds) return true;
+      var p = nodePos(n);
+      return bounds.contains([p.lat, p.lng]);
+    }).sort(function (a, b) { return distFromHero(a) - distFromHero(b); });
+    var html = screenHead('Na tela agora') +
+      '<p class="muted">Tudo o que está visível no mapa neste momento, por categoria ' +
+      'e do mais perto para o mais longe. Toque para ir ao local.</p>';
+    if (!visible.length) {
+      return html + '<div style="height:12px"></div><p class="muted">🌙 Nada por aqui nesta parte do mapa. ' +
+        'Arraste o mapa ou aproxime/afaste o zoom e abra a lista de novo.</p>';
+    }
+    [['monster', '⚔️ Monstros'], ['res', '🎒 Recursos'], ['site', '🏰 Locais especiais']].forEach(function (g) {
+      var rows = visible.filter(function (n) { return n.type === g[0]; });
+      if (!rows.length) return;
+      html += '<h3>' + g[1] + ' (' + rows.length + ')</h3><div class="node-list">';
+      rows.forEach(function (n) { html += nodeRow(n); });
+      html += '</div>';
+    });
+    return html;
   }
 
   function companionRows() {
@@ -700,7 +806,8 @@
     var html = screenHead('Compêndio') + '<h3 style="margin-top:0">Monstros</h3><div class="grid">';
     NODES.filter(function (n) { return n.type === 'monster'; }).forEach(function (n) {
       html += '<div class="item"><img src="' + ART + n.img + '" alt=""><b>' + esc(n.name) +
-        '</b><small>Vida ' + n.hp + ' · ataque ' + n.atk + '</small></div>';
+        '</b><small>' + rarityOf(n).label + ' · ' + esc(n.kind) + ' · Vida ' + n.hp +
+        ' · ataque ' + n.atk + ' · spawn ' + fmtSecs(rarityOf(n).respawn) + '</small></div>';
     });
     html += '</div><h3>Locais especiais e guardiões</h3>';
     NODES.filter(function (n) { return n.type === 'site'; }).forEach(function (n) {
@@ -728,7 +835,11 @@
       '<a class="btn btn-ghost" href="../?landing=1">Abrir</a></div>' +
       '<p class="muted">Você joga como visitante: o progresso fica salvo neste aparelho. ' +
       'Contas com login + senha (sem pedir e-mail) chegam em breve e o save migra junto. ' +
-      'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>';
+      'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>' +
+      '<p class="muted">📍 Spawns em lugares reais: para ancorar recursos e monstros em bares, igrejas, ' +
+      'parques e outros pontos do mapa, o jogo consulta o OpenStreetMap (Overpass) enviando ' +
+      '<b>somente o centro arredondado do seu nascimento (~1 km)</b> — nunca sua posição exata. ' +
+      'Os lugares encontrados ficam salvos neste aparelho.</p>';
   }
 
   function sheetDiario() {
@@ -783,6 +894,7 @@
         else if (act === 'potion') useItem('potion');
         else if (act === 'reset-spawn') {
           if (confirm('Trocar o local de nascimento? Seu progresso é mantido e o herói volta ao Acampamento no novo local.')) {
+            removePoiMarkers(); POI_NODES = [];
             S.spawn = null; S.pos = 'camp'; selectedId = 'camp'; closeSheet(); save(); render(); showSpawnModal();
           }
         }
@@ -818,7 +930,8 @@
     var cls = 'pin ' + n.type + (n.type === 'monster' ? ' portrait' : '') +
       (defeated ? ' defeated' : '') +
       (n.id === selectedId && sheet === 'node' ? ' selected' : '');
-    var html = '<div class="' + cls + '"><span class="disc"><img src="' + ART + n.img + '" alt=""></span>';
+    var html = '<div class="' + cls + '"><span class="disc"><img src="' + ART + n.img + '" alt=""></span>' +
+      (defeated ? '<span class="dead-badge">💀</span>' : '');
     if (n.type === 'res') {
       var ready = (S.cooldowns[n.id] || 0) <= Date.now();
       html += '<span class="dot' + (ready ? ' ready' : '') + '"></span>';
@@ -838,9 +951,180 @@
   }
   function refreshMarkers() {
     if (!map || typeof L === 'undefined') return;
-    NODES.forEach(function (n) {
+    allNodes().forEach(function (n) {
       if (nodeMarkers[n.id]) nodeMarkers[n.id].setIcon(pinIcon(n));
     });
+  }
+  function addNodeMarker(n) {
+    if (!map || typeof L === 'undefined' || nodeMarkers[n.id]) return;
+    var np = nodePos(n);
+    nodeMarkers[n.id] = L.marker([np.lat, np.lng], { icon: pinIcon(n) })
+      .addTo(map).bindTooltip(n.name)
+      .on('click', function () { selectedId = n.id; openSheet('node'); refreshMarkers(); });
+  }
+  function removePoiMarkers() {
+    POI_NODES.forEach(function (n) {
+      if (nodeMarkers[n.id] && map) map.removeLayer(nodeMarkers[n.id]);
+      delete nodeMarkers[n.id];
+    });
+  }
+
+  /* ----- Spawns em lugares reais (OpenStreetMap via Overpass) -----
+     Categoria do lugar -> o que nasce ali, sempre no mesmo ponto.
+     Só o centro arredondado do nascimento (~1 km) sai do aparelho. */
+  var POI_CATEGORIES = [
+    { key:'comida', label:'Bar / restaurante', spawn:'comida',
+      test:function (t) { return /^(bar|pub|restaurant|cafe|fast_food|biergarten)$/.test(t.amenity || ''); } },
+    { key:'mercado', label:'Mercado / padaria', spawn:'ration',
+      test:function (t) { return /^(bakery|supermarket|convenience|greengrocer)$/.test(t.shop || ''); } },
+    { key:'igreja', label:'Igreja / templo', spawn:'crystal',
+      test:function (t) { return t.amenity === 'place_of_worship'; } },
+    { key:'farmacia', label:'Farmácia', spawn:'herb',
+      test:function (t) { return t.amenity === 'pharmacy' || t.shop === 'chemist'; } },
+    { key:'parque', label:'Parque / praça', spawn:'parque',
+      test:function (t) { return /^(park|garden|nature_reserve)$/.test(t.leisure || ''); } },
+    { key:'oficina', label:'Oficina / ferraria', spawn:'iron',
+      test:function (t) { return !!t.craft || /^(doityourself|hardware|trade)$/.test(t.shop || ''); } },
+    { key:'cemiterio', label:'Cemitério', spawn:'skeleton',
+      test:function (t) { return t.amenity === 'grave_yard' || t.landuse === 'cemetery'; } },
+    { key:'escola', label:'Escola / biblioteca', spawn:'crystal',
+      test:function (t) { return /^(school|library|university|college)$/.test(t.amenity || ''); } }
+  ];
+  function poiHash(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function poiNodeFrom(el, cat) {
+    var t = el.tags || {};
+    var lat = el.lat != null ? el.lat : (el.center && el.center.lat);
+    var lng = el.lon != null ? el.lon : (el.center && el.center.lon);
+    if (lat == null || lng == null) return null;
+    var id = 'poi-' + el.type + '-' + el.id;
+    var place = t.name || cat.label;
+    var spawn = cat.spawn, h = poiHash(id);
+    if (spawn === 'comida') spawn = h % 2 ? 'ration' : 'goblin';
+    if (spawn === 'parque') spawn = h % 2 ? 'herb' : 'wood';
+    var base = { id:id, poi:true, poiLabel:cat.label, name:place, lat:lat, lng:lng };
+    if (spawn === 'goblin' || spawn === 'skeleton') {
+      var tpl = node(spawn);
+      base.type = 'monster'; base.species = tpl.species; base.kind = tpl.kind;
+      base.rarity = tpl.rarity; base.img = tpl.img; base.hp = tpl.hp; base.atk = tpl.atk;
+      base.xp = tpl.xp; base.gold = tpl.gold; base.loot = tpl.loot.slice();
+      base.desc = 'Um ' + tpl.species + ' fez deste lugar o seu ponto. Spawn fixo: ' +
+        'derrotado, outro renasce aqui em ' + fmtSecs(rarityOf(tpl).respawn) + '.';
+    } else {
+      base.type = 'res'; base.res = spawn;
+      base.img = spawn === 'crystal' ? 'res_crystal.webp'
+        : spawn === 'wood' ? 'res_wood.webp' : RES[spawn].img;
+      base.desc = 'Spawn fixo de ' + RES[spawn].name + ' neste lugar real do mapa. ' +
+        'Quem conhece o ponto volta aqui para coletar.';
+    }
+    return base;
+  }
+  function selectPoiNodes(elements, center) {
+    var byCat = {};
+    (elements || []).forEach(function (el) {
+      var t = el.tags || {}, cat = null;
+      for (var i = 0; i < POI_CATEGORIES.length; i++) {
+        if (POI_CATEGORIES[i].test(t)) { cat = POI_CATEGORIES[i]; break; }
+      }
+      if (!cat) return;
+      var n = poiNodeFrom(el, cat);
+      if (!n) return;
+      if (haversineM(center, n) > 1200) return;
+      (byCat[cat.key] = byCat[cat.key] || []).push(n);
+    });
+    Object.keys(byCat).forEach(function (k) {
+      byCat[k].sort(function (a, b) { return poiHash(a.id) - poiHash(b.id); });
+    });
+    var chosen = [], perCat = {}, round = 0;
+    while (chosen.length < 12 && round < 4) {
+      var added = false;
+      POI_CATEGORIES.forEach(function (cat) {
+        var list = byCat[cat.key] || [];
+        if (chosen.length >= 12 || (perCat[cat.key] || 0) >= 3) return;
+        for (var i = 0; i < list.length; i++) {
+          var cand = list[i];
+          if (chosen.indexOf(cand) >= 0) continue;
+          var clash = NODES.concat(chosen).some(function (other) {
+            return haversineM(nodePos(other), cand) < 90;
+          });
+          if (clash) continue;
+          chosen.push(cand); perCat[cat.key] = (perCat[cat.key] || 0) + 1; added = true;
+          break;
+        }
+      });
+      if (!added) break;
+      round++;
+    }
+    return chosen;
+  }
+  function poiCacheKey(center) {
+    return POI_CACHE_PREFIX + center.lat.toFixed(4) + ',' + center.lng.toFixed(4);
+  }
+  function loadPoiCache() {
+    POI_NODES = [];
+    if (!S.spawn) return false;
+    try {
+      var raw = localStorage.getItem(poiCacheKey(spawnCenter()));
+      if (!raw) return false;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.nodes)) return false;
+      POI_NODES = data.nodes.filter(function (n) { return n && n.id && n.poi; });
+      return Date.now() - (data.ts || 0) < 7 * 24 * 3600 * 1000;
+    } catch (e) { POI_NODES = []; return false; }
+  }
+  function savePoiCache() {
+    try {
+      localStorage.setItem(poiCacheKey(spawnCenter()),
+        JSON.stringify({ ts: Date.now(), nodes: POI_NODES }));
+    } catch (e) {}
+  }
+  function fetchPois() {
+    if (!S.spawn || typeof fetch === 'undefined') return;
+    var c = spawnCenter();
+    var around = '(around:1200,' + c.lat + ',' + c.lng + ')';
+    var q = '[out:json][timeout:20];(' +
+      'nwr["amenity"~"^(bar|pub|restaurant|cafe|fast_food|biergarten|place_of_worship|pharmacy|grave_yard|school|library|university|college)$"]' + around + ';' +
+      'nwr["shop"~"^(bakery|supermarket|convenience|greengrocer|chemist|doityourself|hardware|trade)$"]' + around + ';' +
+      'nwr["leisure"~"^(park|garden|nature_reserve)$"]' + around + ';' +
+      'nwr["craft"]' + around + ';' +
+      'nwr["landuse"="cemetery"]' + around + ';' +
+      ');out center tags 300;';
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+    fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'data=' + encodeURIComponent(q),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('overpass ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (timer) clearTimeout(timer);
+      var centerNow = spawnCenter();
+      if (Math.abs(centerNow.lat - c.lat) > 0.0001 || Math.abs(centerNow.lng - c.lng) > 0.0001) return;
+      var chosen = selectPoiNodes(data.elements, c);
+      if (!chosen.length && POI_NODES.length) return; // mantém o mundo conhecido
+      removePoiMarkers();
+      POI_NODES = chosen;
+      savePoiCache();
+      POI_NODES.forEach(addNodeMarker);
+      sanitizePosition();
+      render();
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      /* Sem rede/Overpass: o mundo fixo continua jogável, sem erro na tela. */
+    });
+  }
+  function sanitizePosition() {
+    if (!node(S.pos)) { S.pos = 'camp'; }
+    if (!node(selectedId)) selectedId = S.pos;
+    if (S.expedition && (!node(S.expedition.to) || !node(S.expedition.from || S.pos))) {
+      S.expedition = null;
+    }
   }
   function initMap() {
     if (typeof L === 'undefined') { showFallback(); return; }
@@ -868,12 +1152,7 @@
         if (++tileErrors >= 6 && tilesLoaded === 0) showFallback();
       });
       tiles.addTo(map);
-      NODES.forEach(function (n) {
-        var np = nodePos(n);
-        nodeMarkers[n.id] = L.marker([np.lat, np.lng], { icon: pinIcon(n) })
-          .addTo(map).bindTooltip(n.name)
-          .on('click', function () { selectedId = n.id; openSheet('node'); refreshMarkers(); });
-      });
+      allNodes().forEach(addNodeMarker);
       updateHeroMarker();
     } catch (e) { showFallback(); }
   }
@@ -970,9 +1249,9 @@
     }
   }
   function focusNode(id) {
-    if (!map) return;
+    if (!map || !node(id)) return;
     var p = nodePos(node(id));
-    map.panTo([p.lat, p.lng]);
+    map.setView([p.lat, p.lng], Math.max(map.getZoom(), 15));
   }
 
   // ---------- Nascimento (spawn) ----------
@@ -982,6 +1261,7 @@
     S.pos = 'camp'; selectedId = 'camp'; choosingSpawn = false;
     document.getElementById('spawn-modal').hidden = true;
     document.getElementById('spawn-banner').hidden = true;
+    removePoiMarkers(); POI_NODES = [];
     if (map) {
       NODES.forEach(function (n) {
         var p = nodePos(n);
@@ -989,6 +1269,9 @@
       });
       map.setView([snapped.lat, snapped.lng], 15);
     }
+    var poiFresh = loadPoiCache();
+    POI_NODES.forEach(addNodeMarker);
+    if (!poiFresh) fetchPois();
     addLog('🌱 Seu herói nasceu em <b>' + esc(label) + '</b> (posição aproximada, ~1 km). Boa jornada!');
     toast('Herói nasceu: ' + label, 'hero_m01.webp');
     save(); render();
@@ -1045,6 +1328,9 @@
     if (sheet === 'menu') closeSheet(); else openSheet('menu');
   });
   document.getElementById('btn-quests').addEventListener('click', function () { openSheet('missoes'); });
+  document.getElementById('btn-onscreen').addEventListener('click', function () {
+    if (sheet === 'natela') closeSheet(); else openSheet('natela');
+  });
   document.getElementById('hero-cluster').addEventListener('click', function () { openSheet('personagem'); });
   document.getElementById('btn-recenter').addEventListener('click', function () {
     closeSheet();
@@ -1052,8 +1338,10 @@
   });
   document.getElementById('btn-battle').addEventListener('click', function () {
     var here = node(S.pos);
-    var monsters = NODES.filter(function (n) { return n.type === 'monster'; })
-      .sort(function (a, b) { return dist(here, a) - dist(here, b); });
+    var monsters = allNodes().filter(function (n) {
+      return n.type === 'monster' && (S.cooldowns[n.id] || 0) <= Date.now();
+    }).sort(function (a, b) { return dist(here, a) - dist(here, b); });
+    if (!monsters.length) { toast('💀 Nenhum monstro vivo por perto — aguarde o renascimento.'); return; }
     selectedId = monsters[0].id;
     focusNode(selectedId);
     openSheet('node');
@@ -1062,14 +1350,17 @@
   document.getElementById('sheet-backdrop').addEventListener('click', function (e) {
     if (e.target === this) closeSheet();
   });
+  var poiCacheFresh = loadPoiCache();
+  sanitizePosition();
   if (S.expedition && S.expedition.endsAt <= Date.now()) finishExpedition();
   if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>, visitante! Colete madeira no Bosque, ' +
     'lute com o Goblin e sonhe com a Guilda Antiga. Sem GPS — quem anda é o herói.');
   initMap(); initSpawn(); render(); save();
+  if (S.spawn && !poiCacheFresh) fetchPois();
   setInterval(function () {
     if (S.expedition && S.expedition.endsAt <= Date.now()) { finishExpedition(); return; }
     tickWorld(); renderHud(); renderExpedition(); refreshMarkers();
-    if (sheet === 'node') renderSheet(); // atualiza custos/cooldowns
+    if (sheet === 'node' || sheet === 'natela' || sheet === 'perto') renderSheet(); // custos/cooldowns/contagens
   }, 5000);
   /* Passo da rota: move herói + companheira sobre a linha e pinta o
      trecho já andado, no ritmo certinho do tempo da expedição. */

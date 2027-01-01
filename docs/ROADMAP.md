@@ -11,9 +11,17 @@
   First-access spawn choice: optional one-time location (snapped to a coarse
   ~1 km grid, exact coordinates never stored), choose on the map / pick a
   city, or start in Campos dos Goytacazes. No tracking, no walking.
+- [x] **Monster rarity + POI spawns + on-screen list** (2027-01-01) —
+  rarity tiers Comum/Incomum/Raro/Épico/Chefe with spawn times
+  60 s/2/4/8 min, dead monster stays as a skull marker with countdown;
+  spawns anchored to real OSM places (bar, church, pharmacy, park,
+  workshop, cemetery, school, market) via Overpass around the rounded
+  spawn, cached on-device, fixed world as offline fallback; discreet
+  button listing by category everything in the current viewport.
 - [ ] **Teleport** (planned) — select a destination on the map to relocate
   to other maps/areas, with cooldown and requirements to be balanced
-  (energy/crystal/level candidates). Documented in the GDD, not implemented.
+  (energy/crystal/level candidates). Strategic use: reposition between
+  known POI spawn spots. Documented in the GDD, not implemented.
 - [ ] **v0.3** — Accounts + cloud save (NEXT): username/password signup (no
   e-mail), one hero per account, delete character/account, persistent
   hero/inventory/buildings on Cloudflare D1, server-validated actions, guest

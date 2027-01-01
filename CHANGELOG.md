@@ -1,5 +1,32 @@
 # Changelog
 
+## Monstro morto, raridade, spawns em lugares reais e lista na tela — 2027-01-01
+- Pablo's three ideas, implemented together:
+  - **Dead monster + rarity + spawn time:** monsters now have species,
+    kind (Monstro/Semi-humano; goblin and skeleton are semi-human) and
+    rarity — Comum 60 s, Incomum 2 min, Raro 4 min, Épico 8 min spawn
+    time, Chefe for site guardians (one-time claim). Slime/bat Comum,
+    goblin/wolf Incomum, skeleton/spider Raro, flame elemental/golem
+    Épico. A defeated monster stays on the map greyed with a skull badge
+    and empty HP bar; its card shows species/kind/rarity/spawn time and
+    the exact respawn countdown, fight disabled until another appears.
+    Gold/XP rewards unchanged (rarity already reflected in their values).
+  - **POI spawns:** real OpenStreetMap places around the rounded spawn
+    (~1,200 m, Overpass, only the rounded center leaves the device)
+    anchor fixed spawns — bar/restaurant/café → ration or goblin,
+    market/bakery → ration, church/temple → arcane crystal, pharmacy →
+    herbs, park → herbs/wood, workshop → iron, cemetery → skeleton,
+    school/library → crystal. Real place name shown, ~12 nodes spread
+    across categories, deterministic by OSM id, cached on-device per
+    spawn area; Overpass failure keeps the fixed world playable with no
+    error shown. Same energy/expedition/cooldown/rarity rules.
+  - **On-screen list:** small discreet list button in the left stack
+    opens everything inside the current viewport grouped by category
+    (Monstros/Recursos/Locais especiais), sorted by distance, with
+    rarity/status; tapping a row focuses the map and opens the card.
+- GDD/ROADMAP document POI spawns as fixed strategic places and future
+  teleport as strategic repositioning between known spawn spots.
+
 ## Recarga dos monstros — 2027-01-01
 - Pablo's field report: a defeated monster stayed on the map and could be
   farmed click after click. Monsters now respawn on a 60s cooldown like
