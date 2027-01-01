@@ -838,7 +838,7 @@
       });
       /* Base limpa, sem rótulos/POIs: só ruas, quadras, água e verde,
          para as entidades do jogo serem a informação do mapa. */
-      var tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      var tiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 16,
         attribution: 'Powered by <a href="https://www.esri.com">Esri</a> — Esri, HERE, Garmin, &copy; OpenStreetMap contributors'
       });
@@ -904,15 +904,15 @@
     var here = expeditionPos();
     if (!routeRemaining) {
       routeRemaining = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], {
-        color: '#ff9f2e', weight: 5, opacity: .95, dashArray: '2 10',
+        color: '#ffc21c', weight: 6, opacity: .98, dashArray: '2 10',
         lineCap: 'round', interactive: false
       }).addTo(map);
       routeDone = L.polyline([[a.lat, a.lng], [here.lat, here.lng]], {
-        color: '#43a047', weight: 5, opacity: .95, lineCap: 'round', interactive: false
+        color: '#58d68a', weight: 6, opacity: .98, lineCap: 'round', interactive: false
       }).addTo(map);
       routeDest = L.circleMarker([b.lat, b.lng], {
-        radius: 34, color: '#ff9f2e', weight: 3, opacity: .9,
-        fillColor: '#ffc21c', fillOpacity: .18, interactive: false
+        radius: 34, color: '#ffc21c', weight: 3, opacity: .95,
+        fillColor: '#ffc21c', fillOpacity: .16, interactive: false
       }).addTo(map);
     } else {
       routeRemaining.setLatLngs([[a.lat, a.lng], [b.lat, b.lng]]);

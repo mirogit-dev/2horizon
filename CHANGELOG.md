@@ -1,5 +1,16 @@
 # Changelog
 
+## Visual noturno — 2027-01-01
+- Pablo's call: no night-mode toggle — the game's one palette becomes
+  night, replacing the light brown outright. Deep indigo surfaces,
+  moonlight text, warm gold kept for the menu button and highlights,
+  green/red/blue semantics preserved. Base map switched to the dark
+  label-free counterpart (Esri World Dark Gray Base, indigo-tinted) so
+  streets stay clean with no labels/POIs; expedition route now gold
+  dotted / bright green travelled, popping on the dark map. HUD, pills,
+  toasts, markers, bottom sheets, menu grid, all screens and the spawn
+  modal followed; gameplay, spawn and guest save untouched.
+
 ## Chegada da expedição — 2027-01-01
 - Pablo's field report: on arrival the hero icon sat on top of the place,
   hiding it, and nothing happened. Fixed both: standing at a place, hero
