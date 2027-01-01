@@ -22,6 +22,9 @@ function json(data, status = 200, headers = {}) {
     status, headers: { 'content-type': 'application/json', ...headers }
   });
 }
+async function publicId(userId) {
+  return (await sha256('2horizon-public:' + userId)).slice(0, 12);
+}
 async function ensureSchema(db) {
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS users (
@@ -249,15 +252,15 @@ export async function onRequest(context) {
       const user = await currentUser(db, request);
       if (!user) return json({ user: null });
       const save = await db.prepare('SELECT state, updated_at FROM saves WHERE user_id = ?').bind(user.id).first();
-      return json({ user: { username: user.username },
+      return json({ user: { username: user.username, publicId: await publicId(user.id) },
         save: save ? { state: JSON.parse(save.state), updatedAt: save.updated_at } : null });
     }
 
     if (route === 'leaderboard' && method === 'GET') {
       const rows = await db.prepare(
-        'SELECT u.username AS username, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id LIMIT 500'
+        'SELECT u.id AS uid, u.username AS username, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id LIMIT 500'
       ).all();
-      const list = (rows.results || []).map(function (r) {
+      const list = await Promise.all((rows.results || []).map(async function (r) {
         let st = {};
         try { st = JSON.parse(r.state); } catch (e) {}
         const marcos = st.marcos ? Object.keys(st.marcos).filter(function (k) {
@@ -266,9 +269,9 @@ export async function onRequest(context) {
         const points = (st.level || 1) * 100 + (st.buildings || []).length * 80 +
           marcos * 120 + (st.links || []).length * 25 +
           ((st.stats && st.stats.buildingsDestroyed) || 0) * 40;
-        return { username: r.username, heroName: st.heroName || r.username, nation: st.nation || null,
+        return { username: r.username, publicId: await publicId(r.uid), heroName: st.heroName || r.username, nation: st.nation || null,
           level: st.level || 1, points: points };
-      }).sort(function (a, b) { return b.points - a.points; }).slice(0, 50);
+      })).then(function (arr) { return arr.sort(function (a, b) { return b.points - a.points; }).slice(0, 50); });
       const nationPoints = {};
       list.forEach(function (pl) {
         if (pl.nation) nationPoints[pl.nation] = (nationPoints[pl.nation] || 0) + pl.points;
@@ -293,15 +296,17 @@ export async function onRequest(context) {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login.' }, 401);
       const rows = await db.prepare(
-        'SELECT u.username AS username, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id WHERE u.id != ? LIMIT 500'
+        'SELECT u.id AS uid, u.username AS username, s.state AS state FROM saves s JOIN users u ON u.id = s.user_id WHERE u.id != ? LIMIT 500'
       ).bind(user.id).all();
       const buildings = [];
+      const publicIds = {};
+      for (const r of (rows.results || [])) publicIds[r.uid] = await publicId(r.uid);
       (rows.results || []).forEach(function (r) {
         let st = {};
         try { st = JSON.parse(r.state); } catch (e) {}
         (st.buildings || []).forEach(function (b) {
           buildings.push({ uid: b.uid || null, id: b.id, lat: b.lat, lng: b.lng,
-            hp: b.hp, level: b.level || 1, owner: r.username, heroName: st.heroName || r.username,
+            hp: b.hp, level: b.level || 1, owner: r.username, publicId: publicIds[r.uid], heroName: st.heroName || r.username,
             nation: st.nation || null, place: b.place || '' });
         });
       });
@@ -317,13 +322,14 @@ export async function onRequest(context) {
         });
       });
       const pres = await db.prepare(
-        'SELECT username, hero_name, hero_id, lat, lng, updated_at FROM presence WHERE user_id != ? AND updated_at > ? LIMIT 200'
+        'SELECT user_id, username, hero_name, hero_id, lat, lng, updated_at FROM presence WHERE user_id != ? AND updated_at > ? LIMIT 200'
       ).bind(user.id, Date.now() - 60000).all();
       return json({ buildings: buildings.slice(0, 300), marcos: marcos,
-        players: (pres.results || []).map(function (r) {
-          return { username: r.username, heroName: r.hero_name, heroId: r.hero_id,
+        players: await Promise.all((pres.results || []).map(async function (r) {
+          return { username: r.username, publicId: await publicId(r.user_id),
+            heroName: r.hero_name, heroId: r.hero_id,
             lat: r.lat, lng: r.lng, updatedAt: r.updated_at };
-        }) });
+        })) });
     }
     if (route === 'attack-building' && method === 'POST') {
       const user = await currentUser(db, request);
@@ -515,9 +521,17 @@ export async function onRequest(context) {
 
     if (route.startsWith('profile/') && method === 'GET') {
       const name = route.slice('profile/'.length).toLowerCase();
-      const row = await db.prepare(
-        `SELECT u.username, u.created_at, s.state FROM users u
+      let row = await db.prepare(
+        `SELECT u.id, u.username, u.created_at, s.state FROM users u
          LEFT JOIN saves s ON s.user_id = u.id WHERE u.username = ?`).bind(name).first();
+      if (!row) {
+        const users = await db.prepare(
+          `SELECT u.id, u.username, u.created_at, s.state FROM users u
+           LEFT JOIN saves s ON s.user_id = u.id LIMIT 1000`).all();
+        for (const candidate of (users.results || [])) {
+          if ((await publicId(candidate.id)) === name) { row = candidate; break; }
+        }
+      }
       if (!row) return json({ error: 'Jogador não encontrado.' }, 404);
       let st = {}; try { st = JSON.parse(row.state || '{}'); } catch (e) {}
       const marcos = st.marcos ? Object.keys(st.marcos).filter(function (k) {
@@ -536,7 +550,7 @@ export async function onRequest(context) {
           else if (reaction === 'dislike') dislikes++;
         } catch (e) {}
       });
-      return json({ username: row.username, heroName: st.heroName || row.username,
+      return json({ username: row.username, publicId: await publicId(row.id), heroName: st.heroName || row.username,
         hero: st.hero || 'm01', level: st.level || 1, nation: st.nation || null,
         points: points, buildings: (st.buildings || []).length, marcos: marcos,
         destroyed: (st.stats && st.stats.buildingsDestroyed) || 0,

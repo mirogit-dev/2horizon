@@ -1089,7 +1089,7 @@
       '<div class="entity-title"><h2>' + esc(tpl.name) + ' de ' + esc(rb.ownerName || rb.owner) + '</h2>' +
       '<span class="type-chip">Nv. ' + (rb.level || 1) + ' · vida ' + rb.hp + '</span> ' +
       '<span class="type-chip">' + d + ' m</span></div></div>' +
-      (rb.real ? '<a class="btn btn-ghost btn-block" href="/jogador/' + rb.owner +
+      (rb.real ? '<a class="btn btn-ghost btn-block" href="/jogador/' + (rb.ownerPublicId || rb.owner) +
         '" target="_blank" rel="noopener">👀 Ver perfil do jogador</a>' : '') +
       '<div class="btn-row">' +
       '<button class="btn btn-ghost react-btn' + (reaction === 'like' ? ' liked' : '') +
@@ -1292,7 +1292,7 @@
           '<button class="btn btn-ghost" data-open="esposa" type="button">💍 Esposa</button>' +
           '<button class="btn btn-ghost" data-open="personalizar" type="button">🎨 Personalizar</button>' +
           '<button class="btn btn-ghost" data-open="diario" type="button">📖 Diário</button></div>' +
-          (account ? '<a class="btn btn-ghost btn-block" href="/jogador/' + account.username +
+          (account ? '<a class="btn btn-ghost btn-block" href="/jogador/' + (account.publicId || account.username) +
             '" target="_blank" rel="noopener">⭐ Meu perfil público</a>' : '');
       }
     }
@@ -1675,7 +1675,7 @@
         var el = pinElement(html, '', 950, pl.heroName || pl.username);
         el.addEventListener('click', function (e) {
           e.stopPropagation();
-          rivalSel = { id:'camp', owner:pl.username, ownerName:pl.heroName || pl.username,
+          rivalSel = { id:'camp', owner:pl.username, ownerPublicId:pl.publicId, ownerName:pl.heroName || pl.username,
             lat:pl.lat, lng:pl.lng, hp:'—', level:'—', real:true };
           openSheet('rival');
         });
@@ -1694,7 +1694,7 @@
     api('world').then(function (d) {
       var real = (d.buildings || []).map(function (b) {
         return { uid:b.uid, id:b.id, lat:b.lat, lng:b.lng, hp:b.hp, level:b.level,
-          owner:b.owner, ownerName:b.heroName || b.owner, nation:b.nation, place:b.place, real:true };
+          owner:b.owner, ownerPublicId:b.publicId, ownerName:b.heroName || b.owner, nation:b.nation, place:b.place, real:true };
       });
       var simulated = (S.rivalBuildings || []).filter(function (rb) { return !rb.real; });
       S.rivalBuildings = simulated.concat(real);
@@ -1717,7 +1717,7 @@
     var rows;
     if (serverPlayers && serverPlayers.length) {
       rows = serverPlayers.map(function (p) {
-        return { name:(p.heroName || p.username), username:p.username, pts:p.points, me: account && p.username === account.username };
+        return { name:(p.heroName || p.username), username:p.username, publicId:p.publicId, pts:p.points, me: account && p.username === account.username };
       });
       if (!rows.some(function (r) { return r.me; }))
         rows.push({ name: account ? account.username : 'Você', pts:playerPoints(), me:true });
@@ -1756,7 +1756,7 @@
       html += '<div class="row' + (r.me ? ' rank-me' : '') + '"><img src="' + ART +
         (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +
         '<div class="grow"><b>' + (i === 0 ? '👑 ' : '') + (i + 1) + 'º · ' +
-        (r.username ? '<a class="player-link" href="/jogador/' + r.username + '" target="_blank" rel="noopener">' + esc(r.name) + '</a>' : esc(r.name)) +
+        (r.username ? '<a class="player-link" href="/jogador/' + (r.publicId || r.username) + '" target="_blank" rel="noopener">' + esc(r.name) + '</a>' : esc(r.name)) +
         '</b><small>' + r.pts + ' pts</small></div>' +
         (r.username && !r.me
           ? '<button class="btn btn-ghost react-btn' + (reaction === 'like' ? ' liked' : '') +
