@@ -681,6 +681,17 @@
     floater.className = 'dmg-float ' + side; floater.textContent = text;
     pin.appendChild(floater);
     setTimeout(function () { floater.remove(); }, 1100);
+    ['💥','⚔️','✨'].forEach(function (emoji, i) {
+      var burst = document.createElement('span');
+      burst.className = 'hit-burst burst-' + i; burst.textContent = emoji;
+      pin.appendChild(burst);
+      setTimeout(function () { burst.remove(); }, 650);
+    });
+    var ring = document.createElement('span');
+    ring.className = 'hit-ring'; pin.appendChild(ring);
+    setTimeout(function () { ring.remove(); }, 550);
+    document.body.classList.remove('battle-pulse'); void document.body.offsetWidth;
+    document.body.classList.add('battle-pulse');
   }
   function renderBattleBar() {
     var bar = document.getElementById('battle-bar');
@@ -2811,12 +2822,12 @@
   }
   function updateHeroMarker() {
     if (!map) return;
-    var base = expeditionPos() || nodePos(node(S.pos));
+    var base = expeditionPos() || S.heroAt || nodePos(node(S.pos));
     /* Parado num local, o herói fica ao lado do ponto — nunca em cima,
        para o ícone do local continuar visível e tocável. Andando na
        rota, ele vai sobre a linha. */
     var p = S.expedition ? base
-      : { lat: base.lat + 0.00045, lng: base.lng - 0.00045 };
+      : { lat: base.lat + 0.00055, lng: base.lng - 0.00075 };
     if (!heroMarker) {
       var hel = pinElement(heroHtml(), 'hero-pin', 1000, 'Você');
       hel.addEventListener('click', function (e) {
@@ -2830,7 +2841,7 @@
     // A companheira fica do outro lado do ponto, também sem tampá-lo.
     var cp = S.expedition
       ? { lat: base.lat + 0.00025, lng: base.lng + 0.00055 }
-      : { lat: base.lat + 0.00045, lng: base.lng + 0.00045 };
+      : { lat: base.lat + 0.00055, lng: base.lng + 0.00015 };
     if (!companionMarker) {
       var cel = pinElement(companionHtml(), '', 900, companion().name);
       cel.addEventListener('click', function (e) {
