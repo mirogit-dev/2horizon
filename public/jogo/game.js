@@ -326,7 +326,7 @@
   var S = freshState();
   
 
-  var selectedId = S.pos, sheet = null, map = null, heroMarker = null, companionMarker = null, nodeMarkers = {}, choosingSpawn = false;
+  var rivalSel = null, selectedId = S.pos, sheet = null, map = null, heroMarker = null, companionMarker = null, nodeMarkers = {}, choosingSpawn = false;
   if (!S.cooldowns) S.cooldowns = {};
   if (!S.progress) S.progress = { collect5:0, win3:0, build1:0, site1:0 };
   if (!S.sites) S.sites = [];
@@ -1020,6 +1020,7 @@
     if (sheet === 'menu') html += sheetMenu();
     else if (sheet === 'node') html += sheetNode(node(selectedId));
     else if (sheet === 'resumo') html += sheetResumo(node(selectedId));
+    else if (sheet === 'rival') html += sheetRival();
     else if (sheet === 'companion') html += sheetCompanion();
     else if (sheet === 'perto') html += sheetPerto();
     else if (sheet === 'natela') html += sheetNaTela();
@@ -1076,6 +1077,29 @@
   }
 
 
+
+  function sheetRival() {
+    var rb = rivalSel;
+    if (!rb) return '<p class="muted">Construção não encontrada.</p>';
+    var tpl = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0] || {};
+    var idx = (S.rivalBuildings || []).indexOf(rb);
+    var d = Math.round(haversineM(heroPos(), rb));
+    var reaction = S.reactions ? S.reactions[rb.owner] : null;
+    return '<div class="entity-head"><span class="entity-art"><img src="' + ART + tpl.img + '" alt=""></span>' +
+      '<div class="entity-title"><h2>' + esc(tpl.name) + ' de ' + esc(rb.ownerName || rb.owner) + '</h2>' +
+      '<span class="type-chip">Nv. ' + (rb.level || 1) + ' · vida ' + rb.hp + '</span> ' +
+      '<span class="type-chip">' + d + ' m</span></div></div>' +
+      (rb.real ? '<a class="btn btn-ghost btn-block" href="/jogador/' + rb.owner +
+        '" target="_blank" rel="noopener">👀 Ver perfil do jogador</a>' : '') +
+      '<div class="btn-row">' +
+      '<button class="btn btn-ghost react-btn' + (reaction === 'like' ? ' liked' : '') +
+      '" data-react="like|' + rb.owner + '" type="button">👍 Like</button>' +
+      '<button class="btn btn-ghost react-btn' + (reaction === 'dislike' ? ' disliked' : '') +
+      '" data-react="dislike|' + rb.owner + '" type="button">👎 Dislike</button></div>' +
+      '<button class="btn btn-primary btn-block" data-attack-building="' + idx + '" type="button"' +
+      (d > 250 ? ' disabled' : '') + '>' +
+      (d > 250 ? 'Chegue perto para atacar (' + d + ' m)' : '⚔️ Atacar e destruir') + '</button>';
+  }
   function sheetResumo(n) {
     var d = distFromHero(n), cost = energyCost(d), here = d <= 250 && !S.expedition;
     var action = '';
@@ -1620,7 +1644,7 @@
     api('world').then(function (d) {
       var real = (d.buildings || []).map(function (b) {
         return { uid:b.uid, id:b.id, lat:b.lat, lng:b.lng, hp:b.hp, level:b.level,
-          owner:b.owner, nation:b.nation, place:b.place, real:true };
+          owner:b.owner, ownerName:b.heroName || b.owner, nation:b.nation, place:b.place, real:true };
       });
       var simulated = (S.rivalBuildings || []).filter(function (rb) { return !rb.real; });
       S.rivalBuildings = simulated.concat(real);
@@ -2355,14 +2379,26 @@
   function refreshBuildings() {
     if (!map) return;
     var seen = {};
-    function marker(key, b, lat, lng, rival) {
+    function marker(key, b, lat, lng, rival, rb) {
       seen[key] = 1;
+      var reaction = rival && rb && S.reactions
+        ? (S.reactions[rb.owner] || S.reactions[String(rb.ownerName || '').toLowerCase()]) : null;
+      var html = '<div class="pin building' + (reaction ? ' aura-' + reaction : '') +
+        '"><img class="building-art" src="' + ART + b.img + '" alt="">' +
+        '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>';
       if (!buildingMarkers[key]) {
-        var el = pinElement('<div class="pin building' + (rival && b.owner && S.reactions && S.reactions[b.owner] ? ' aura-' + S.reactions[b.owner] : '') + '"><img class="building-art" src="' + ART + b.img + '" alt="">' +
-          '<span class="dot ' + (rival ? '' : 'owned') + '"></span></div>', 'building-pin', 800, b.name);
-        el.addEventListener('click', function (e) { e.stopPropagation(); if (b.id === 'camp' && !rival) { selectedId = 'camp'; openSheet('node'); } else openSheet('construir'); });
+        var el = pinElement(html, 'building-pin', 800, b.name);
+        el.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (!rival && b.id === 'camp') { selectedId = 'camp'; openSheet('node'); }
+          else if (rival) { rivalSel = rb; openSheet('rival'); }
+          else openSheet('construir');
+        });
         buildingMarkers[key] = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
-      } else buildingMarkers[key].setLngLat([lng, lat]);
+      } else {
+        buildingMarkers[key].setLngLat([lng, lat]);
+        setPinHtml(buildingMarkers[key], html);
+      }
     }
     S.buildings.forEach(function (built) {
       var b = BUILDINGS.filter(function (x) { return x.id === built.id; })[0];
@@ -2370,7 +2406,7 @@
     });
     (S.rivalBuildings || []).forEach(function (rb, i) {
       var b = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
-      if (b) marker('rival-' + i, b, rb.lat, rb.lng, true);
+      if (b) marker('rival-' + i, b, rb.lat, rb.lng, true, rb);
     });
     Object.keys(buildingMarkers).forEach(function (k) {
       if (!seen[k]) { buildingMarkers[k].remove(); delete buildingMarkers[k]; }

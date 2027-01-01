@@ -284,7 +284,7 @@ export async function onRequest(context) {
         try { st = JSON.parse(r.state); } catch (e) {}
         (st.buildings || []).forEach(function (b) {
           buildings.push({ uid: b.uid || null, id: b.id, lat: b.lat, lng: b.lng,
-            hp: b.hp, level: b.level || 1, owner: r.username,
+            hp: b.hp, level: b.level || 1, owner: r.username, heroName: st.heroName || r.username,
             nation: st.nation || null, place: b.place || '' });
         });
       });
