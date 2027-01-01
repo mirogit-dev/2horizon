@@ -18,6 +18,15 @@
   workshop, cemetery, school, market) via Overpass around the rounded
   spawn, cached on-device, fixed world as offline fallback; discreet
   button listing by category everything in the current viewport.
+- [x] **POI services** (2027-01-01) — real map points used much more, at
+  Pablo's direction: hospital/clinic heal, school/university train,
+  library/museum study, police patrol, stadium/gym heavy training,
+  hotel rest, market buy ration, workshop forge (same node as its iron
+  spawn), each with real cost/effect/per-point cooldown; cap raised to
+  ~18 POI nodes, cache version bumped, on-screen list gained a Serviços
+  group, Wiki POI article rewritten with both tables. Future layers
+  (events by schedule, place collection, reputation) documented in the
+  GDD, not implemented.
 - [ ] **Teleport** (planned) — select a destination on the map to relocate
   to other maps/areas, with cooldown and requirements to be balanced
   (energy/crystal/level candidates). Strategic use: reposition between

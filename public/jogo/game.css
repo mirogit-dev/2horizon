@@ -67,6 +67,12 @@ img{user-select:none;-webkit-user-drag:none}
 .pin.monster .disc{background:linear-gradient(180deg,#6e3049,#4a1f33)}
 .pin.site .disc{background:linear-gradient(180deg,#6e571f,#4d3f1e)}
 .pin.camp .disc{background:linear-gradient(180deg,#554a82,#3d3460)}
+.pin.service .disc{background:linear-gradient(180deg,#1f5c5c,#17403f);border-color:#9fe8d8}
+.service-badge{
+  position:absolute;top:-7px;left:-5px;z-index:2;font-size:16px;line-height:1;
+  filter:drop-shadow(0 2px 3px rgba(2,3,16,.8));pointer-events:none;
+}
+.node .service-badge{top:-4px;left:-4px;font-size:14px}
 .pin.hero .disc{
   width:56px;height:56px;border-width:3px;
   background:linear-gradient(180deg,#6d54b8,#4a3a7d);
@@ -291,6 +297,7 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 .entity-art.monster{background:radial-gradient(circle at 40% 32%,#5a2b3d,#331a2c)}
 .entity-art.site{background:radial-gradient(circle at 40% 32%,#5c4a20,#332a16)}
 .entity-art.companion{background:radial-gradient(circle at 40% 32%,#2a4a78,#1a2c4a)}
+.entity-art.service{background:radial-gradient(circle at 40% 32%,#1f5c5c,#12302f)}
 .entity-title{min-width:0}
 .entity-title h2{font-family:Georgia,"Times New Roman",serif;font-size:1.5rem;font-weight:600;line-height:1.15}
 .type-chip{

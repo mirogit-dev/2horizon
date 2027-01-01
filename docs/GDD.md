@@ -60,28 +60,51 @@ territory → claim special sites → ranking points → rivals dispute everythi
 - Current assignments: slime/bat Comum; goblin/wolf Incomum;
   skeleton/spider Raro; flame elemental/stone golem Épico.
 
-## POI spawns: fixed places on the real map
+## POI spawns and services: fixed places on the real map
 
-- Real map elements anchor spawns (Pablo, 2027-01-01): the category of a
-  real place decides what spawns there, always at that same spot, so
-  attentive players learn strategic places (and future teleport gains
-  meaning between them).
+- Real map elements anchor game points (Pablo, 2027-01-01): the category
+  of a real place decides what happens there, always at that same spot,
+  so attentive players learn strategic places (and future teleport gains
+  meaning between them). Pablo's direction: use map points (school,
+  hospital, church...) a lot and make it really good — POIs are a core
+  system, not decoration.
 - Source: OpenStreetMap POIs via the Overpass API, queried around the
   rounded spawn center (~1 km grid; only that rounded center leaves the
-  device), radius ~1,200 m, capped at ~12 nodes spread across categories,
-  deterministic selection by OSM id, cached on-device per spawn area.
-  Offline/Overpass failure: the fixed world stays fully playable.
-- Category table (prototype): bar/restaurant/café → travel ration or
-  goblin (semi-human); market/bakery → travel ration; church/temple →
-  arcane crystal; pharmacy → herbs; park/square → herbs or wood;
-  workshop/smithy → iron; cemetery → skeleton; school/library → arcane
-  crystal. POI nodes show the real place name and obey the same
-  distance/energy/expedition/cooldown/rarity rules as fixed nodes.
+  device), radius ~1,200 m, capped at ~18 nodes (max 3 per category,
+  90 m spacing), deterministic selection by OSM id, cached on-device per
+  spawn area (cache version bumped when categories change so existing
+  players re-fetch). Offline/Overpass failure: the fixed world stays
+  fully playable. POI nodes show the real place name and obey the same
+  distance/energy/expedition rules as fixed nodes.
+- **Spawn layer:** bar/restaurant/café → travel ration or goblin
+  (semi-human); bakery/grocery → travel ration; church/temple → arcane
+  crystal; pharmacy → herbs; park/square → herbs or wood;
+  workshop/smithy → iron; cemetery → skeleton.
+- **Services layer** (2027-01-01): a place can also be a service with a
+  real cost, effect and per-point cooldown shown on the card before
+  confirming — hospital/clinic heal to full (25 gold, 20 min);
+  school/university train +25 XP (20 energy, 30 min); library/museum
+  study +20 XP (10 energy, 1 h); police station patrol +35 gold/+15 XP
+  (30 energy, 1 h); stadium/gym heavy training +40 XP (40 energy, 1 h);
+  hotel/hostel rest to full energy (50 gold, 4 h); market/mall buy a
+  travel ration (20 gold, no cooldown); workshop forge an ingot
+  (2 iron + 10 gold, +4 XP, no cooldown) on the same node as its iron
+  spawn. School stopped spawning crystal (training instead); big
+  markets stopped spawning rations (selling instead). The point is a
+  daily routine — patrol pays for the hotel, school and gym become XP.
+- **Safety/privacy:** everything is simulated from home; the game never
+  asks the player to go to the real place (especially school/hospital).
+  Only the rounded center is queried; exact position never leaves the
+  device.
+- **Future layers** (discussed, not implemented): events by schedule
+  (market fair days, stronger church blessing on Sunday, goblin at the
+  bar at night), collection album of visited places, reputation/affinity
+  per category, guilds disputing city points.
 
 ## On-screen list
 
 - A small discreet list button shows, grouped by category (Monstros,
-  Recursos, Locais especiais), everything inside the current map viewport,
+  Recursos, Serviços, Locais especiais), everything inside the current map viewport,
   sorted by distance, with rarity/status (dead countdown, recovering,
   owned). Tapping a row focuses the map on that node and opens its card.
 

@@ -1,5 +1,30 @@
 # Changelog
 
+## POIs com serviços — 2027-01-01
+- Pablo's call ("Expandir os POIs com serviços agora"): real map points
+  (escola, hospital, igreja...) become a core system. New OSM categories
+  are **services** with real cost/effect/per-point cooldown on the card:
+  hospital/clinic heal to full (25 gold, 20 min), school/university
+  train +25 XP (20⚡, 30 min), library/museum study +20 XP (10⚡, 1 h),
+  police patrol +35 gold/+15 XP (30⚡, 1 h), stadium/gym heavy training
+  +40 XP (40⚡, 1 h), hotel/hostel rest to full energy (50 gold, 4 h),
+  market/mall buy travel ration (20 gold, no cooldown), workshop forge
+  ingot (2 iron + 10 gold, +4 XP) on the same node as its iron spawn.
+  School no longer spawns crystal (church keeps it); big markets sell
+  rations instead of spawning them (bakery/grocery keep the spawn).
+- POI cap raised 12 → ~18 (max 3 per category, 90 m spacing kept),
+  cache prefix bumped to v2 so existing players re-fetch and get the new
+  categories; service pins are teal with an emoji badge and ready dot;
+  "Na tela agora" gained a Serviços group; disabled service buttons state
+  the exact reason (gold/energy/iron missing, full HP/energy, cooldown
+  countdown). Cooldowns persist in the guest save; old saves compatible.
+- Wiki POI article rewritten (spawn table + services table, real
+  numbers, simulated-from-home safety copy), FAQ/dicas/energia updated;
+  GDD POI section expanded with the services layer and future layers
+  (events, collection, reputation); art slots poi_hospital/school/
+  library/police/hotel/gym/market/forge registered in ART_ASSETS
+  (existing art reused meanwhile, no 404s).
+
 ## Wiki no menu — 2027-01-01
 - Pablo's request: the menu now has a **Wiki** with short guides grouped by
   category (Começando, Explorando o mapa, Batalhas, Território, Sua conta

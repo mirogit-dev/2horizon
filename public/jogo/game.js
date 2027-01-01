@@ -104,7 +104,53 @@
      bar/restaurante, igreja, farmácia etc. viram pontos fixos de recurso
      ou monstro — quem aprende os lugares joga com estratégia. */
   var POI_NODES = [];
-  var POI_CACHE_PREFIX = '2horizon-poi-v1:';
+  var POI_CACHE_PREFIX = '2horizon-poi-v2:';
+
+  /* Serviços de lugares reais: o ponto deixa de ser só coleta e vira
+     rotina de cidade de RPG (curar, treinar, descansar...). Valores
+     reais no cartão antes de confirmar; recarga própria por ponto,
+     guardada no save como cooldowns[id + ':service']. */
+  var SERVICES = {
+    heal:   { label:'Curar',          emoji:'🏥', gold:25, cd:20 * 60,
+              effect:'restaura toda a vida', desc:'Atendimento completo: sua vida volta ao máximo.' },
+    train:  { label:'Treinar',        emoji:'🎓', energy:20, xp:25, cd:30 * 60,
+              effect:'+25 XP', desc:'Aula e treino guiado para o herói evoluir.' },
+    study:  { label:'Estudar',        emoji:'📚', energy:10, xp:20, cd:60 * 60,
+              effect:'+20 XP', desc:'Estudo calmo entre livros e relíquias: conhecimento vira experiência.' },
+    patrol: { label:'Fazer patrulha', emoji:'🚓', energy:30, goldReward:35, xp:15, cd:60 * 60,
+              effect:'+35 de ouro e +15 XP', desc:'Uma ronda ajudando a cidade — e a cidade retribui.' },
+    rest:   { label:'Descansar',      emoji:'🛏️', gold:50, cd:4 * 60 * 60,
+              effect:'energia de jornada cheia (240⚡)', desc:'Uma noite de sono de verdade: acorda com a energia cheia.' },
+    gym:    { label:'Treino pesado',  emoji:'🏋️', energy:40, xp:40, cd:60 * 60,
+              effect:'+40 XP', desc:'Treino puxado, daqueles que rendem — mas cansa.' },
+    market: { label:'Comprar ração',  emoji:'🛒', gold:20, cd:0,
+              effect:'+1 Ração de Viagem (+60⚡ ao usar)', desc:'Prateleiras cheias: compre ração para a jornada.' },
+    forge:  { label:'Forjar lingote', emoji:'⚒️', gold:10, iron:2, xp:4, cd:0,
+              effect:'+1 Lingote e +4 XP', desc:'A forja transforma seu ferro bruto em lingote, sem gastar madeira.' }
+  };
+  function serviceOf(n) { return n && n.service ? SERVICES[n.service] : null; }
+  function serviceCdLeft(n) {
+    return Math.ceil(((S.cooldowns[n.id + ':service'] || 0) - Date.now()) / 1000);
+  }
+  function serviceBlock(n) {
+    var sv = serviceOf(n);
+    if (!sv) return 'Serviço indisponível.';
+    var cd = serviceCdLeft(n);
+    if (cd > 0) return 'Em recarga — volta em ' + fmtCountdown(cd) + '.';
+    if (n.service === 'heal' && S.hp >= maxHp()) return 'Sua vida já está cheia.';
+    if (n.service === 'rest' && S.energy >= ENERGY_MAX) return 'Sua energia já está cheia.';
+    if (sv.gold && S.gold < sv.gold) return 'Ouro insuficiente (precisa de ' + sv.gold + ', você tem ' + S.gold + ').';
+    if (sv.energy && S.energy < sv.energy) return 'Energia insuficiente (precisa de ' + sv.energy + '⚡, você tem ' + S.energy + '⚡).';
+    if (sv.iron && (S.inv.iron || 0) < sv.iron) return 'Ferro insuficiente (precisa de ' + sv.iron + '× Ferro, você tem ' + (S.inv.iron || 0) + ').';
+    return null;
+  }
+  function serviceCostText(sv) {
+    var parts = [];
+    if (sv.gold) parts.push(sv.gold + ' de ouro');
+    if (sv.energy) parts.push(sv.energy + '⚡');
+    if (sv.iron) parts.push(sv.iron + '× Ferro');
+    return parts.length ? parts.join(' + ') : 'grátis';
+  }
   function allNodes() { return NODES.concat(POI_NODES); }
 
   var COMPANIONS = [
@@ -375,6 +421,26 @@
     }
     save(); render();
   }
+  function useService(n) {
+    var sv = serviceOf(n);
+    if (!sv || S.pos !== n.id || S.expedition) return;
+    var block = serviceBlock(n);
+    if (block) { toast('⏳ ' + block); return; }
+    if (sv.gold) S.gold -= sv.gold;
+    if (sv.energy) { S.energy -= sv.energy; S.energyTs = Date.now(); }
+    if (sv.iron) S.inv.iron -= sv.iron;
+    if (n.service === 'heal') S.hp = maxHp();
+    if (n.service === 'rest') { S.energy = ENERGY_MAX; S.energyTs = Date.now(); }
+    if (n.service === 'market') S.inv.ration++;
+    if (n.service === 'forge') S.inv.ingot++;
+    if (sv.goldReward) S.gold += sv.goldReward;
+    if (sv.cd) S.cooldowns[n.id + ':service'] = Date.now() + sv.cd * 1000;
+    if (sv.xp) gainXp(sv.xp);
+    addLog(sv.emoji + ' <b>' + sv.label + '</b> em ' + esc(n.name) + ': ' + sv.effect +
+      ' (custo: ' + serviceCostText(sv) + ').');
+    toast(sv.label + ': ' + sv.effect, n.img);
+    save(); render();
+  }
   function craft(c) {
     if (!canPay(c.cost)) { toast('Faltam materiais: ' + costText(c.cost)); return; }
     pay(c.cost); S.inv[c.out]++; gainXp(4);
@@ -423,7 +489,7 @@
     { id:'configuracoes',  label:'Configurações',  img:'marker_player_flag.webp', slot:'ui_menu_configuracoes.webp' }
   ];
 
-  var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial' };
+  var TYPE_LABEL = { camp:'Acampamento', res:'Recurso', monster:'Monstro', site:'Local especial', service:'Serviço' };
   var COMPANION_LINES = {
     knight: '“Atrás do meu escudo, você está seguro. Para onde vamos?”',
     mage: '“Sinto cristais por perto… ou é só o meu entusiasmo. Vamos explorar!”',
@@ -562,6 +628,15 @@
       if (n.poi) html += '<span>spawn fixo deste lugar</span>';
     }
     if (n.type === 'site') html += '<span>Território <b>' + n.points + ' pts</b></span>';
+    var sv0 = serviceOf(n);
+    if (sv0) {
+      var scd = serviceCdLeft(n);
+      html += '<span>Serviço <b>' + sv0.emoji + ' ' + sv0.label + '</b></span>' +
+        '<span>Efeito <b>' + sv0.effect + '</b></span>' +
+        '<span>Custa <b>' + serviceCostText(sv0) + '</b></span>' +
+        (sv0.cd ? '<span>Recarga <b>' + fmtSecs(sv0.cd) + '</b></span>' : '<span>Sem recarga</span>') +
+        (scd > 0 ? '<span>⏳ Volta em <b>' + fmtCountdown(scd) + '</b></span>' : '');
+    }
     html += '</div>';
     if (n.type === 'monster') {
       html += '<div class="mini-bar"><i style="width:' + (dead ? 0 : 100) + '%"></i></div>' +
@@ -603,6 +678,14 @@
         html += '<button class="btn btn-primary btn-block" data-act="fight" type="button"' +
           (mcd2 > 0 ? ' disabled' : '') + '>' +
           (mcd2 > 0 ? '💀 Morto — outro aparece em ' + fmtCountdown(mcd2) : '⚔️ Lutar') + '</button>';
+      }
+      var sv1 = serviceOf(n);
+      if (sv1) {
+        var block = serviceBlock(n);
+        html += '<button class="btn btn-primary btn-block" data-act="service" type="button"' +
+          (block ? ' disabled' : '') + '>' +
+          (block ? '⏳ ' + esc(block)
+                 : sv1.emoji + ' ' + sv1.label + ' (' + serviceCostText(sv1) + ')') + '</button>';
       }
       if (n.type === 'site' && !owned) {
         html += '<button class="btn btn-primary btn-block" data-act="claim" type="button">' +
@@ -648,14 +731,22 @@
     }
     if (n.type === 'res') return RES[n.res].name + (cd > 0 ? ' · recuperando ' + fmtCountdown(cd) : ' · pronto');
     if (n.type === 'site') return S.sites.indexOf(n.id) >= 0 ? '✅ seu' : 'guardião Chefe';
+    var sv = serviceOf(n);
+    if (sv) {
+      var scd = serviceCdLeft(n);
+      return sv.emoji + ' ' + sv.label + ' · ' + serviceCostText(sv) +
+        (scd > 0 ? ' · recarga ' + fmtCountdown(scd) : ' · pronto');
+    }
     return TYPE_LABEL[n.type];
   }
   function nodeRow(n) {
     var d = distFromHero(n);
     var dead = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
+    var svr = serviceOf(n);
     return '<button class="node' + (dead ? ' dead' : '') + '" data-node="' + n.id + '" type="button">' +
       '<span class="disc' + (n.type === 'monster' ? ' portrait' : '') + '"><img src="' + ART + n.img + '" alt="">' +
-      (dead ? '<span class="dead-badge">💀</span>' : '') + '</span>' +
+      (dead ? '<span class="dead-badge">💀</span>' : '') +
+      (svr ? '<span class="service-badge">' + svr.emoji + '</span>' : '') + '</span>' +
       '<span class="grow"><b>' + esc(n.name) + '</b>' +
       '<small>' + (n.poi ? '📍 ' + esc(n.poiLabel) + ' · ' : '') + esc(nodeStatus(n)) +
       ' · ' + (d === 0 ? 'você está aqui' : d + ' m') + '</small></span>' +
@@ -686,8 +777,10 @@
       return html + '<div style="height:12px"></div><p class="muted">🌙 Nada por aqui nesta parte do mapa. ' +
         'Arraste o mapa ou aproxime/afaste o zoom e abra a lista de novo.</p>';
     }
-    [['monster', '⚔️ Monstros'], ['res', '🎒 Recursos'], ['site', '🏰 Locais especiais']].forEach(function (g) {
-      var rows = visible.filter(function (n) { return n.type === g[0]; });
+    [['monster', '⚔️ Monstros'], ['res', '🎒 Recursos'], ['service', '🧭 Serviços'], ['site', '🏰 Locais especiais']].forEach(function (g) {
+      var rows = visible.filter(function (n) {
+        return g[0] === 'service' ? !!serviceOf(n) : n.type === g[0];
+      });
       if (!rows.length) return;
       html += '<h3>' + g[1] + ' (' + rows.length + ')</h3><div class="node-list">';
       rows.forEach(function (n) { html += nodeRow(n); });
@@ -838,10 +931,11 @@
       '<p class="muted">Você joga como visitante: o progresso fica salvo neste aparelho. ' +
       'Contas com login + senha (sem pedir e-mail) chegam em breve e o save migra junto. ' +
       'Teletransporte para outros mapas também está a caminho, com tempo de recarga e requisitos.</p>' +
-      '<p class="muted">📍 Spawns em lugares reais: para ancorar recursos e monstros em bares, igrejas, ' +
-      'parques e outros pontos do mapa, o jogo consulta o OpenStreetMap (Overpass) enviando ' +
-      '<b>somente o centro arredondado do seu nascimento (~1 km)</b> — nunca sua posição exata. ' +
-      'Os lugares encontrados ficam salvos neste aparelho.</p>';
+      '<p class="muted">📍 Lugares reais do mapa: para ancorar recursos, monstros e serviços ' +
+      '(hospital, escola, delegacia, hotel…) em pontos reais, o jogo consulta o OpenStreetMap ' +
+      '(Overpass) enviando <b>somente o centro arredondado do seu nascimento (~1 km)</b> — nunca ' +
+      'sua posição exata. Os lugares encontrados ficam salvos neste aparelho. Tudo é simulado, ' +
+      'jogando de casa: o jogo nunca pede para você ir ao lugar de verdade.</p>';
   }
 
   function sheetDiario() {
@@ -885,7 +979,8 @@
         body:'<p>Andar pelo mapa gasta <b>energia de jornada</b>: você tem <b>240</b> no máximo e cada viagem custa <b>1⚡ a cada 10 m</b> (arredondado para cima). O custo aparece no cartão antes de você confirmar.</p>' +
           '<ul><li>A energia regenera sozinha: <b>+1 a cada 30 segundos</b>, mesmo com o jogo fechado.</li>' +
           '<li><b>Ração de Viagem</b> devolve <b>+60⚡</b> na hora — toque na pílula de energia no topo ou use pelo menu/inventário.</li>' +
-          '<li>Expedições custam metade da energia da viagem normal (veja o guia de expedições).</li></ul>' }
+          '<li>Expedições custam metade da energia da viagem normal (veja o guia de expedições).</li>' +
+          '<li>Serviços de lugares reais também gastam ou devolvem energia: treinar na escola custa 20⚡, descansar no hotel enche os 240⚡ por 50 de ouro.</li></ul>' }
     ]},
     { cat:'🧭 Explorando o mapa', items:[
       { id:'viajar-expedicao', icon:'🧭', title:'Viajar × Expedição', sub:'Ir agora ou mandar o herói sozinho',
@@ -899,21 +994,31 @@
           '<ul><li>Depois de coletar, o ponto entra em recarga de <b>60 segundos</b> (pontinho cinza no mapa).</li>' +
           '<li>Madeira, pedra, ferro, ervas e cristal arcano alimentam a fabricação e as construções.</li>' +
           '<li>Os pontos são fixos: aprenda onde fica cada recurso e volte sempre ao mesmo lugar.</li></ul>' },
-      { id:'lugares-reais', icon:'📍', title:'Lugares reais que viram spawn', sub:'Bar, igreja, parque… cada um com seu tesouro',
-        body:'<p>Além dos pontos fixos do mundo, lugares reais do mapa ao redor do seu nascimento (até ~1,2 km) viram <b>spawns fixos</b>, com o nome real do lugar no cartão. Quem conhece o bairro sabe onde farmar.</p>' +
-          wikiTable(['Lugar real', 'O que nasce ali'], [
-            ['Bar / restaurante / café', 'Ração de Viagem <b>ou</b> Goblin Saqueador'],
-            ['Mercado / padaria', 'Ração de Viagem'],
-            ['Igreja / templo', 'Cristal Arcano'],
-            ['Escola / biblioteca', 'Cristal Arcano'],
-            ['Farmácia', 'Ervas'],
-            ['Parque / praça', 'Ervas ou Madeira'],
-            ['Oficina / ferraria', 'Ferro'],
-            ['Cemitério', 'Esqueleto Guerreiro (Raro)']
+      { id:'lugares-reais', icon:'📍', title:'Lugares reais: spawns e serviços', sub:'Hospital cura, escola treina, bar esconde goblin…',
+        body:'<p>Além dos pontos fixos do mundo, lugares reais do mapa ao redor do seu nascimento (até ~1,2 km) viram pontos do jogo, com o nome real do lugar no cartão. Alguns são <b>spawns</b> (recurso ou monstro sempre no mesmo lugar); outros são <b>serviços</b> — a rotina da sua cidade dentro do jogo. Quem conhece o bairro joga com estratégia.</p>' +
+          wikiTable(['Lugar real', 'O que acontece ali'], [
+            ['Bar / restaurante / café', 'Spawn de Ração de Viagem <b>ou</b> Goblin Saqueador'],
+            ['Padaria / mercearia', 'Spawn de Ração de Viagem'],
+            ['Igreja / templo', 'Spawn de Cristal Arcano'],
+            ['Farmácia', 'Spawn de Ervas'],
+            ['Parque / praça', 'Spawn de Ervas ou Madeira'],
+            ['Oficina / ferraria', 'Spawn de Ferro + serviço de forja'],
+            ['Cemitério', 'Spawn de Esqueleto Guerreiro (Raro)']
           ]) +
-          '<p>São até <b>12 lugares</b> por área, sempre os mesmos. Se a consulta ao mapa falhar, o mundo fixo continua jogável normalmente.</p>' },
+          wikiTable(['Serviço', 'Efeito · custa · recarga'], [
+            ['🏥 Hospital / clínica — Curar', 'Vida cheia · 25 de ouro · 20 min'],
+            ['🎓 Escola / universidade — Treinar', '+25 XP · 20⚡ · 30 min'],
+            ['📚 Biblioteca / museu — Estudar', '+20 XP · 10⚡ · 1 h'],
+            ['🚓 Delegacia — Fazer patrulha', '+35 de ouro e +15 XP · 30⚡ · 1 h'],
+            ['🏋️ Estádio / ginásio — Treino pesado', '+40 XP · 40⚡ · 1 h'],
+            ['🛏️ Hotel / pousada — Descansar', 'Energia cheia (240⚡) · 50 de ouro · 4 h'],
+            ['🛒 Mercado / shopping — Comprar ração', '+1 Ração de Viagem · 20 de ouro · sem recarga'],
+            ['⚒️ Oficina / ferraria — Forjar lingote', '+1 Lingote e +4 XP · 2× Ferro + 10 de ouro · sem recarga']
+          ]) +
+          '<p>São até <b>18 lugares</b> por área, sempre os mesmos, e cada serviço tem recarga própria naquele ponto. O cartão mostra efeito, custo e contagem antes de confirmar; sem ouro ou sem energia, o botão diz exatamente o que falta.</p>' +
+          '<p>Tudo é <b>simulado, jogando de casa</b> — o jogo nunca pede para você ir ao lugar de verdade. Para encontrar esses pontos, só o centro arredondado do seu nascimento (~1 km) é consultado no mapa; sua posição exata nunca sai do aparelho. Se a consulta falhar, o mundo fixo continua jogável normalmente.</p>' },
       { id:'na-tela', icon:'📋', title:'Lista “Na tela agora”', sub:'Tudo que está visível, por categoria',
-        body:'<p>O botãozinho de lista na pilha da esquerda mostra <b>tudo que está visível no mapa</b> naquele momento, agrupado em Monstros, Recursos e Locais especiais, do mais perto para o mais longe — com distância, custo em energia e status (morto renascendo, recurso recuperando, local seu).</p>' +
+        body:'<p>O botãozinho de lista na pilha da esquerda mostra <b>tudo que está visível no mapa</b> naquele momento, agrupado em Monstros, Recursos, Serviços e Locais especiais, do mais perto para o mais longe — com distância, custo em energia e status (morto renascendo, recurso recuperando, local seu).</p>' +
           '<p>Toque numa linha para o mapa ir até o ponto e abrir o cartão dele. Em <b>Menu → Perto de você</b> fica a lista completa do mundo, ordenada por distância.</p>' }
     ]},
     { cat:'⚔️ Batalhas', items:[
@@ -981,8 +1086,9 @@
       { id:'faq', icon:'💡', title:'Perguntas frequentes', sub:'Respostas rápidas',
         body:'<p><b>Por que o monstro sumiu / virou caveira?</b><br>Você o derrotou: ele renasce no mesmo ponto depois do tempo de spawn da raridade (60 s a 8 min). Toque na caveira para ver a contagem.</p>' +
           '<p><b>Por que não consigo lutar/coletar?</b><br>Ou você ainda não chegou ao ponto (viaje ou mande expedição), ou o ponto está em recarga, ou há uma expedição em andamento.</p>' +
-          '<p><b>Minha energia acabou. E agora?</b><br>Ela volta sozinha (+1 a cada 30 s). Com pressa, use uma Ração de Viagem (+60⚡) — bares, restaurantes, mercados e padarias do mapa real são spawns de ração.</p>' +
-          '<p><b>Onde acho Cristal Arcano?</b><br>No Veio de Cristal do mundo fixo e em igrejas, templos, escolas e bibliotecas reais perto do seu nascimento. A Torre de Vigia também produz cristal.</p>' +
+          '<p><b>Minha energia acabou. E agora?</b><br>Ela volta sozinha (+1 a cada 30 s). Com pressa, use uma Ração de Viagem (+60⚡): bares, restaurantes e padarias do mapa real são spawns de ração, o mercado vende ração por 20 de ouro e o hotel enche a energia por 50 de ouro.</p>' +
+          '<p><b>Onde acho Cristal Arcano?</b><br>No Veio de Cristal do mundo fixo e em igrejas e templos reais perto do seu nascimento. A Torre de Vigia também produz cristal. Escola e biblioteca agora são serviços: treinar e estudar por XP.</p>' +
+          '<p><b>Como curo sem voltar ao Acampamento?</b><br>Num hospital ou clínica real do mapa: curar tudo custa 25 de ouro, com recarga de 20 minutos naquele ponto. Poção de Vida (+50❤️) continua funcionando em qualquer lugar.</p>' +
           '<p><b>Perdi a luta. Perdi tudo?</b><br>Não: você acorda no Acampamento com 1 de vida, mantendo itens, ouro e território. Descanse na fogueira para encher a vida.</p>' +
           '<p><b>Preciso andar na rua ou ligar o GPS?</b><br>Não. Quem anda é o herói virtual; a localização é opcional e só no nascimento, arredondada para ~1 km.</p>' },
       { id:'dicas', icon:'⭐', title:'Dicas rápidas', sub:'Para jogar melhor desde o início',
@@ -991,6 +1097,7 @@
           '<li>Antes de um Chefe: vida cheia, poção no bolso e Cavaleira ao lado para segurar o dano.</li>' +
           '<li>Construa cedo: Serraria e Mina produzem enquanto você faz outra coisa.</li>' +
           '<li>Use a lista “Na tela agora” para não caçar ícone por ícone — ela já mostra status e distância.</li>' +
+          '<li>Monte uma rotina de serviços: patrulha na delegacia paga o hotel, escola e ginásio viram XP todo dia.</li>' +
           '<li>Guarde rações para quando um monstro raro renascer longe: chegar rápido é metade da caça.</li></ul>' }
     ]}
   ];
@@ -1108,6 +1215,7 @@
         else if (act === 'fight') fightMonster(n);
         else if (act === 'claim') claimSite(n);
         else if (act === 'rest') rest();
+        else if (act === 'service') useService(n);
         else if (act === 'ration') useItem('ration');
         else if (act === 'potion') useItem('potion');
         else if (act === 'reset-spawn') {
@@ -1159,6 +1267,11 @@
         '<span class="hpbar"><i style="width:' + (defeated ? 0 : 100) + '%"></i></span>';
     }
     if (n.type === 'site' && S.sites.indexOf(n.id) >= 0) html += '<span class="dot owned"></span>';
+    var svp = serviceOf(n);
+    if (svp) {
+      html += '<span class="service-badge">' + svp.emoji + '</span>' +
+        '<span class="dot' + (serviceCdLeft(n) <= 0 ? ' ready' : '') + '"></span>';
+    }
     return html + '</div>';
   }
   function pinIcon(n) {
@@ -1190,23 +1303,42 @@
   /* ----- Spawns em lugares reais (OpenStreetMap via Overpass) -----
      Categoria do lugar -> o que nasce ali, sempre no mesmo ponto.
      Só o centro arredondado do nascimento (~1 km) sai do aparelho. */
+  /* Ordem importa: a primeira categoria que casa vence (hospital antes
+     de farmácia, escola antes de biblioteca etc.). Tags conferidas no
+     vocabulário do OpenStreetMap: amenity/shop/leisure/tourism/craft/
+     landuse. Escola virou serviço de treino (não mais cristal); cristal
+     fica com igreja/templo. Mercado grande vira compra de ração; padaria
+     e mercearia continuam spawn de ração. Oficina mantém o spawn de
+     ferro e ganha o serviço de forja no mesmo ponto. */
   var POI_CATEGORIES = [
+    { key:'hospital', label:'Hospital / clínica', service:'heal', img:'item_potion_hp.webp',
+      test:function (t) { return /^(hospital|clinic|doctors)$/.test(t.amenity || ''); } },
+    { key:'delegacia', label:'Delegacia', service:'patrol', img:'marker_player_flag.webp',
+      test:function (t) { return t.amenity === 'police'; } },
+    { key:'hotel', label:'Hotel / pousada', service:'rest', img:'scenery_tent.webp',
+      test:function (t) { return /^(hotel|hostel|guest_house)$/.test(t.tourism || ''); } },
+    { key:'escola', label:'Escola / universidade', service:'train', img:'scenery_signpost.webp',
+      test:function (t) { return /^(school|university|college)$/.test(t.amenity || ''); } },
+    { key:'biblioteca', label:'Biblioteca / museu', service:'study', img:'build_sanctuary.webp',
+      test:function (t) { return t.amenity === 'library' || t.tourism === 'museum'; } },
+    { key:'ginastica', label:'Estádio / ginásio', service:'gym', img:'equip_shield.webp',
+      test:function (t) { return /^(stadium|sports_centre|fitness_centre)$/.test(t.leisure || ''); } },
+    { key:'mercado', label:'Mercado / shopping', service:'market', img:'item_chest.webp',
+      test:function (t) { return /^(mall|supermarket)$/.test(t.shop || '') || t.amenity === 'marketplace'; } },
     { key:'comida', label:'Bar / restaurante', spawn:'comida',
       test:function (t) { return /^(bar|pub|restaurant|cafe|fast_food|biergarten)$/.test(t.amenity || ''); } },
-    { key:'mercado', label:'Mercado / padaria', spawn:'ration',
-      test:function (t) { return /^(bakery|supermarket|convenience|greengrocer)$/.test(t.shop || ''); } },
+    { key:'padaria', label:'Padaria / mercearia', spawn:'ration',
+      test:function (t) { return /^(bakery|convenience|greengrocer)$/.test(t.shop || ''); } },
     { key:'igreja', label:'Igreja / templo', spawn:'crystal',
       test:function (t) { return t.amenity === 'place_of_worship'; } },
     { key:'farmacia', label:'Farmácia', spawn:'herb',
       test:function (t) { return t.amenity === 'pharmacy' || t.shop === 'chemist'; } },
     { key:'parque', label:'Parque / praça', spawn:'parque',
       test:function (t) { return /^(park|garden|nature_reserve)$/.test(t.leisure || ''); } },
-    { key:'oficina', label:'Oficina / ferraria', spawn:'iron',
+    { key:'oficina', label:'Oficina / ferraria', spawn:'iron', service:'forge',
       test:function (t) { return !!t.craft || /^(doityourself|hardware|trade)$/.test(t.shop || ''); } },
     { key:'cemiterio', label:'Cemitério', spawn:'skeleton',
-      test:function (t) { return t.amenity === 'grave_yard' || t.landuse === 'cemetery'; } },
-    { key:'escola', label:'Escola / biblioteca', spawn:'crystal',
-      test:function (t) { return /^(school|library|university|college)$/.test(t.amenity || ''); } }
+      test:function (t) { return t.amenity === 'grave_yard' || t.landuse === 'cemetery'; } }
   ];
   function poiHash(str) {
     var h = 0;
@@ -1224,6 +1356,14 @@
     if (spawn === 'comida') spawn = h % 2 ? 'ration' : 'goblin';
     if (spawn === 'parque') spawn = h % 2 ? 'herb' : 'wood';
     var base = { id:id, poi:true, poiLabel:cat.label, name:place, lat:lat, lng:lng };
+    if (cat.service && !cat.spawn) {
+      var sv = SERVICES[cat.service];
+      base.type = 'service'; base.service = cat.service; base.img = cat.img;
+      base.desc = sv.desc + ' Serviço fixo deste lugar real do mapa — tudo ' +
+        'simulado, jogando de casa: você nunca precisa ir ao lugar de verdade.';
+      return base;
+    }
+    if (cat.service) base.service = cat.service; // oficina: spawn + forja
     if (spawn === 'goblin' || spawn === 'skeleton') {
       var tpl = node(spawn);
       base.type = 'monster'; base.species = tpl.species; base.kind = tpl.kind;
@@ -1236,7 +1376,8 @@
       base.img = spawn === 'crystal' ? 'res_crystal.webp'
         : spawn === 'wood' ? 'res_wood.webp' : RES[spawn].img;
       base.desc = 'Spawn fixo de ' + RES[spawn].name + ' neste lugar real do mapa. ' +
-        'Quem conhece o ponto volta aqui para coletar.';
+        'Quem conhece o ponto volta aqui para coletar.' +
+        (base.service ? ' E a forja daqui transforma ferro em lingote.' : '');
     }
     return base;
   }
@@ -1257,11 +1398,11 @@
       byCat[k].sort(function (a, b) { return poiHash(a.id) - poiHash(b.id); });
     });
     var chosen = [], perCat = {}, round = 0;
-    while (chosen.length < 12 && round < 4) {
+    while (chosen.length < 18 && round < 4) {
       var added = false;
       POI_CATEGORIES.forEach(function (cat) {
         var list = byCat[cat.key] || [];
-        if (chosen.length >= 12 || (perCat[cat.key] || 0) >= 3) return;
+        if (chosen.length >= 18 || (perCat[cat.key] || 0) >= 3) return;
         for (var i = 0; i < list.length; i++) {
           var cand = list[i];
           if (chosen.indexOf(cand) >= 0) continue;
@@ -1304,12 +1445,13 @@
     var c = spawnCenter();
     var around = '(around:1200,' + c.lat + ',' + c.lng + ')';
     var q = '[out:json][timeout:20];(' +
-      'nwr["amenity"~"^(bar|pub|restaurant|cafe|fast_food|biergarten|place_of_worship|pharmacy|grave_yard|school|library|university|college)$"]' + around + ';' +
-      'nwr["shop"~"^(bakery|supermarket|convenience|greengrocer|chemist|doityourself|hardware|trade)$"]' + around + ';' +
-      'nwr["leisure"~"^(park|garden|nature_reserve)$"]' + around + ';' +
+      'nwr["amenity"~"^(bar|pub|restaurant|cafe|fast_food|biergarten|place_of_worship|pharmacy|grave_yard|school|library|university|college|hospital|clinic|doctors|police|marketplace)$"]' + around + ';' +
+      'nwr["shop"~"^(bakery|supermarket|mall|convenience|greengrocer|chemist|doityourself|hardware|trade)$"]' + around + ';' +
+      'nwr["leisure"~"^(park|garden|nature_reserve|stadium|sports_centre|fitness_centre)$"]' + around + ';' +
+      'nwr["tourism"~"^(hotel|hostel|guest_house|museum)$"]' + around + ';' +
       'nwr["craft"]' + around + ';' +
       'nwr["landuse"="cemetery"]' + around + ';' +
-      ');out center tags 300;';
+      ');out center tags 400;';
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
     fetch('https://overpass-api.de/api/interpreter', {

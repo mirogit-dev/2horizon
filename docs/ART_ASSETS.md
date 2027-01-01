@@ -91,7 +91,10 @@ interface `ui_battle`, `ui_energy`, `ui_map_compass`, `guild_trophy`,
 ícones do menu `ui_menu_character`, `ui_menu_inventory`, `ui_menu_build`,
 `ui_menu_missions`, `ui_menu_ranking`, `ui_menu_compendium`, `ui_menu_guild`,
 `ui_menu_shop`, `ui_menu_friends`, `ui_menu_settings`, `ui_menu_wiki`
-(livro/guia da Wiki do menu), brasões
+(livro/guia da Wiki do menu), ícones de serviço POI `poi_hospital`,
+`poi_school`, `poi_library`, `poi_police`, `poi_hotel`, `poi_gym`,
+`poi_market`, `poi_forge` (marcador circular ~48px, paleta noturna;
+enquanto não chegam, o jogo reaproveita artes existentes), brasões
 `guild_emblem_01` a `guild_emblem_08`, `empty_state`.
 
 **Manter por enquanto (refazer por último):** `logo_2horizon`,
@@ -180,6 +183,7 @@ Vista isométrica leve (3/4 de cima), fundo transparente, para assentar no mapa.
 | `ui_xp` / `ui_levelup` | Estrela de XP, selo de level up | 256×256 |
 | `ui_menu_character/inventory/build/missions/ranking/compendium/guild/shop/friends/settings/wiki` | Ícones do menu (11), mesmo estilo medalhão; `wiki` = livro/guia aberto | 256×256 |
 | `marker_hero` | Marcador do herói no mapa (anel dourado com seta) | 256×256 |
+| `poi_hospital/school/library/police/hotel/gym/market/forge` | Ícones dos serviços de lugares reais (hospital, escola, biblioteca, delegacia, hotel, ginásio, mercado, forja); silhueta forte a 48px, fundo transparente | 256×256 |
 | `marker_expedition` | Bandeirinha de destino de expedição | 256×256 |
 | `guild_emblem_01..08` | 8 brasões de guilda genéricos para escolher | 256×256 |
 | `empty_state` | Ilustração fofa de "nada aqui ainda" (slime dormindo) | 512×512 |
