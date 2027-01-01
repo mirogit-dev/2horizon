@@ -1,5 +1,13 @@
 # Changelog
 
+## Recarga dos monstros — 2027-01-01
+- Pablo's field report: a defeated monster stayed on the map and could be
+  farmed click after click. Monsters now respawn on a 60s cooldown like
+  resource points: on victory the pin goes grey with an empty HP bar and
+  grey dot, the fight button disables with the countdown, and fighting
+  again is blocked until another one appears. Losing leaves the monster
+  in place, as it should.
+
 ## Visual noturno — 2027-01-01
 - Pablo's call: no night-mode toggle — the game's one palette becomes
   night, replacing the light brown outright. Deep indigo surfaces,

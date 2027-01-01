@@ -84,6 +84,8 @@ img{user-select:none;-webkit-user-drag:none}
 }
 .pin .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e05244,#ff6b57)}
 .pin.selected .disc{outline:3px solid var(--yellow);outline-offset:1px}
+/* Monstro derrotado aguardando renascer: apagado, sem vida */
+.pin.defeated .disc{filter:grayscale(.9);opacity:.42}
 
 /* ---------- Herói (topo esquerdo) ---------- */
 .hero-cluster{

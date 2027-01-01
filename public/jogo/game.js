@@ -285,10 +285,20 @@
     save(); render();
   }
   function fightMonster(n) {
+    var now = Date.now();
+    if ((S.cooldowns[n.id] || 0) > now) {
+      toast('⏳ ' + n.name + ' foi derrotado — outro aparece em ' +
+        Math.ceil((S.cooldowns[n.id] - now) / 1000) + 's.');
+      return;
+    }
     battle(n, n.name, function () {
+      /* Derrotado some do mapa e só renasce depois da recarga,
+         igual aos pontos de recurso. */
+      S.cooldowns[n.id] = Date.now() + 60000;
       var loot = n.loot[Math.floor(Math.random() * n.loot.length)];
       S.inv[loot] += 2;
-      addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>.');
+      addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. Outro ' + n.name +
+        ' pode aparecer aqui em 60s.');
     });
   }
   function claimSite(n) {
@@ -482,8 +492,10 @@
       if (cd > 0) html += '<span>Recuperando: <b>' + cd + 's</b></span>';
     }
     if (n.type === 'monster') {
+      var mcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
       html += '<span>Vida <b>' + n.hp + '</b></span><span>Ataque <b>' + n.atk + '</b></span>' +
         '<span>Recompensa <b>' + n.gold + ' ouro · ' + n.xp + ' XP</b></span>';
+      if (mcd > 0) html += '<span>Derrotado — outro aparece em <b>' + mcd + 's</b></span>';
     }
     if (n.type === 'site') html += '<span>Território <b>' + n.points + ' pts</b></span>';
     html += '</div>';
@@ -519,7 +531,10 @@
           (cd2 > 0 ? '⏳ Recuperando… ' + cd2 + 's' : '🎒 Coletar ' + RES[n.res].name) + '</button>';
       }
       if (n.type === 'monster') {
-        html += '<button class="btn btn-primary btn-block" data-act="fight" type="button">⚔️ Lutar</button>';
+        var mcd2 = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
+        html += '<button class="btn btn-primary btn-block" data-act="fight" type="button"' +
+          (mcd2 > 0 ? ' disabled' : '') + '>' +
+          (mcd2 > 0 ? '⏳ Derrotado — outro aparece em ' + mcd2 + 's' : '⚔️ Lutar') + '</button>';
       }
       if (n.type === 'site' && !owned) {
         html += '<button class="btn btn-primary btn-block" data-act="claim" type="button">' +
@@ -799,14 +814,19 @@
 
   // ---------- Mapa (Leaflet + OpenStreetMap, sem GPS) ----------
   function pinHtml(n) {
+    var defeated = n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now();
     var cls = 'pin ' + n.type + (n.type === 'monster' ? ' portrait' : '') +
+      (defeated ? ' defeated' : '') +
       (n.id === selectedId && sheet === 'node' ? ' selected' : '');
     var html = '<div class="' + cls + '"><span class="disc"><img src="' + ART + n.img + '" alt=""></span>';
     if (n.type === 'res') {
       var ready = (S.cooldowns[n.id] || 0) <= Date.now();
       html += '<span class="dot' + (ready ? ' ready' : '') + '"></span>';
     }
-    if (n.type === 'monster') html += '<span class="hpbar"><i style="width:100%"></i></span>';
+    if (n.type === 'monster') {
+      html += '<span class="dot' + (defeated ? '' : ' ready') + '"></span>' +
+        '<span class="hpbar"><i style="width:' + (defeated ? 0 : 100) + '%"></i></span>';
+    }
     if (n.type === 'site' && S.sites.indexOf(n.id) >= 0) html += '<span class="dot owned"></span>';
     return html + '</div>';
   }
