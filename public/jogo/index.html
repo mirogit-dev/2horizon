@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#10122a">
 <link rel="icon" href="../art/logo_2horizon_icon.webp">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="game.css?v=0.18.3">
+<link rel="stylesheet" href="game.css?v=0.18.4">
 </head>
 <body>
 <!-- Mapa em tela cheia -->
@@ -138,7 +138,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script src="game.js?v=0.18.3"></script>
+<script src="game.js?v=0.18.4"></script>
 <div id="login-gate" hidden>
   <div class="gate-card">
     <img class="gate-logo" src="../art/logo_2horizon.webp" alt="2Horizon">
@@ -155,33 +155,6 @@
   </div>
 </div>
 
-<script>
-/* Login independente do game.js: se o jogo travar, a conta ainda entra. */
-(function () {
-  function msg(text) { var m = document.getElementById('gate-msg'); if (m) m.textContent = text; }
-  function auth(action) {
-    var user = (document.getElementById('gate-user').value || '').trim().toLowerCase();
-    var pass = document.getElementById('gate-pass').value || '';
-    if (!user || !pass) { msg('⚠️ Preencha login e senha.'); return; }
-    msg(action === 'register' ? '⏳ Criando conta…' : '⏳ Entrando…');
-    fetch('/api/' + action, { method:'POST', credentials:'same-origin',
-      headers:{ 'content-type':'application/json' },
-      body: JSON.stringify({ username:user, password:pass }) })
-      .then(function (r) { return r.json().then(function (d) {
-        if (!r.ok) throw new Error(d.error || 'Erro. Tente de novo.');
-        return d;
-      }); })
-      .then(function (d) {
-        if (d.recoveryCode) alert('Conta criada! Seu código de recuperação (guarde print):\n\n' +
-          d.recoveryCode + '\n\nSem ele, senha esquecida = conta perdida.');
-        msg('✅ Conta pronta! Entrando no jogo…');
-        setTimeout(function () { location.reload(); }, 600);
-      })
-      .catch(function (e) { msg('⚠️ ' + e.message); });
-  }
-  document.getElementById('gate-login').addEventListener('click', function () { auth('login'); });
-  document.getElementById('gate-register').addEventListener('click', function () { auth('register'); });
-})();
-</script>
+
 </body>
 </html>
