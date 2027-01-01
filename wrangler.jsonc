@@ -1,7 +1,10 @@
 {
-  // 2Horizon — Cloudflare Pages (2horizon.pages.dev)
-  // Static site in ./public; API (Workers) + D1 arrive in v0.3.
   "name": "2horizon",
   "compatibility_date": "2026-12-31",
-  "pages_build_output_dir": "./public"
+  "pages_build_output_dir": "public",
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "2horizon-db",
+    "database_id": "b02cf269-30f7-4a7c-a498-45c3d78abd64"
+  }]
 }
