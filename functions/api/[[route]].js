@@ -58,6 +58,43 @@ async function startSession(db, userId) {
   return `2h_session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${30 * 24 * 3600}`;
 }
 
+
+/* Validação anti-hack: o servidor é o juiz. Save fora do possível
+   é recusado — navegador editado não cria ouro, nível nem energia. */
+function validateState(st) {
+  if (!st || typeof st !== 'object') return 'Estado inválido.';
+  var num = function (v, min, max) {
+    return typeof v === 'number' && isFinite(v) && v >= min && v <= max;
+  };
+  if (!num(st.level, 1, 100)) return 'Nível fora do possível.';
+  if (!num(st.xp, 0, 10000000)) return 'XP fora do possível.';
+  if (!num(st.hp, 0, 10000)) return 'HP fora do possível.';
+  if (!num(st.gold, 0, 1000000)) return 'Ouro fora do possível.';
+  if (!num(st.energy, 0, 300)) return 'Energia fora do possível.';
+  var inv = st.inv || {};
+  for (var k in inv) if (!num(inv[k], 0, 100000)) return 'Inventário fora do possível.';
+  if (!Array.isArray(st.buildings) || st.buildings.length > 60) return 'Construções fora do possível.';
+  var seen = {};
+  for (var i = 0; i < st.buildings.length; i++) {
+    var b = st.buildings[i];
+    if (!b || typeof b.id !== 'string' || !num(b.lat, -90, 90) || !num(b.lng, -180, 180) ||
+        !num(b.hp, 0, 5000) || (b.level && !num(b.level, 1, 5))) return 'Construção inválida.';
+    if (seen[b.id] && b.id !== 'post') return 'Construção duplicada.';
+    seen[b.id] = (seen[b.id] || 0) + 1;
+    if (b.id === 'post' && seen[b.id] > 2) return 'Postos demais.';
+  }
+  var nations = [null, 'tawara', 'eldana', 'hikaria', 'zahara', 'pelagia'];
+  if (nations.indexOf(st.nation || null) < 0) return 'Nação inválida.';
+  if (st.nation && st.level < 3) return 'Juramento antes do nível 3.';
+  if (!Array.isArray(st.links) || st.links.length > 200) return 'Links fora do possível.';
+  var keys = st.keys || {};
+  for (var m in keys) if (!num(keys[m], 0, 5)) return 'Chaves fora do possível.';
+  var now = Date.now() + 5 * 60 * 1000;
+  if (st.energyTs && st.energyTs > now) return 'Relógio adulterado.';
+  if (st.expedition && st.expedition.endsAt > now + 24 * 3600 * 1000) return 'Expedição inválida.';
+  return null;
+}
+
 export async function onRequest(context) {
   const { request, env, params } = context;
   if (!env.DB) return json({ error: 'Banco de dados ainda não conectado (binding DB).' }, 503);
@@ -117,6 +154,8 @@ export async function onRequest(context) {
       const user = await currentUser(db, request);
       if (!user) return json({ error: 'Faça login para salvar na nuvem.' }, 401);
       const body = await request.json();
+      const problem = validateState(body.state);
+      if (problem) return json({ error: 'Save recusado pelo servidor: ' + problem }, 422);
       const state = JSON.stringify(body.state || {});
       if (state.length > 512 * 1024) return json({ error: 'Save muito grande.' }, 413);
       await db.prepare(`INSERT INTO saves (user_id, state, updated_at) VALUES (?, ?, ?)
