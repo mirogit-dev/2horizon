@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.18.8';
+  var GAME_VERSION = '0.19.0';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -329,7 +329,10 @@
       points:80, produces:null, max:2,
       desc:'Âncora de conquista: ligue até 2 postos a um monumento para fechar a região para sua nação (2 pts por km²).' },
     { id:'tower', name:'Torre de Vigia', hp:220, img:'place_torre_vigia.webp', cost:{ bricks:6, ingot:2 },
-      points:140, produces:'crystal', desc:'Vigia o território e atrai cristais.' }
+      points:140, produces:'crystal', desc:'Vigia o território e atrai cristais.' },
+    { id:'portal', name:'Portal Gêmeo', hp:300, img:'place_portal_ruinas.webp', cost:{ bricks:6, crystal:3, ingot:2 },
+      points:160, produces:null, max:2,
+      desc:'Construa dois: entre por um e saia pelo outro, onde quer que ele esteja. Se um cair, o par quebra.' }
   ];
 
   var MISSIONS = [
@@ -1727,6 +1730,8 @@
               costText(upgradeCost(bb, built)) + ')</button>' : '<span class="tag">Nv. máximo 🏰</span>') +
           (built.hp < buildingMaxHp(bb, built)
             ? '<button class="btn btn-ghost" data-repair="' + (built.uid || built.id) + '" type="button">Reparar (15 ouro)</button>' : '') +
+          (bb.id === 'portal' && S.buildings.filter(function (x) { return x.id === 'portal'; }).length === 2
+            ? '<button class="btn btn-primary" data-portal="' + built.uid + '" type="button">🌀 Entrar no portal</button>' : '') +
           '</div>';
       });
       S.buildings.filter(function (x) { return x.id === 'frontier'; }).forEach(function (post) {
@@ -2521,6 +2526,19 @@
             addLog('☁️ Conta <b>' + esc(d.username) + '</b> conectada. Progresso migrado para a nuvem.');
             save(); render();
           }).catch(fail);
+      });
+    });
+    root.querySelectorAll('[data-portal]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var from = S.buildings.filter(function (x) { return x.uid === b.getAttribute('data-portal'); })[0];
+        var to = S.buildings.filter(function (x) { return x.id === 'portal' && x.uid !== b.getAttribute('data-portal'); })[0];
+        if (!from || !to) { toast('🌀 O par do portal quebrou.'); return; }
+        if (Math.round(haversineM(heroPos(), from)) > 250) { toast('🌀 Chegue perto do portal para entrar (250 m).'); return; }
+        S.heroAt = { lat: to.lat, lng: to.lng }; S.pos = 'travel-point';
+        addLog('🌀 Você entrou no <b>Portal Gêmeo</b> e saiu do outro lado do mundo.');
+        toast('🌀 Você atravessou o portal!');
+        save(); closeSheet(); render();
+        if (map) map.jumpTo({ center:[to.lng, to.lat], zoom:15 });
       });
     });
     root.querySelectorAll('[data-upgrade]').forEach(function (b) {

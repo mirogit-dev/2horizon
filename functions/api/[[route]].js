@@ -91,6 +91,7 @@ function validateState(st) {
     if (seen[b.id] && b.id !== 'frontier') return 'Construção duplicada.';
     seen[b.id] = (seen[b.id] || 0) + 1;
     if (b.id === 'frontier' && seen[b.id] > 2) return 'Postos de Fronteira demais.';
+    if (b.id === 'portal' && seen[b.id] > 2) return 'Portais demais.';
   }
   for (var i2 = 0; i2 < st.buildings.length; i2++) {
     for (var j2 = i2 + 1; j2 < st.buildings.length; j2++) {
