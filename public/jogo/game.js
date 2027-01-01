@@ -412,6 +412,7 @@
     }
     showGate(false);
     refreshWorld(); initSpawn(); render(); loadWorld();
+    if (map && S.spawn) { var hp = heroPos(); map.jumpTo({ center:[hp.lng, hp.lat], zoom:15 }); }
     if (S.spawn) fetchPois();
   }
   function loadAccount() {
