@@ -805,7 +805,7 @@
     document.getElementById('top-pills').innerHTML =
       '<button class="pill" id="pill-energy" type="button" title="Energia de jornada — toque para usar uma ração (+60)">' +
         '<img src="' + ART + 'ui_energy.webp" alt="">' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
-      '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver as classificações">' +
+      '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver a Competição">' +
         '<img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold + '<small>ouro</small></button>';
     document.getElementById('pill-energy').addEventListener('click', function () { useItem('ration'); });
     document.getElementById('pill-gold').addEventListener('click', function () { openSheet('classificacoes'); });
@@ -1351,7 +1351,7 @@
     var area = fields.reduce(function (sum, f) { return sum + fieldAreaKm2(f); }, 0);
     var marcosMine = Object.keys(S.marcos).filter(function (id) {
       return S.nation && S.marcos[id].owner === S.nation; }).length;
-    var html = screenHead('🏆 Classificações') +
+    var html = screenHead('🏆 Competição') +
       '<div class="rank-hero"><b>' + myPos + 'º lugar</b><span>' + playerPoints() + ' pts' +
       (mine ? ' · ' + mine.name : ' · sem nação ainda (Nv. 3)') + '</span>' +
       (above ? '<small>Faltam <b>' + (above.pts - playerPoints() + 1) + ' pts</b> para passar ' +
@@ -1374,6 +1374,28 @@
         (r.me ? hero().portrait : 'marker_rival_flag.webp') + '" alt="">' +
         '<div class="grow"><b>' + (i === 0 ? '👑 ' : '') + (i + 1) + 'º · ' + esc(r.name) + '</b></div>' +
         '<b>' + r.pts + ' pts</b></div>';
+    });
+    html += '<h3>🔥 Rivalidade — seus alvos</h3>';
+    var targets = [];
+    (S.rivalBuildings || []).forEach(function (rb) {
+      var tpl = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
+      targets.push({ img: tpl ? tpl.img : 'guild_trophy.webp',
+        title: (tpl ? tpl.name : 'Construção') + ' de ' + rb.owner,
+        sub: rb.place + ' · vida ' + rb.hp + ' · ' + Math.round(haversineM(heroPos(), rb)) + ' m — derrube e some no ranking' });
+    });
+    allNodes().filter(function (n) {
+      return isMarco(n) && marcoState(n).owner && S.nation && marcoState(n).owner !== S.nation;
+    }).slice(0, 4).forEach(function (n) {
+      var mo = nation(marcoState(n).owner);
+      targets.push({ img: mo ? mo.crest : 'guild_trophy.webp',
+        title: 'Marco ' + n.name + ' (' + (mo ? mo.name : 'rival') + ')',
+        sub: Math.round(distFromHero(n)) + ' m — domine e roube os pontos da nação rival' });
+    });
+    if (!targets.length) html += '<p class="muted">Nenhum alvo rival por perto agora. ' +
+      'Explore o mapa — a rivalidade mora longe de casa.</p>';
+    targets.forEach(function (tg) {
+      html += '<div class="row"><img src="' + ART + tg.img + '" alt=""><div class="grow"><b>' +
+        esc(tg.title) + '</b><small>' + esc(tg.sub) + '</small></div></div>';
     });
     html += '<h3>🎖️ Seus feitos</h3><div class="feat-grid">' +
       '<div class="feat"><b>' + fields.length + '</b><small>regiões fechadas</small></div>' +
