@@ -2804,7 +2804,16 @@
     document.getElementById('build-confirm').addEventListener('click', confirmBuild);
     document.getElementById('build-cancel').addEventListener('click', cancelBuild);
     document.getElementById('spawn-confirm').addEventListener('click', function () {
-      if (pendingSpawn) setSpawn(pendingSpawn.lat, pendingSpawn.lng, pendingSpawn.label, true);
+      if (!pendingSpawn) return;
+      var near = (S.rivalBuildings || []).some(function (x) {
+        return haversineM(pendingSpawn, x) < 50; });
+      if (near) {
+        document.getElementById('spawn-banner-text').textContent =
+          '🚫 Círculo vermelho: muito perto de outra construção (mín. 50 m). Toque em outro ponto.';
+        return;
+      }
+      clearSafetyCircles();
+      setSpawn(pendingSpawn.lat, pendingSpawn.lng, pendingSpawn.label, true);
     });
     document.getElementById('spawn-banner-cancel').addEventListener('click', function () {
       choosingSpawn = false; pendingSpawn = null;
