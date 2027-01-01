@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.18.1';
+  var GAME_VERSION = '0.18.2';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -3418,7 +3418,9 @@ var cp = base;
   if (S.expedition && S.expedition.endsAt <= Date.now()) finishExpedition();
   if (!S.log.length) addLog('🏠 Bem-vindo ao <b>2Horizon</b>! Colete madeira no Bosque, ' +
     'lute com o Goblin e sonhe com a Guilda Antiga. Sem GPS — quem anda é o herói.');
-  initMap(); refreshWorld(); render(); loadAccount();
+  loadAccount();
+  try { initMap(); } catch (e) { console.warn(e); }
+  try { refreshWorld(); render(); } catch (e) { console.warn(e); }
   var gateLogin = document.getElementById('gate-login');
   var gateRegister = document.getElementById('gate-register');
   if (gateLogin) gateLogin.addEventListener('click', function () { gateAuth('login'); });
