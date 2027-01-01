@@ -1601,7 +1601,7 @@
         if (bb) html += '<div class="row"><img src="' + ART + bb.img + '" alt=""><div class="grow"><b>' + bb.name +
           ' de ' + esc(rb.ownerName || rb.owner) + '</b><small>' + esc(rb.place) + ' - vida ' + rb.hp + '/' + bb.hp + ' - ' + d + ' m</small></div>' +
           '<button class="btn btn-primary" data-attack-building="' + i + '" type="button"' +
-          (d > 120 ? ' disabled' : '') + '>' + (d > 120 ? 'Chegue perto' : 'Destruir') + '</button></div>';
+          (d > 250 ? ' disabled' : '') + '>' + (d > 250 ? 'Chegue perto' : 'Destruir') + '</button></div>';
       });
     }
     html += '<p class="muted">Construções: <b>' + S.buildings.length + '/' + buildingCap() +
@@ -2337,7 +2337,7 @@
     });
     root.querySelectorAll('[data-attack-building]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var rb = (S.rivalBuildings || [])[+b.dataset.attackBuilding];
+        var rb = (S.rivalBuildings || [])[+b.dataset.attackBuilding] || rivalSel;
         if (!rb) return;
         var tpl = BUILDINGS.filter(function (x) { return x.id === rb.id; })[0];
         var foe = { name: tpl.name + ' de ' + rb.owner, hp: Math.round(rb.hp / 2), atk: 10,
@@ -2348,7 +2348,7 @@
               body: JSON.stringify({ owner: rb.owner, uid: rb.uid }) }).catch(function () {});
           }
           S.rivalBuildings = S.rivalBuildings.filter(function (x) { return x !== rb; });
-          S.inv[tpl.produces] += 5;
+          if (tpl.produces) S.inv[tpl.produces] += 5;
           if (!S.stats) S.stats = { buildingsDestroyed:0, marcosDominated:0 }; S.stats.buildingsDestroyed++;
           addLog('💥 Você destruiu a <b>' + tpl.name + ' de ' + esc(rb.owner) + '</b>! Saque: 5x ' + (tpl.produces ? RES[tpl.produces].name : 'ouro') + '.');
           toast('💥 Construção rival destruída!', tpl.img);
