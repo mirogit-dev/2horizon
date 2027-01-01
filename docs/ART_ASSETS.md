@@ -1,0 +1,126 @@
+# 2Horizon — Lista de imagens para gerar (outras IAs)
+
+Pedido do Pablo (31/12/2026): arquivo com todas as imagens que o jogo precisa, para gerar em outras IAs (ChatGPT/Gemini/etc.) sem esquecer nenhuma. A Lume padroniza o que voltar (recorte, tamanho, WebP, nome do slot).
+
+## Regras gerais (valem para TODAS)
+
+- **Estilo**: anime de fantasia luminoso e acolhedor, cores quentes (verde, creme, âmbar/dourado), contorno limpo, sombreamento suave. Personagens originais — nada de copiar personagem de anime/jogo existente.
+- **Sem texto** dentro da imagem (nome, número, logo escrito): texto é da interface. Exceção: o logo oficial, item 1.
+- **Uma imagem por arquivo**, nunca folha com várias juntas (folha chega difícil de recortar e em baixa resolução).
+- **Fundo transparente** (PNG) para personagens, monstros, itens, ícones e construções. Fundo completo só onde está marcado "cena".
+- **Formato de entrega**: PNG na maior resolução que a IA der; a Lume converte para WebP 80% no tamanho final do slot.
+- **Nome do arquivo**: usar exatamente o nome do slot (ex.: `monster_slime.png`). Isso permite encaixar sem caçar arquivo.
+- Companheiras: aventureiras de guilda de força fraca/média, roupa simples, prática e gasta de viagem — nada de deusa/rainha/roupa de gala. Classes só do jogo: Básica, Mágica, Física, Abençoada, Renegada. Personagem NÃO tem elemento (elemento é só de monstro).
+
+## Prompt-base (colar antes de cada pedido, em inglês)
+
+> Original anime fantasy game art, bright and cozy, warm green/cream/amber palette, clean lineart, soft cel shading, high detail, centered composition, no text, no watermark, no logo. [descrição do item]. Transparent background, full subject visible with margin around it.
+
+Para cenas/fundos, trocar o final por: "wide scenic background, no characters in foreground, no text."
+
+---
+
+## Lote 1 — Identidade (v0.2/v0.3, prioridade máxima)
+
+| Slot | O que é | Tamanho final |
+|---|---|---|
+| `logo_2horizon` | Logo oficial: número 2 desenhado como caminho/rua sinuosa levando a um nascer do sol no horizonte, dourado sobre verde profundo; pode ter o nome 2Horizon | 1024×1024 |
+| `logo_2horizon_icon` | Só o símbolo (o 2-caminho com sol), sem nome — ícone do app/PWA | 1024×1024 |
+| `bg_login` | Cena: cidadezinha de fantasia sobre mapa de ruas ao entardecer, aventureiros pequenos, céu âmbar | 1600×900 |
+| `bg_login_mobile` | Mesma cena em pé, para tela de celular | 900×1600 |
+| `bg_loading` | Cena simples: caminho no mapa com marcos de fantasia, espaço livre no centro | 1600×900 |
+
+## Lote 2 — Herói e companheiras (v0.3)
+
+| Slot | O que é | Tamanho final |
+|---|---|---|
+| `hero_m01` | Herói jovem, visual isekai luminoso, barba feita, olhos expressivos, roupa de aventureiro iniciante, corpo inteiro | 768×1024 |
+| `hero_f01` | Heroína jovem, mesma energia, roupa prática de aventureira iniciante, corpo inteiro | 768×1024 |
+| `hero_m01_portrait` / `hero_f01_portrait` | Rosto/busto dos dois, para HUD circular | 512×512 |
+| `companion_brenna` | Brenna — classe Física: guerreira de guilda, espada e escudo gastos, armadura leve prática | 768×1024 |
+| `companion_mina` | Mina — classe Renegada: ladina ágil, adagas, capuz, roupa escura de viagem | 768×1024 |
+| `companion_elowen` | Elowen — classe Abençoada: curandeira, cajado simples, manto claro gasto | 768×1024 |
+| `companion_*_portrait` | Rosto/busto das três, para marcadores no mapa e diálogo | 512×512 |
+| `class_basica/magica/fisica/abencoada/renegada` | Emblema/ícone de cada classe (5), estilo medalhão dourado | 256×256 |
+
+> Se o 2Horizon for mundo novo (decisão pendente), os nomes Brenna/Mina/Elowen trocam — gerar mesmo assim, o slot renomeia.
+
+## Lote 3 — Monstros (v0.2/v0.3)
+
+Corpo inteiro, fundo transparente, pose clara legível em tamanho pequeno no mapa. Só monstros têm elemento.
+
+| Slot | Monstro | Tamanho final |
+|---|---|---|
+| `monster_slime` | Slime azul gelatinoso simpático | 512×512 |
+| `monster_bat` | Morcego de caverna | 512×512 |
+| `monster_goblin` | Goblin com adaga e saco de pilhagem | 512×512 |
+| `monster_flame_elemental` | Elemental de chamas | 512×512 |
+| `monster_wolf` | Lobo da floresta | 512×512 |
+| `monster_skeleton` | Esqueleto guerreiro | 512×512 |
+| `monster_spider` | Aranha gigante da mata | 512×512 |
+| `monster_golem` | Golem de pedra (mini-chefe) | 768×768 |
+| `monster_dragon_whelp` | Filhote de dragão (chefe de região) | 768×768 |
+
+## Lote 4 — Recursos e itens (v0.2/v0.3)
+
+Ícone único centralizado, fundo transparente, legível a 48px.
+
+| Slot | Item | Tamanho final |
+|---|---|---|
+| `res_wood` / `res_stone` / `res_herb` / `res_iron` / `res_crystal` | Madeira, pedra, ervas, minério de ferro, cristal | 256×256 |
+| `item_planks` / `item_bricks` / `item_ingot` | Tábuas, tijolos, lingote (crafting) | 256×256 |
+| `item_potion_hp` / `item_potion_mp` | Poção de vida (vermelha) e de mana (azul) | 256×256 |
+| `item_travel_ration` | Ração de viagem (recupera energia de jornada) | 256×256 |
+| `item_gold` / `item_gem` | Moeda de ouro, gema premium | 256×256 |
+| `item_scroll_mission` | Pergaminho de missão | 256×256 |
+| `item_key` / `item_chest` | Chave antiga, baú de tesouro | 256×256 |
+
+## Lote 5 — Construções e lugares (v0.3/v0.4)
+
+Vista isométrica leve (3/4 de cima), fundo transparente, para assentar no mapa.
+
+| Slot | Construção | Tamanho final |
+|---|---|---|
+| `build_base` | Base principal do jogador (casinha de guilda acolhedora) | 512×512 |
+| `build_collection_post` | Posto de Coleta | 512×512 |
+| `build_sawmill` | Serraria | 512×512 |
+| `build_mine` | Mina | 512×512 |
+| `build_tower` | Torre de vigia | 512×512 |
+| `build_sanctuary` | Santuário | 512×512 |
+| `build_ruin` | Construção em ruína (destruída por rival) | 512×512 |
+| `site_old_guild` | Guilda Antiga (especial) | 640×640 |
+| `site_moon_temple` | Templo da Lua (especial) | 640×640 |
+| `site_fortress` | Fortaleza (especial) | 640×640 |
+| `site_ancient_portal` | Portal Ancestral (especial) | 640×640 |
+
+## Lote 6 — Interface e marcadores (v0.3)
+
+| Slot | O que é | Tamanho final |
+|---|---|---|
+| `ui_energy` | Ícone da energia de jornada (bota com asa ou raio âmbar) | 256×256 |
+| `ui_xp` / `ui_levelup` | Estrela de XP, selo de level up | 256×256 |
+| `ui_menu_character/inventory/build/missions/ranking/compendium/guild/shop/friends/settings` | Ícones do menu (10), mesmo estilo medalhão | 256×256 |
+| `marker_hero` | Marcador do herói no mapa (anel dourado com seta) | 256×256 |
+| `marker_expedition` | Bandeirinha de destino de expedição | 256×256 |
+| `guild_emblem_01..08` | 8 brasões de guilda genéricos para escolher | 256×256 |
+| `empty_state` | Ilustração fofa de "nada aqui ainda" (slime dormindo) | 512×512 |
+
+## Lote 7 — Depois (v0.4+)
+
+- Skins das companheiras (mesma personagem, roupa nova) 768×1024.
+- Novos monstros por região/bioma (neve, deserto, pântano, costa).
+- Mascotes (pets) corpo inteiro 512×512.
+- Artes de evento/temporada e de loja.
+- Banners de perfil dos jogadores 1200×400.
+
+## Controle
+
+- [ ] Lote 1 — Identidade
+- [ ] Lote 2 — Herói e companheiras
+- [ ] Lote 3 — Monstros
+- [ ] Lote 4 — Recursos e itens
+- [ ] Lote 5 — Construções e lugares
+- [ ] Lote 6 — Interface e marcadores
+- [ ] Lote 7 — Depois
+
+Quando gerar um lote, mandar os arquivos para a Lume com o nome do slot; ela recorta, redimensiona, converte para WebP e marca o lote como entregue aqui.
