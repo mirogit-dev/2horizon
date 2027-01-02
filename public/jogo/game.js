@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.1';
+  var GAME_VERSION = '20.2';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -2885,6 +2885,10 @@
       /* Alvo da batalha, selecionado e monstro morto (caveira) nunca
          somem no agrupamento — o jogador precisa ver onde caiu. */
       el.style.display = (isHead || pinPriority(n) >= 80) ? '' : 'none';
+      /* E fica POR CIMA do herói/esposa: alvo da luta, selecionado e
+         caveira nunca atrás dos retratos (efeitos no monstro visível). */
+      var pr = pinPriority(n);
+      el.style.zIndex = pr >= 100 ? 1100 : pr >= 90 ? 1050 : pr >= 80 ? 1040 : '';
       if (isHead) {
         var extra = groups[n.id].length - 1;
         var badge = el.querySelector('.cluster-badge');
@@ -3360,7 +3364,7 @@
       hel.addEventListener('click', function (e) {
         e.stopPropagation(); openSheet('personagem');
       });
-      heroMarker = new maplibregl.Marker({ element: hel, offset:[-52,-14] })
+      heroMarker = new maplibregl.Marker({ element: hel, offset:[-82,-8] })
         .setLngLat([p.lng, p.lat]).addTo(map);
     } else {
       heroMarker.setLngLat([p.lng, p.lat]);
@@ -3372,7 +3376,7 @@ var cp = base;
       cel.addEventListener('click', function (e) {
         e.stopPropagation(); openSheet('companion');
       });
-      companionMarker = new maplibregl.Marker({ element: cel, offset:[-92,-34] })
+      companionMarker = new maplibregl.Marker({ element: cel, offset:[-122,-44] })
         .setLngLat([cp.lng, cp.lat]).addTo(map);
     } else {
       companionMarker.setLngLat([cp.lng, cp.lat]);

@@ -1,3 +1,9 @@
+## 20.2 — monstro da luta por cima dos retratos
+- Alvo da batalha, selecionado e caveira ganham camada acima do
+  herói/esposa; retratos afastados para o trio ficar lado a lado.
+  Era o monstro invisível recebendo os efeitos da luta (print do
+  Diretor, 2027-01-02).
+
 ## 20.1 — Velocidade e atributos não treináveis
 - Versão no formato XX.X (regra do Diretor): 20.1, não 0.20.1.
 - Novo atributo Velocidade (base 100, +0,4/nível, Freya +10): só
