@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.9';
+  var GAME_VERSION = '0.19.10';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -1305,12 +1305,12 @@
       }
     }
     if (S.expedition) {
-      html += '<p class="muted">🧭 Caminhando de <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') +
+      html += '<p class="muted">🚶 Caminhando para <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') +
         '</b> — aguarde a chegada para agir.</p>';
     } else if (!here) {
       if (d > 300) {
         html += '<button class="btn btn-primary btn-block" data-act="expedition" type="button">' +
-          '🧭 Enviar expedição (' + Math.ceil(cost / 2) + '⚡)</button>' +
+          '🚶 Caminhar até o objetivo (' + Math.ceil(cost / 2) + '⚡)</button>' +
           '<div class="btn-row"><button class="btn btn-ghost" data-act="travel" type="button">' +
           '🚶 Viajar agora (' + cost + '⚡)</button></div>';
       } else {
@@ -2093,17 +2093,17 @@
         body:'<p>Andar pelo mapa gasta <b>energia de jornada</b>: você tem <b>600</b> no máximo e cada viagem custa <b>1⚡ a cada 10 m</b> (arredondado para cima). O custo aparece no cartão antes de você confirmar.</p>' +
           '<ul><li>A energia regenera sozinha: <b>+1 a cada 30 segundos</b>, mesmo com o jogo fechado.</li>' +
           '<li><b>Ração de Viagem</b> devolve <b>+60⚡</b> na hora — toque na pílula de energia no topo ou use pelo menu/inventário.</li>' +
-          '<li>Caminhadas custam metade da energia da viagem normal (veja o guia de expedições).</li>' +
+          '<li>Caminhadas custam metade da energia da viagem normal (veja o guia de caminhada).</li>' +
           '<li>Serviços de lugares reais também gastam ou devolvem energia: treinar na escola custa 20⚡, descansar no hotel enche os 600⚡ por 50 de ouro.</li></ul>' }
     ]},
     { cat:'🧭 Explorando o mapa', items:[
-      { id:'viajar-expedicao', icon:'🧭', title:'Viajar × Expedição', sub:'Ir agora ou mandar o herói sozinho',
+      { id:'viajar-expedicao', icon:'🚶', title:'Viajar × Caminhar', sub:'Ir agora ou caminhar até o objetivo',
         body:'<p>Para destinos de até <b>300 m</b>, você <b>viaja na hora</b> pagando o custo cheio de energia.</p>' +
           '<p><b>Pressione e segure qualquer ponto do mapa</b> para marcar um destino livre e viajar até lá. Ao chegar, novos pontos de coleta, monstros e lugares reais aparecem ao redor do herói — sempre há o que fazer a até <b>500 m</b>.</p>' +
-          '<p>Acima de 300 m abre a <b>expedição</b>: custa <b>metade da energia</b> e o herói caminha sozinho pela rota desenhada no mapa, no ritmo certinho do cronômetro (de <b>15 s a 3 min</b>, conforme a distância). Ao chegar, o cartão do local abre automaticamente.</p>' +
-          '<ul><li>Durante a expedição você pode fechar o jogo: ao voltar, o herói está no ponto certo da rota — ou já chegou.</li>' +
+          '<p>Acima de 300 m abre o <b>Caminhar até o objetivo</b>: custa <b>metade da energia</b> e o herói caminha pela rota desenhada no mapa, no ritmo certinho do cronômetro (de <b>5 s a 1 min</b>, conforme a distância). Ao chegar, ele age no destino ou o cartão do local abre automaticamente.</p>' +
+          '<ul><li>Durante a caminhada você pode fechar o jogo: ao voltar, o herói está no ponto certo da rota — ou já chegou.</li>' +
           '<li><b>Cancelar</b> faz o herói voltar ao ponto de partida, mas a energia gasta <b>não volta</b>.</li>' +
-          '<li>Enquanto expede, não dá para coletar nem lutar — aguarde a chegada.</li></ul>' },
+          '<li>Enquanto caminha, não dá para coletar nem lutar — aguarde a chegada.</li></ul>' },
       { id:'coletar', icon:'🎒', title:'Coletar recursos', sub:'Rendimento e tempo de recarga',
         body:'<p>Estando no ponto, toque em <b>Coletar</b>: rende <b>2 a 4×</b> o recurso e <b>+6 XP</b>. A exceção é a Ração de Viagem de lugares reais, que rende <b>1×</b>.</p>' +
           '<ul><li>Depois de coletar, o ponto entra em recarga de <b>60 segundos</b> (pontinho cinza no mapa).</li>' +
@@ -2195,12 +2195,12 @@
           '<p>Conta é só <b>login + senha</b>, sem pedir e-mail, um personagem por conta. Guarde o código de recuperação do cadastro.</p>' },
       { id:'teletransporte', icon:'🌀', title:'Teletransporte (em breve)', sub:'Pular para outros mapas',
         body:'<p><b>Em breve:</b> uma habilidade para <b>teletransportar</b> o herói para outro ponto do mapa — ou outro mapa — escolhendo o destino, com tempo de recarga e requisitos ainda em balanceamento.</p>' +
-          '<p>Como os spawns de lugares reais são fixos, o teletransporte vira uma ferramenta estratégica: pular direto para o cemitério do esqueleto raro ou para a igreja do cristal. Por enquanto, quem manda é a energia de jornada e as expedições.</p>' }
+          '<p>Como os spawns de lugares reais são fixos, o teletransporte vira uma ferramenta estratégica: pular direto para o cemitério do esqueleto raro ou para a igreja do cristal. Por enquanto, quem manda é a energia de jornada e a caminhada até o objetivo.</p>' }
     ]},
     { cat:'💡 Dicas e dúvidas', items:[
       { id:'faq', icon:'💡', title:'Perguntas frequentes', sub:'Respostas rápidas',
         body:'<p><b>Por que o monstro sumiu / virou caveira?</b><br>Você o derrotou: ele renasce no mesmo ponto depois do tempo de spawn da raridade (60 s a 8 min). Toque na caveira para ver a contagem.</p>' +
-          '<p><b>Por que não consigo lutar/coletar?</b><br>Ou você ainda não chegou ao ponto (viaje ou mande expedição), ou o ponto está em recarga, ou há uma expedição em andamento.</p>' +
+          '<p><b>Por que não consigo lutar/coletar?</b><br>Ou você ainda não chegou ao ponto (viaje ou caminhe até o objetivo), ou o ponto está em recarga, ou há uma caminhada em andamento.</p>' +
           '<p><b>Minha energia acabou. E agora?</b><br>Ela volta sozinha (+1 a cada 30 s). Com pressa, use uma Ração de Viagem (+60⚡): bares, restaurantes e padarias do mapa real são spawns de ração, o mercado vende ração por 20 de ouro e o hotel enche a energia por 50 de ouro.</p>' +
           '<p><b>Onde acho Cristal Arcano?</b><br>No Veio de Cristal do mundo fixo e em igrejas e templos reais perto do seu nascimento. A Torre de Vigia também produz cristal. Escola e biblioteca agora são serviços: treinar e estudar por XP.</p>' +
           '<p><b>Como curo sem voltar ao Acampamento?</b><br>Num hospital ou clínica real do mapa: curar tudo custa 25 de ouro, com recarga de 20 minutos naquele ponto. Poção de Vida (+50❤️) continua funcionando em qualquer lugar.</p>' +
@@ -2208,7 +2208,7 @@
           '<p><b>Preciso andar na rua ou ligar o GPS?</b><br>Não. Quem anda é o herói virtual; a localização é opcional e só no nascimento, arredondada para ~1 km.</p>' },
       { id:'dicas', icon:'⭐', title:'Dicas rápidas', sub:'Para jogar melhor desde o início',
         body:'<ul><li>Farm perto de casa: pontos fixos e lugares reais são sempre os mesmos — monte sua rota de coleta.</li>' +
-          '<li>Destino longe? Expedição custa metade da energia. Deixe o herói andando e volte depois.</li>' +
+          '<li>Destino longe? Caminhar até o objetivo custa metade da energia. Deixe o herói andando e volte depois.</li>' +
           '<li>Antes de um Chefe: vida cheia, poção no bolso e a Bárbara ao lado para segurar o dano.</li>' +
           '<li>Construa cedo: Serraria e Mina produzem enquanto você faz outra coisa.</li>' +
           '<li>Use a lista “Na tela agora” para não caçar ícone por ícone — ela já mostra status e distância.</li>' +
@@ -2240,7 +2240,7 @@
     });
     if (!found) {
       html = '<p class="muted">🌙 Nenhum guia encontrado para “' + esc(query) +
-        '”. Tente outra palavra — por exemplo: energia, monstro, cristal, expedição.</p>';
+        '”. Tente outra palavra — por exemplo: energia, monstro, cristal, caminhada.</p>';
     }
     return html;
   }
@@ -2339,7 +2339,7 @@
     var left = Math.max(0, S.expedition.endsAt - Date.now());
     var pctDone = Math.min(100, 100 - (left / S.expedition.total) * 100);
     bar.hidden = false;
-    bar.innerHTML = '<span>🧭 Expedição para <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') + '</b> · ' +
+    bar.innerHTML = '<span>🚶 Caminhando para <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') + '</b> · ' +
       Math.ceil(left / 1000) + 's</span><span class="track"><i style="width:' + pctDone + '%"></i></span>' +
       '<button id="exp-cancel" type="button">Cancelar</button>';
     document.getElementById('exp-cancel').addEventListener('click', function () {
@@ -2737,6 +2737,16 @@
       var pos = nodePos(n); var px = map.project([pos.lng, pos.lat]);
       return { n:n, x:px.x, y:px.y };
     });
+    function pinPriority(n) {
+      if (battleState && battleState.nodeId === n.id) return 100;
+      if (n.id === selectedId) return 90;
+      if (n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now()) return 80;
+      if (n.type === 'monster') return 70;
+      if (n.type === 'site') return 60;
+      if (serviceOf(n)) return 50;
+      return 10;
+    }
+    pts.sort(function (a, b) { return pinPriority(b.n) - pinPriority(a.n); });
     var used = {}, groups = {};
     pts.forEach(function (a) {
       if (used[a.n.id]) return;
@@ -2751,7 +2761,9 @@
     nodes.forEach(function (n) {
       var el = nodeMarkers[n.id].getElement();
       var isHead = !!groups[n.id];
-      el.style.display = isHead ? '' : 'none';
+      /* Alvo da batalha, selecionado e monstro morto (caveira) nunca
+         somem no agrupamento — o jogador precisa ver onde caiu. */
+      el.style.display = (isHead || pinPriority(n) >= 80) ? '' : 'none';
       if (isHead) {
         var extra = groups[n.id].length - 1;
         var badge = el.querySelector('.cluster-badge');
@@ -3072,10 +3084,10 @@
   /* Pressionar o mapa marca um destino livre: o cartão mostra distância
      e custo em valores reais, e o herói viaja ou vai de expedição. */
   function setTravelDest(lat, lng) {
-    if (S.expedition) { toast('🧭 Expedição em andamento — aguarde a chegada.'); return; }
+    if (S.expedition) { toast('🚶 Caminhada em andamento — aguarde a chegada.'); return; }
     TRAVEL_NODE = { id:'travel-point', type:'travel', name:'Ponto escolhido no mapa',
       img:'marker_player_flag.webp', lat:lat, lng:lng,
-      desc:'Você marcou este ponto pressionando o mapa. Viaje agora ou mande o herói de expedição — ao chegar, novos pontos aparecem ao redor (até 500 m e além).' };
+      desc:'Você marcou este ponto pressionando o mapa. Viaje agora ou caminhe até o objetivo — ao chegar, novos pontos aparecem ao redor (até 500 m e além).' };
     if (nodeMarkers['travel-point']) { nodeMarkers['travel-point'].remove(); delete nodeMarkers['travel-point']; }
     addNodeMarker(TRAVEL_NODE);
     selectedId = 'travel-point';

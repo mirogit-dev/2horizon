@@ -1,3 +1,13 @@
+## 0.19.10 — monstro não some e fim do termo expedição nas telas
+- Agrupamento de marcadores com prioridade: alvo da batalha,
+  selecionado e monstro morto (caveira) nunca são escondidos pelo
+  cluster — era o monstro "sumindo" ao derrotar (relato do Diretor
+  com prints, 2027-01-02).
+- Varredura completa de "expedição" nos textos do jogo (balão de
+  ação, botão, Wiki, FAQ, dicas, busca): agora é Caminhar /
+  Caminhando até o objetivo; o termo fica para as Masmorras.
+- Arte do Portal Gêmeo (place_portal_ruinas.webp) criada e subida.
+
 ## 0.19.9 — landing em sincronia com o jogo
 - Revisão completa dos textos da landing contra o jogo atual: energia
   até 600 (+1/30s, ração +60), rede de portais, juramento de nação no
