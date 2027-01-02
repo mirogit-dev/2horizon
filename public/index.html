@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2Horizon — Two worlds. One map.</title>
-<meta name="description" content="RPG de mapa global para jogar de casa — sem GPS, sem sair de casa. Qualquer lugar do mundo vira palco: explore com seu herói virtual, colete, construa, feche regiões e dispute o mapa pela sua nação.">
+<title>2Horizon (Beta) — Two worlds. One map.</title>
+<meta name="description" content="RPG de mapa global em Beta para jogar de casa — sem GPS, sem sair de casa. Explore com seu herói virtual, colete, construa, atravesse portais, feche regiões e dispute o mapa pela sua nação. Resetes podem acontecer durante o Beta.">
 <meta name="theme-color" content="#f7ead9">
 <link rel="icon" href="art/logo_2horizon_icon.webp">
 <meta property="og:image" content="art/logo_2horizon.webp">
@@ -17,7 +17,7 @@
     }
   } catch (e) { /* sem localStorage, mostra a landing */ }
 </script>
-<link rel="stylesheet" href="landing.css?v=0.19.8">
+<link rel="stylesheet" href="landing.css?v=0.19.9">
 </head>
 <body>
 <header class="topbar">
@@ -50,8 +50,8 @@
       <a class="btn btn-primary btn-big" href="jogo/">▶ Entrar no jogo</a>
       <button class="btn btn-ghost btn-big" data-open-login type="button">Entrar / Criar conta</button>
     </div>
-    <p class="cta-note">Crie sua conta em segundos — só login + senha, sem e-mail. Contas com login + senha (sem pedir e-mail) já estão no ar —
-      seu personagem vive na nuvem, com save validado no servidor.</p>
+    <p class="cta-note">Crie sua conta em segundos — só login + senha, sem e-mail.
+      Seu personagem vive na nuvem, com save validado no servidor.</p>
     <p class="beta-note"><strong>🧪 O 2Horizon está em Beta.</strong>
       Estamos melhorando o jogo e adicionando novas funções com frequência.
       Por isso, <strong>resetes de progresso, personagens ou do mundo podem
@@ -64,6 +64,7 @@
       <li>🌍 Mapa do mundo inteiro</li>
       <li>🏳️ Cinco nações em disputa (e uma selada)</li>
       <li>🏰 Território seu</li>
+      <li>🌀 Rede de portais</li>
     </ul>
   </section>
 
@@ -80,8 +81,9 @@
       <article>
         <img src="art/ui_energy.webp" alt="Energia de jornada">
         <h3>2. Gaste energia de jornada</h3>
-        <p>Você tem 240 de energia (1 a cada 10 m), que regenera sozinha.
-          O custo aparece antes de andar — e a ração de viagem rende +60.</p>
+        <p>Você tem até 600 de energia de jornada, que regenera sozinha
+          (+1 a cada 30 segundos). O custo da caminhada aparece antes de
+          andar — e a ração de viagem rende +60.</p>
       </article>
       <article>
         <img src="art/item_travel_ration.webp" alt="Ração de viagem">
@@ -93,18 +95,21 @@
       <article>
         <img src="art/build_tower.webp" alt="Torre construída">
         <h3>4. Construa e dispute</h3>
-        <p>Transforme madeira, pedra e ferro em construções que ficam onde você
-          as ergue — visíveis para todos e destruíveis. Domine monumentos, ligue
-          Postos de Fronteira e feche regiões para a sua nação.</p>
+        <p>Transforme madeira, pedra e ferro em tábuas, tijolos e lingotes, e
+          erga construções que ficam onde você as constrói — visíveis para
+          todos e destruíveis. Domine marcos, ligue Postos de Fronteira,
+          feche regiões para a sua nação e atravesse a rede de portais.</p>
       </article>
     </div>
   </section>
 
   <section id="mundo" class="section">
     <h2>Um segundo horizonte sobre o mundo inteiro</h2>
-    <p class="section-lead">Da sua rua a qualquer lugar do planeta: esposas para
+    <p class="section-lead">Da sua rua a qualquer lugar do planeta: uma esposa para
       lutar ao seu lado, monstros guardando recursos, locais especiais esperando um
-      dono e cinco nações disputando cada região do mapa.</p>
+      dono, portais ligando o mundo inteiro e cinco nações disputando cada
+      região do mapa — no nível 3, você jura lealdade a uma delas. A sexta,
+      Glacien, segue selada sob o gelo.</p>
 
     <h3 class="group-title">Esposas</h3>
     <div class="cards">
@@ -123,6 +128,8 @@
       <figure><img src="art/monster_bat.webp" alt="Morcego da mata"><figcaption>Morcego da Mata</figcaption></figure>
       <figure><img src="art/monster_spider.webp" alt="Aranha da mata"><figcaption>Aranha da Mata</figcaption></figure>
       <figure><img src="art/monster_flame_elemental.webp" alt="Elemental de chamas"><figcaption>Elemental de Chamas</figcaption></figure>
+      <figure><img src="art/monster_boar.webp" alt="Javali selvagem"><figcaption>Javali Selvagem</figcaption></figure>
+      <figure><img src="art/monster_mushroom.webp" alt="Cogumelo andante"><figcaption>Cogumelo Andante</figcaption></figure>
     </div>
 
     <h3 class="group-title">Locais especiais — e seus guardiões</h3>
@@ -135,11 +142,12 @@
 
     <h3 class="group-title">Construa seu território</h3>
     <div class="cards">
-      <figure><img src="art/build_base.webp" alt="Base principal"><figcaption>Base Principal</figcaption></figure>
-      <figure><img src="art/build_sawmill.webp" alt="Serraria"><figcaption>Serraria</figcaption></figure>
-      <figure><img src="art/build_mine.webp" alt="Mina"><figcaption>Mina</figcaption></figure>
-      <figure><img src="art/build_sanctuary.webp" alt="Santuário"><figcaption>Santuário</figcaption></figure>
-      <figure><img src="art/build_collection_post.webp" alt="Posto de coleta"><figcaption>Posto de Coleta</figcaption></figure>
+      <figure><img src="art/build_base.webp" alt="Casa"><figcaption>Casa<br><span>seu lar e sua fortaleza</span></figcaption></figure>
+      <figure><img src="art/place_moinho_vento.webp" alt="Serraria"><figcaption>Serraria</figcaption></figure>
+      <figure><img src="art/place_mina_cristais.webp" alt="Mina"><figcaption>Mina</figcaption></figure>
+      <figure><img src="art/place_igreja_capela.webp" alt="Santuário"><figcaption>Santuário</figcaption></figure>
+      <figure><img src="art/place_barraca_mercado.webp" alt="Posto de coleta"><figcaption>Posto de Coleta</figcaption></figure>
+      <figure><img src="art/build_tower.webp" alt="Posto de Fronteira"><figcaption>Posto de Fronteira<br><span>âncora para fechar regiões</span></figcaption></figure>
     </div>
   </section>
 
@@ -147,7 +155,8 @@
     <img src="art/guild_trophy.webp" alt="Troféu da guilda">
     <h2>O mapa já está esperando</h2>
     <p>Crie sua conta e faça sua primeira coleta em menos de um minuto.
-      Sem GPS, sem sair de casa — só login + senha.</p>
+      Sem GPS, sem sair de casa — só login + senha. E lembre: estamos em
+      Beta, então resetes podem acontecer enquanto o jogo evolui.</p>
     <div class="cta-row">
       <a class="btn btn-primary btn-big" href="jogo/">▶ Entrar no jogo</a>
       <button class="btn btn-ghost btn-big" data-open-login type="button">Entrar / Criar conta</button>
@@ -156,7 +165,7 @@
 </main>
 
 <footer>
-  <p><strong>2Horizon</strong> · <em>Two worlds. One map.</em> · versão 0.19.8 · Beta</p>
+  <p><strong>2Horizon</strong> · <em>Two worlds. One map.</em> · versão 0.19.9 · Beta</p>
   <p>📸 Siga o jogo: <a href="https://www.instagram.com/play2horizon/" target="_blank" rel="noopener">@play2horizon</a> — novidades, eventos e suporte</p>
   <p>Desenvolvedor <strong>Mirolune</strong> · programação e design Muse, ChatGPT, Gemini e Claude</p>
   <p>🧪 Jogo em Beta: melhorias e novas funções chegam com frequência, e
@@ -170,14 +179,14 @@
     <button class="modal-close" data-close-login type="button" aria-label="Fechar">✕</button>
     <img class="modal-art" src="art/logo_2horizon.webp" alt="2Horizon">
     <h2 id="login-title">Entrar no jogo</h2>
-    <p>O cadastro do 2Horizon vai ser simples de verdade: <strong>só login + senha,
+    <p>O cadastro do 2Horizon é simples de verdade: <strong>só login + senha,
       sem pedir e-mail</strong>. Um personagem por conta, com opção de deletar e
-      recomeçar na mesma conta.</p>
+      recomeçar na mesma conta — e código de recuperação para não perder o acesso.</p>
     <p>Crie sua conta e entre no mundo.</p>
     <a class="btn btn-primary btn-big" href="jogo/">▶ Entrar no jogo</a>
   </div>
 </div>
 
-<script src="landing.js?v=0.19.8"></script>
+<script src="landing.js?v=0.19.9"></script>
 </body>
 </html>

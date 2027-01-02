@@ -1,3 +1,11 @@
+## 0.19.9 — landing em sincronia com o jogo
+- Revisão completa dos textos da landing contra o jogo atual: energia
+  até 600 (+1/30s, ração +60), rede de portais, juramento de nação no
+  nível 3 e Glacien selada, Casa (não mais Base Principal), artes das
+  construções iguais às do jogo, Posto de Fronteira nos cartões,
+  Javali e Cogumelo nos monstros, cadastro no presente com código de
+  recuperação, Beta também no título e na descrição.
+
 ## 0.19.8 — aviso de Beta na landing
 - Landing avisa no topo e no rodapé que o jogo está em Beta e que
   resetes de progresso, personagens ou do mundo podem acontecer para
