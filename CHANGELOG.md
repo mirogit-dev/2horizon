@@ -1,3 +1,16 @@
+## 0.20.0 — nível decimal e atributos
+- Nível XX.X de 1.0 a 50.0 (regra do Diretor), guardado em décimos;
+  XP por décimo crescente, migração sem reset (4 vira 4.0).
+- Atributos HP/Ataque/Precisão/Defesa/Crítico/Chance de Crítico/
+  Esquiva/Sorte no herói e nos monstros, calculados no servidor;
+  batalha com acerto (MISS), crítico (CRIT) e defesa amortecendo.
+- Monstros com nível no marcador e perfil por espécie, variação
+  fixa por ponto do mapa e variante ⭐ Elite (+5.0, saque x3).
+- Ponto de atributo a cada nível inteiro, distribuição e respec
+  em Personagem; esposas com bônus nos atributos.
+- XP/ouro escalam com o nível do monstro; Sorte dá ouro extra e
+  saque dobrado. Limite de construções 4 + nível/5 (máx. 14).
+
 ## 0.19.10 — monstro não some e fim do termo expedição nas telas
 - Agrupamento de marcadores com prioridade: alvo da batalha,
   selecionado e monstro morto (caveira) nunca são escondidos pelo

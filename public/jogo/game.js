@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.10';
+  var GAME_VERSION = '0.20.0';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -278,13 +278,13 @@
   /* Esposas (regra do Diretor): cada uma com nome e lore própria. */
   var COMPANIONS = [
     { id:'knight', name:'Valéria', role:'Bárbara', img:'companion_knight.webp', portrait:'companion_knight_portrait.webp',
-      bonus:'−25% do dano recebido', def:0.25, atk:3,
+      bonus:'+15% HP e +20% Defesa', def:0.25, atk:3,
       lore:'Bárbara das fronteiras geladas, machado maior que o medo. Largou o clã para proteger uma pessoa só: você. Nenhum monstro passa por ela.' },
     { id:'mage', name:'Luna', role:'Sacerdotisa', img:'companion_mage.webp', portrait:'companion_mage_portrait.webp',
-      bonus:'+7 de dano por golpe', def:0, atk:7,
+      bonus:'+15% Ataque e +25% dano crítico', def:0, atk:7,
       lore:'Sacerdotisa dos templos de Hikaria que trocou o altar pela estrada. Diz que o mapa inteiro é uma oração esperando ser caminhada.' },
     { id:'archer', name:'Freya', role:'Exploradora', img:'companion_archer.webp', portrait:'companion_archer_portrait.webp',
-      bonus:'+5 de dano e −10% recebido', def:0.10, atk:5,
+      bonus:'+8 Precisão, +8 Esquiva, +5% crítico', def:0.10, atk:5,
       lore:'Exploradora das florestas de Zahara, já mapeou lugares que nem nome têm. Escolheu você como o único destino que não quer deixar para trás.' }
   ];
 
@@ -344,7 +344,7 @@
 
   function freshState() {
     return {
-      level:1, xp:0, hp:100, gold:40, energy:ENERGY_MAX, energyTs:Date.now(),
+      level:1, xp:0, hp:100, gold:40, attrAlloc:{}, energy:ENERGY_MAX, energyTs:Date.now(),
       pos:'camp', companion:'knight', hero:'m', spawn:null,
       inv:{ wood:0, stone:0, iron:0, herb:0, crystal:0, planks:0, bricks:0, ingot:0, potion:1, ration:2 },
       buildings:[], sites:[], cooldowns:{}, progress:{ collect5:0, win3:0, build1:0, site1:0 },
@@ -449,6 +449,10 @@
       addLog('☁️ Bem-vindo ao 2Horizon, <b>' + esc(username) + '</b>! Seu personagem vive na nuvem.');
       save();
     }
+    S.level = levelTenths() / 10;
+    if (!S.attrAlloc) S.attrAlloc = {};
+    gainXp(0);
+    S.hp = Math.min(S.hp || maxHp(), maxHp());
     selectedId = S.pos || 'camp';
     if (!S.heroName) {
       var cm = document.getElementById('create-modal');
@@ -481,8 +485,77 @@
       .catch(function (e) { if (msg) msg.textContent = '⚠️ ' + e.message; });
   }
   function node(id) { return allNodes().filter(function (n) { return n.id === id; })[0]; }
-  function maxHp() { return 100 + (S.level - 1) * 15; }
-  function xpNext() { return S.level * 60; }
+  /* Nível decimal XX.X (regra do Diretor): máximo 50.0, guardado em
+     décimos para não quebrar. Atributos crescem a cada décimo. */
+  var LEVEL_MAX_TENTHS = 500;
+  function levelTenths() { return Math.max(10, Math.min(LEVEL_MAX_TENTHS, Math.round((S.level || 1) * 10))); }
+  function fmtLevel(v) { return (Math.round((v == null ? S.level : v) * 10) / 10).toFixed(1); }
+  function xpNext() {
+    if (levelTenths() >= LEVEL_MAX_TENTHS) return Infinity;
+    var L = Math.floor(levelTenths() / 10);
+    return Math.round(6 + 3 * L + 0.35 * L * L);
+  }
+  function heroAttrs() {
+    var L = levelTenths() / 10, g = L - 1, alloc = S.attrAlloc || {};
+    var a = {
+      hp: Math.round(100 + 14 * g),
+      atk: 12 + 2.2 * g + (alloc.atk || 0),
+      def: 2 + 0.9 * g + (alloc.def || 0),
+      prec: 20 + 0.8 * g + (alloc.prec || 0),
+      esq: 10 + 0.6 * g + (alloc.esq || 0),
+      critDmg: 150 + g,
+      critChance: 5 + 0.25 * g + 0.5 * (alloc.critChance || 0),
+      sorte: 10 + 0.5 * g + 2 * (alloc.sorte || 0)
+    };
+    if (S.companion === 'knight') { a.hp = Math.round(a.hp * 1.15); a.def *= 1.20; }
+    if (S.companion === 'mage') { a.atk *= 1.15; a.critDmg += 25; }
+    if (S.companion === 'archer') { a.prec += 8; a.esq += 8; a.critChance += 5; }
+    return a;
+  }
+  function maxHp() { return heroAttrs().hp; }
+  function attrPointsEarned() { return Math.max(0, Math.floor(levelTenths() / 10) - 1); }
+  function attrPointsSpent() {
+    var alloc = S.attrAlloc || {}, total = 0;
+    Object.keys(alloc).forEach(function (k) { total += alloc[k] || 0; });
+    return total;
+  }
+  function attrPointsFree() { return Math.max(0, attrPointsEarned() - attrPointsSpent()); }
+  /* Monstros com nível e perfil por espécie (espelho do servidor).
+     O ponto do mapa varia o nível de forma fixa: todo jogador vê o
+     mesmo monstro no mesmo lugar. Elite: borda dourada, +5.0, saque x3. */
+  var SPECIES = {
+    slime:    { base:1,   hp:0.8,  atk:0.7,  def:0.5, prec:15, esq:12, crit:5,  rar:1 },
+    bat:      { base:1.5, hp:0.7,  atk:0.8,  def:0.4, prec:22, esq:28, crit:8,  rar:1 },
+    mushroom: { base:2,   hp:1.2,  atk:0.7,  def:0.8, prec:16, esq:8,  crit:5,  rar:1 },
+    boar:     { base:2.5, hp:1.0,  atk:1.2,  def:0.7, prec:18, esq:10, crit:8,  rar:1 },
+    goblin:   { base:3,   hp:0.9,  atk:0.95, def:0.6, prec:24, esq:20, crit:15, rar:1.4 },
+    wolf:     { base:4,   hp:0.95, atk:1.1,  def:0.6, prec:26, esq:22, crit:12, rar:1.4 },
+    spider:   { base:6,   hp:0.85, atk:1.1,  def:0.6, prec:26, esq:26, crit:18, rar:2 },
+    skeleton: { base:7,   hp:1.05, atk:1.0,  def:1.5, prec:20, esq:10, crit:10, rar:2 },
+    flame:    { base:10,  hp:0.9,  atk:1.5,  def:0.7, prec:24, esq:16, crit:15, rar:3 },
+    golem:    { base:12,  hp:1.7,  atk:0.9,  def:1.8, prec:16, esq:4,  crit:5,  rar:3 }
+  };
+  function nodeHash(str) {
+    var h = 0, t = String(str || '');
+    for (var i = 0; i < t.length; i++) h = ((h << 5) - h + t.charCodeAt(i)) | 0;
+    return Math.abs(h);
+  }
+  function monsterStats(n) {
+    var sp = SPECIES[n.speciesId || n.id] || SPECIES.slime;
+    var hash = nodeHash(n.id);
+    var level = Math.max(1, Math.round(sp.base * (0.8 + (hash % 51) / 100) * 10) / 10);
+    var elite = hash % 20 === 0;
+    if (elite) level = Math.round((level + 5) * 10) / 10;
+    return {
+      level: level, elite: elite,
+      hp: Math.round((22 + 16 * level) * sp.hp),
+      atk: Math.round((4 + 1.9 * level) * sp.atk),
+      def: Math.round(0.7 * level * sp.def),
+      prec: sp.prec, esq: sp.esq, crit: sp.crit,
+      xp: Math.round((8 + 4 * level) * sp.rar * (elite ? 3 : 1)),
+      gold: Math.round((6 + 3 * level) * sp.rar * (elite ? 3 : 1))
+    };
+  }
   function companion() { return COMPANIONS.filter(function (c) { return c.id === S.companion; })[0]; }
   function hero() { return HEROES[S.hero] || HEROES[S.hero === 'f' ? 'f01' : 'm01']; }
   // Nascimento: grade grossa (~1 km) — a posição exata nunca é guardada.
@@ -568,7 +641,7 @@
     } else if (mins > 0) { S.produceTs = now; }
   }
   function playerPoints() {
-    var p = S.level * 40 + S.buildings.length * 0;
+    var p = levelTenths() * 4;
     S.buildings.forEach(function (built) {
       var b = BUILDINGS.filter(function (x) { return x.id === built.id; })[0]; if (b) p += b.points;
     });
@@ -593,11 +666,17 @@
   }
   function gainXp(x) {
     S.xp += x;
-    while (S.xp >= xpNext()) {
-      S.xp -= xpNext(); S.level++; S.hp = maxHp();
-      addLog('⭐ <b>Nível ' + S.level + '!</b> Vida restaurada e mais forte.');
-      toast('Nível ' + S.level + ' alcançado!', hero().portrait);
+    while (levelTenths() < LEVEL_MAX_TENTHS && S.xp >= xpNext()) {
+      S.xp -= xpNext();
+      var before = levelTenths();
+      S.level = (before + 1) / 10;
+      if ((before + 1) % 10 === 0) {
+        S.hp = maxHp();
+        addLog('⭐ <b>Nível ' + fmtLevel() + '!</b> Vida restaurada, +1 ponto de atributo para distribuir em Personagem.');
+        toast('Nível ' + fmtLevel() + ' alcançado!', hero().portrait);
+      }
     }
+    if (levelTenths() >= LEVEL_MAX_TENTHS) S.xp = 0;
   }
   function canPay(cost) {
     return Object.keys(cost).every(function (k) { return (S.inv[k] || 0) >= cost[k]; });
@@ -698,7 +777,7 @@
   }
   function startBattle(foe, foeName, onWin, opts, comp, result) {
     var steps = result.steps, won = result.won;
-    foe = Object.assign({}, foe, { xp: result.xp, gold: result.gold, hp: result.foeHp || foe.hp });
+    foe = Object.assign({}, foe, { xp: result.xp, gold: result.gold, hp: result.foeHp || foe.hp, lootDouble: !!result.lootDouble, elite: !!result.elite });
     var totalMs = battleDurationMs(foe, opts.tier);
     closeSheet();
     battleState = { foe:foe, foeName:foeName, onWin:onWin, nodeId:opts.nodeId || null,
@@ -716,8 +795,10 @@
     var target = Math.floor(frac * b.steps.length);
     while (b.idx < target && b.idx < b.steps.length) {
       var step = b.steps[b.idx++];
-      if (step.side === 'foe') { b.foeHpNow = step.foeHp; hitEffect(b.nodeId, '-' + step.dmg, 'foe'); }
-      else { S.hp = Math.max(1, step.heroHp); hitEffect('__hero', '-' + step.dmg, 'hero'); }
+      if (step.side === 'foe') { b.foeHpNow = step.foeHp;
+        hitEffect(b.nodeId, step.miss ? 'MISS' : (step.crit ? 'CRIT -' : '-') + step.dmg, 'foe'); }
+      else { S.hp = Math.max(1, step.heroHp);
+        hitEffect('__hero', step.miss ? 'MISS' : (step.crit ? 'CRIT -' : '-') + step.dmg, 'hero'); }
     }
     if (frac >= 1) {
       while (b.idx < b.steps.length) {
@@ -782,6 +863,7 @@
       gainXp(b.foe.xp);
       addLog('🏆 Vitória sobre <b>' + b.foeName + '</b>! +' + b.foe.gold + ' de ouro, +' + b.foe.xp + ' XP.');
       toast('Vitória! Ouro +' + b.foe.gold, 'guild_trophy.webp');
+      var wn = node(b.nodeId); if (wn) wn._lootDouble = !!b.foe.lootDouble;
       if (b.onWin) b.onWin();
     }
     save(); render();
@@ -799,8 +881,10 @@
       var respawn = rarityOf(n).respawn || 60;
       S.cooldowns[n.id] = Date.now() + respawn * 1000;
       var loot = n.loot[Math.floor(Math.random() * n.loot.length)];
-      S.inv[loot] += 2;
-      addLog('🎒 Saque: <b>2× ' + RES[loot].name + '</b>. 💀 O corpo fica aqui: outro ' +
+      var lootQ = 2 * (n._lootDouble ? 2 : 1);
+      S.inv[loot] += lootQ;
+      addLog('🎒 Saque: <b>' + lootQ + '× ' + RES[loot].name + '</b>' +
+        (lootQ > 2 ? ' (🍀 Sorte: saque dobrado!)' : '') + '. 💀 O corpo fica aqui: outro ' +
         species + ' (' + rarityOf(n).label + ') aparece neste ponto em ' + fmtSecs(respawn) + '.');
     }, { nodeId:n.id, foeId:'mon_' + (n.speciesId || (NODES.filter(function (x) { return x.species === species; })[0] || {}).id || n.id), tier: n.rarity === 'epico' ? 'epic' : n.rarity === 'raro' ? 'rare' : n.rarity === 'chefe' ? 'boss' : 'normal' });
   }
@@ -900,7 +984,7 @@
     Object.keys(tpl.cost).forEach(function (k) { cost[k] = tpl.cost[k] * lvl; });
     return cost;
   }
-  function buildingCap() { return 3 + Math.floor(S.level / 2); }
+  function buildingCap() { return 4 + Math.floor(levelTenths() / 50); }
 
   /* Círculos de segurança (50 m): ajudam a posicionar sem sobrepor.
      Verde = pode construir; vermelho = proibido. */
@@ -1053,7 +1137,7 @@
     document.getElementById('hero-cluster').innerHTML =
       '<span class="hero-avatar"><img src="' + ART + hero().portrait + '" alt=""></span>' +
       '<span class="hero-meta">' +
-        '<span class="hero-name"><span class="level-badge">Nv. ' + S.level + '</span>' +
+        '<span class="hero-name"><span class="level-badge">Nv. ' + fmtLevel() + '</span>' +
         '<b>' + esc(S.heroName || hero().name) + '</b></span>' +
         '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
         '<span>' + S.hp + ' / ' + maxHp() + '</span></span>' +
@@ -1191,8 +1275,11 @@
     }
     else if (n.type === 'monster') {
       var mcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
-      action = '<p class="muted">' + esc(n.species || n.name) + ' · ' + rarityOf(n).label +
-        ' · vida ' + n.hp + ' · ataque ' + n.atk + ' · ' + n.gold + ' ouro · ' + n.xp +
+      var msr = monsterStats(n);
+      action = '<p class="muted">' + (msr.elite ? '⭐ ELITE · ' : '') + esc(n.species || n.name) +
+        ' Nv. ' + fmtLevel(msr.level) + ' · ' + rarityOf(n).label +
+        ' · vida ' + msr.hp + ' · ataque ' + msr.atk + ' · defesa ' + msr.def +
+        ' · ~' + msr.gold + ' ouro · ~' + msr.xp +
         ' XP · spawn ' + fmtSecs(rarityOf(n).respawn) + '</p>' +
         '<button class="btn btn-primary btn-block" data-act="fight" type="button"' +
         (mcd > 0 ? ' disabled' : '') + '>' +
@@ -1252,8 +1339,12 @@
       html += '<span>Espécie <b>' + esc(n.species || n.name) + '</b></span>' +
         '<span>Tipo <b>' + esc(n.kind) + '</b></span>' +
         '<span>Raridade <b>' + rarityOf(n).label + '</b></span>' +
-        '<span>Vida <b>' + n.hp + '</b></span><span>Ataque <b>' + n.atk + '</b></span>' +
-        '<span>Recompensa <b>' + n.gold + ' ouro · ' + n.xp + ' XP</b></span>' +
+        '<span>Nível <b>' + fmtLevel(monsterStats(n).level) + (monsterStats(n).elite ? ' ⭐ Elite' : '') + '</b></span>' +
+        '<span>Vida <b>' + monsterStats(n).hp + '</b></span><span>Ataque <b>' + monsterStats(n).atk + '</b></span>' +
+        '<span>Defesa <b>' + monsterStats(n).def + '</b></span>' +
+        '<span>Esquiva <b>' + monsterStats(n).esq + '</b></span>' +
+        '<span>Crítico <b>' + monsterStats(n).crit + '%</b></span>' +
+        '<span>Recompensa <b>~' + monsterStats(n).gold + ' ouro · ~' + monsterStats(n).xp + ' XP</b></span>' +
         '<span>Tempo de spawn <b>' + fmtSecs(rarityOf(n).respawn) + '</b></span>';
       if (mcd > 0) html += '<span>💀 Morto — outro aparece em <b>' + fmtCountdown(mcd) + '</b></span>';
       if (n.poi) html += '<span>spawn fixo deste lugar</span>';
@@ -1275,7 +1366,7 @@
           ? '💀 Este ' + esc(n.species || n.name) + ' está morto. Outro da espécie renasce aqui em ' +
             fmtCountdown(((S.cooldowns[n.id] || 0) - Date.now()) / 1000) +
             ' (tempo de spawn ' + fmtSecs(rarityOf(n).respawn) + ' pela raridade ' + rarityOf(n).label + ').'
-          : 'Vida do monstro: ' + n.hp + ' · a sua: ' + S.hp + '/' + maxHp() +
+          : 'Vida do monstro: ' + monsterStats(n).hp + ' · a sua: ' + S.hp + '/' + maxHp() +
             ' · esposa: ' + companion().name + ' (' + companion().bonus + ')') + '</p>';
     }
     if (n.type === 'site') {
@@ -1407,7 +1498,7 @@
       '<div class="stat-line"><span>🏰 Pontos de conquista</span><b>' + conquestPoints() + ' pts</b></div>' +
       '<div class="stat-line"><span>🔺 Regiões fechadas</span><b>' + fieldList().length +
       ' (' + fieldList().reduce(function (sum, f) { return sum + fieldAreaKm2(f); }, 0).toFixed(2) + ' km²)</b></div>';
-    else if (S.level < 3) html += '<p class="muted">🔒 Você está no nível ' + S.level +
+    else if (S.level < 3) html += '<p class="muted">🔒 Você está no nível ' + fmtLevel() +
       '. Alcance o nível 3 para jurar lealdade a uma nação.</p>';
     html += '<h3>🏆 Ranking global das nações</h3>';
     var nationBase = { tawara:1240, eldana:1510, hikaria:1385, zahara:980, pelagia:860, glacien:0 };
@@ -1604,7 +1695,7 @@
     slice.forEach(function (pl) {
       if (pl.me) {
         html += '<div class="row"><img src="' + ART + hero().portrait + '" alt="">' +
-          '<div class="grow"><b>' + esc(pl.heroName) + ' (você)</b><small>Nv. ' + pl.level + '</small></div></div>';
+          '<div class="grow"><b>' + esc(pl.heroName) + ' (você)</b><small>Nv. ' + fmtLevel(pl.level) + '</small></div></div>';
         return;
       }
       var aura = (S.reactions || {})[pl.username];
@@ -1690,7 +1781,7 @@
     var html = screenHead('Personagem') +
       '<div class="char-head"><img src="' + ART + hero().img + '" alt="">' +
       '<div class="char-stats">' +
-        '<span class="level-badge">Nv. ' + S.level + '</span> <b>' + esc(S.heroName || hero().name) + '</b>' +
+        '<span class="level-badge">Nv. ' + fmtLevel() + '</span> <b>' + esc(S.heroName || hero().name) + '</b>' +
         '<span class="bar hp"><i style="width:' + pct(S.hp, maxHp()) + '%"></i>' +
         '<span>Vida ' + S.hp + ' / ' + maxHp() + '</span></span>' +
         '<span class="bar xp"><i style="width:' + pct(S.xp, xpNext()) + '%"></i>' +
@@ -1702,12 +1793,39 @@
       '<div class="stat-line"><span>📍 Onde você está</span><b>' + esc((node(S.pos) || {}).name || 'Explorando o mapa') + '</b></div>' +
       '<div class="stat-line"><span>🌱 Local de nascimento</span><b>' +
         (S.spawn ? esc(S.spawn.label) : 'Ainda não definido') + '</b></div>' +
+      attrsHtml() +
       '<button class="btn btn-primary btn-block" data-open="personalizar" type="button">🎨 Personalizar</button>' +
       '<button class="btn btn-ghost btn-block" data-open="amizades" type="button">👥 Amizades</button>' +
       '';
     return html;
   }
 
+  function attrsHtml() {
+    var a = heroAttrs(), free = attrPointsFree(), alloc = S.attrAlloc || {};
+    var rows = [
+      ['❤️ HP', Math.round(a.hp), null],
+      ['⚔️ Ataque', Math.round(a.atk), 'atk'],
+      ['🛡️ Defesa', Math.round(a.def), 'def'],
+      ['🎯 Precisão', Math.round(a.prec), 'prec'],
+      ['💨 Esquiva', Math.round(a.esq), 'esq'],
+      ['💥 Crítico', Math.round(a.critDmg) + '%', null],
+      ['🍀 Chance de Crítico', a.critChance.toFixed(1).replace('.', ',') + '%', 'critChance'],
+      ['✨ Sorte', Math.round(a.sorte), 'sorte']
+    ];
+    var html = '<h3>📊 Atributos (Nv. ' + fmtLevel() + ' / 50.0)</h3>' +
+      '<p class="muted">Esposa ao lado: <b>' + companion().name + '</b> (' + companion().bonus + ').' +
+      (free > 0 ? ' Você tem <b>' + free + ' ponto(s)</b> para distribuir!' :
+        ' A cada nível inteiro, +1 ponto para distribuir.') + '</p>';
+    rows.forEach(function (r) {
+      html += '<div class="stat-line"><span>' + r[0] + '</span><b>' + r[1] +
+        (r[2] && free > 0 && (alloc[r[2]] || 0) < 20
+          ? ' <button class="btn btn-primary" data-attr="' + r[2] + '" type="button">+</button>' : '') +
+        '</b></div>';
+    });
+    if (attrPointsSpent() > 0)
+      html += '<button class="btn btn-ghost btn-block" data-respec="1" type="button">↩️ Redistribuir pontos (100 ouro)</button>';
+    return html;
+  }
   function sheetInventario() {
     var html = screenHead('Inventário') + '<div class="grid">';
     Object.keys(RES).forEach(function (k) {
@@ -2137,6 +2255,13 @@
           '<p>Toque numa linha para o mapa ir até o ponto e abrir o cartão dele. Em <b>Menu → Perto de você</b> fica a lista completa do mundo, ordenada por distância.</p>' }
     ]},
     { cat:'⚔️ Batalhas', items:[
+      { id:'niveis-atributos', icon:'📈', title:'Nível decimal e atributos', sub:'Do 1.0 ao 50.0, décimo a décimo',
+        body:'<p>Seu nível vai de <b>1.0 a 50.0</b> com casa decimal: 1.1, 1.2 … 2.0. Cada décimo já fortalece seus atributos, e a cada nível inteiro você ganha <b>1 ponto</b> para distribuir em Personagem (Ataque, Defesa, Precisão, Esquiva, Chance de Crítico ou Sorte).</p>' +
+          '<ul><li><b>Precisão × Esquiva</b> decide o acerto (MISS quando erra).</li>' +
+          '<li><b>Defesa</b> amortece o dano: Ataque × 100 ÷ (100 + Defesa).</li>' +
+          '<li><b>Crítico</b> é o multiplicador do golpe; <b>Chance de Crítico</b>, a probabilidade.</li>' +
+          '<li><b>Sorte</b> dá chance de saque dobrado e ouro extra.</li></ul>' +
+          '<p>Monstros também têm nível (aparece no marcador) e perfil próprio: Morcego desvia, Golem aguenta, Goblin crita. <b>⭐ Elite</b> é raro, +5 níveis e saque triplo. Encarar monstro acima do seu nível rende XP bônus; farmar muito abaixo rende pouco.</p>' },
       { id:'monstros', icon:'⚔️', title:'Monstros, raridade e spawn', sub:'Quanto mais raro, mais demora para voltar',
         body:'<p>Cada monstro tem <b>espécie</b>, <b>tipo</b> (Monstro ou Semi-humano) e <b>raridade</b>. A raridade manda no <b>tempo de spawn</b>: derrotado, outro da espécie só aparece no mesmo ponto depois desse tempo.</p>' +
           wikiTable(['Raridade', 'Spawn', 'Quem'], [
@@ -2644,6 +2769,24 @@
         save(); renderSheet(); refreshBuildings();
       });
     });
+    root.querySelectorAll('[data-attr]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.attr;
+        if (attrPointsFree() <= 0) return;
+        S.attrAlloc = S.attrAlloc || {};
+        if ((S.attrAlloc[k] || 0) >= 20) { toast('Máximo de 20 pontos num atributo.'); return; }
+        S.attrAlloc[k] = (S.attrAlloc[k] || 0) + 1;
+        save(); renderSheet();
+      });
+    });
+    root.querySelectorAll('[data-respec]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (S.gold < 100) { toast('🪙 Ouro insuficiente (100).'); return; }
+        S.gold -= 100; S.attrAlloc = {};
+        addLog('↩️ Pontos de atributo redistribuídos.');
+        save(); renderSheet(); renderHud();
+      });
+    });
     root.querySelectorAll('[data-companion]').forEach(function (b) {
       b.addEventListener('click', function () {
         S.companion = b.dataset.companion;
@@ -2668,8 +2811,11 @@
       html += '<span class="dot' + (ready ? ' ready' : '') + '"></span>';
     }
     if (n.type === 'monster') {
+      var mst = monsterStats(n);
       html += '<span class="dot' + (defeated ? '' : ' ready') + '"></span>' +
-        '<span class="hpbar"><i style="width:' + (defeated ? 0 : 100) + '%"></i></span>';
+        '<span class="hpbar"><i style="width:' + (defeated ? 0 : 100) + '%"></i></span>' +
+        '<span class="pin-level' + (mst.elite ? ' elite' : '') + '">' +
+        (mst.elite ? '⭐' : '') + fmtLevel(mst.level) + '</span>';
     }
     if (n.type === 'site' && S.sites.indexOf(n.id) >= 0) html += '<span class="dot owned"></span>';
     var svp = serviceOf(n);

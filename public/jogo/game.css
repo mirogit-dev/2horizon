@@ -84,6 +84,13 @@ img{user-select:none;-webkit-user-drag:none}
   background:rgba(8,10,28,.85);overflow:hidden;box-shadow:0 1px 4px rgba(2,3,16,.6);
 }
 .pin .hpbar i{display:block;height:100%;background:linear-gradient(90deg,#e05244,#ff6b57)}
+.pin-level{
+  position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);z-index:2;
+  padding:0 5px;border-radius:99px;background:rgba(8,10,28,.88);color:#cfd3ff;
+  font-size:10px;font-weight:700;line-height:15px;white-space:nowrap;
+  box-shadow:0 1px 4px rgba(2,3,16,.6);pointer-events:none;
+}
+.pin-level.elite{background:linear-gradient(180deg,#8a6a1d,#5f470e);color:#ffe9a8}
 .pin.selected .disc{outline:3px solid var(--yellow);outline-offset:1px}
 /* Monstro morto aguardando renascer: apagado, sem vida, com caveira */
 .pin.defeated .disc{filter:grayscale(.9);opacity:.42}

@@ -75,7 +75,8 @@ function validateState(st) {
   var num = function (v, min, max) {
     return typeof v === 'number' && isFinite(v) && v >= min && v <= max;
   };
-  if (!num(st.level, 1, 100)) return 'Nível fora do possível.';
+  if (!num(st.level, 1, 50) || Math.abs(st.level * 10 - Math.round(st.level * 10)) > 0.001)
+    return 'Nível fora do possível.';
   if (!num(st.xp, 0, 10000000)) return 'XP fora do possível.';
   if (!num(st.hp, 0, 10000)) return 'HP fora do possível.';
   if (!num(st.gold, 0, 1000000)) return 'Ouro fora do possível.';
@@ -102,6 +103,12 @@ function validateState(st) {
         return 'Construções a menos de 50 m uma da outra.';
     }
   }
+  var alloc = st.attrAlloc || {}, allocTotal = 0;
+  for (var ak in alloc) {
+    if (!num(alloc[ak], 0, 20) || alloc[ak] % 1 !== 0) return 'Atributos fora do possível.';
+    allocTotal += alloc[ak];
+  }
+  if (allocTotal > Math.max(0, Math.floor(st.level) - 1)) return 'Pontos de atributo demais.';
   var nations = [null, 'tawara', 'eldana', 'hikaria', 'zahara', 'pelagia'];
   if (nations.indexOf(st.nation || null) < 0) return 'Nação inválida.';
   if (st.nation && st.level < 3) return 'Juramento antes do nível 3.';
@@ -120,7 +127,7 @@ function validateState(st) {
 function validateDelta(prev, next, elapsedSec) {
   if (!prev || !prev.level) return null;
   var t = Math.max(60, elapsedSec || 0);
-  if (next.level - prev.level > 2) return 'Nível subiu rápido demais.';
+  if (next.level - prev.level > 2) return 'Nível subiu rápido demais.'; // 2.0 por save
   if (next.xp - prev.xp > 2000 + t * 20) return 'XP subiu rápido demais.';
   if (next.gold - prev.gold > 5000 + t * 50) return 'Ouro subiu rápido demais.';
   var pinv = prev.inv || {}, ninv = next.inv || {};
@@ -165,6 +172,84 @@ const WIVES = {
   wife_mage:   { atk:7, def:0 },
   wife_archer: { atk:5, def:0.10 }
 };
+
+/* Nível decimal XX.X (máx 50.0) e atributos — o servidor é o juiz:
+   HP, Ataque, Precisão, Defesa, Crítico, Chance de Crítico, Esquiva
+   e Sorte calculados aqui a partir do nível, da esposa e dos pontos
+   distribuídos. O navegador só anima os passos. */
+const SPECIES = {
+  mon_slime:    { base:1,   hp:0.8,  atk:0.7,  def:0.5, prec:15, esq:12, crit:5,  rar:1 },
+  mon_bat:      { base:1.5, hp:0.7,  atk:0.8,  def:0.4, prec:22, esq:28, crit:8,  rar:1 },
+  mon_mushroom: { base:2,   hp:1.2,  atk:0.7,  def:0.8, prec:16, esq:8,  crit:5,  rar:1 },
+  mon_boar:     { base:2.5, hp:1.0,  atk:1.2,  def:0.7, prec:18, esq:10, crit:8,  rar:1 },
+  mon_goblin:   { base:3,   hp:0.9,  atk:0.95, def:0.6, prec:24, esq:20, crit:15, rar:1.4 },
+  mon_wolf:     { base:4,   hp:0.95, atk:1.1,  def:0.6, prec:26, esq:22, crit:12, rar:1.4 },
+  mon_spider:   { base:6,   hp:0.85, atk:1.1,  def:0.6, prec:26, esq:26, crit:18, rar:2 },
+  mon_skeleton: { base:7,   hp:1.05, atk:1.0,  def:1.5, prec:20, esq:10, crit:10, rar:2 },
+  mon_flame:    { base:10,  hp:0.9,  atk:1.5,  def:0.7, prec:24, esq:16, crit:15, rar:3 },
+  mon_golem:    { base:12,  hp:1.7,  atk:0.9,  def:1.8, prec:16, esq:4,  crit:5,  rar:3 },
+  boss_guild:    { base:15, hp:1.5,  atk:1.1,  def:1.0, prec:22, esq:10, crit:10, rar:5 },
+  boss_temple:   { base:18, hp:1.2,  atk:1.3,  def:0.8, prec:26, esq:14, crit:18, rar:5 },
+  boss_portal:   { base:20, hp:1.4,  atk:1.1,  def:1.6, prec:22, esq:8,  crit:10, rar:5 },
+  boss_fortress: { base:22, hp:1.6,  atk:1.3,  def:1.2, prec:24, esq:12, crit:15, rar:5 }
+};
+function nodeHash(str) {
+  let h = 0; const t = String(str || '');
+  for (let i = 0; i < t.length; i++) h = ((h << 5) - h + t.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+function heroAttrs(st) {
+  const L = Math.max(1, Math.min(50, st.level || 1)), g = L - 1, alloc = st.attrAlloc || {};
+  const a = {
+    hp: Math.round(100 + 14 * g),
+    atk: 12 + 2.2 * g + (alloc.atk || 0),
+    def: 2 + 0.9 * g + (alloc.def || 0),
+    prec: 20 + 0.8 * g + (alloc.prec || 0),
+    esq: 10 + 0.6 * g + (alloc.esq || 0),
+    critDmg: 150 + g,
+    critChance: 5 + 0.25 * g + 0.5 * (alloc.critChance || 0),
+    sorte: 10 + 0.5 * g + 2 * (alloc.sorte || 0)
+  };
+  if (st.companion === 'knight') { a.hp = Math.round(a.hp * 1.15); a.def *= 1.20; }
+  if (st.companion === 'mage') { a.atk *= 1.15; a.critDmg += 25; }
+  if (st.companion === 'archer') { a.prec += 8; a.esq += 8; a.critChance += 5; }
+  return a;
+}
+function foeAttrs(foeId, nodeId, catalogFoe) {
+  const sp = SPECIES[foeId];
+  if (sp) {
+    const hash = nodeHash(nodeId || foeId);
+    let level = Math.max(1, Math.round(sp.base * (0.8 + (hash % 51) / 100) * 10) / 10);
+    const elite = !foeId.startsWith('boss_') && hash % 20 === 0;
+    if (elite) level = Math.round((level + 5) * 10) / 10;
+    return {
+      level, elite,
+      hp: Math.round((22 + 16 * level) * sp.hp),
+      atk: (4 + 1.9 * level) * sp.atk,
+      def: 0.7 * level * sp.def,
+      prec: sp.prec, esq: sp.esq, critDmg: 150, critChance: sp.crit,
+      xp: Math.round((8 + 4 * level) * sp.rar * (elite ? 3 : 1)),
+      gold: Math.round((6 + 3 * level) * sp.rar * (elite ? 3 : 1))
+    };
+  }
+  /* Construções e guardião de marco: nível derivado, HP do catálogo. */
+  const level = foeId === 'bld_camp' ? 20 : foeId === 'guardian_marco'
+    ? 3 + Math.max(1, Math.min(5, (catalogFoe && catalogFoe.marcoLevel) || 1)) * 2 : 8;
+  return {
+    level, elite: false,
+    hp: catalogFoe.hp, atk: (4 + 1.9 * level) * 0.9, def: 0.7 * level,
+    prec: 20, esq: 8, critDmg: 150, critChance: 8,
+    xp: catalogFoe.xp, gold: catalogFoe.gold
+  };
+}
+function strike(att, def) {
+  const hitChance = Math.max(55, Math.min(98, 75 + att.prec - def.esq));
+  if (Math.random() * 100 >= hitChance) return { dmg: 0, miss: true, crit: false };
+  const crit = Math.random() * 100 < att.critChance;
+  let dmg = att.atk * 100 / (100 + def.def) * (0.9 + Math.random() * 0.2);
+  if (crit) dmg *= att.critDmg / 100;
+  return { dmg: Math.max(1, Math.round(dmg)), miss: false, crit };
+}
 
 
 async function ensureAdminColumns(db) {
@@ -372,23 +457,36 @@ export async function onRequest(context) {
         const lvl = Math.max(1, Math.min(5, ms.level || 1));
         foe = { hp: 40 + lvl * 30, atk: 6 + lvl * 4, xp: 20 + lvl * 10, gold: 15 + lvl * 10 };
       }
-      if (!foe) return json({ error: 'Oponente desconhecido.' }, 400);
-      const wife = Object.assign({}, WIVES[body.wifeId] || WIVES.wife_knight, overrides[body.wifeId] || {});
-      const level = Math.max(1, Math.min(100, st.level || 1));
-      let foeHp = foe.hp, heroHp = Math.max(1, st.hp || 100);
+      if (!foe && !SPECIES[body.foeId]) return json({ error: 'Oponente desconhecido.' }, 400);
+      if (body.foeId === 'guardian_marco') {
+        const ms2 = (st.marcos || {})[body.marcoId] || {};
+        foe = Object.assign({}, foe, { marcoLevel: ms2.level || 1 });
+      }
+      const hero = heroAttrs(st);
+      const foeA = foeAttrs(body.foeId, body.nodeId, foe || {});
+      let foeHp = foeA.hp, heroHp = Math.max(1, Math.min(st.hp || hero.hp, hero.hp));
       const steps = [];
       while (foeHp > 0 && heroHp > 0 && steps.length < 400) {
-        const dmg = 11 + level * 2 + wife.atk + Math.floor(Math.random() * 7);
-        foeHp -= dmg;
-        steps.push({ side: 'foe', dmg: dmg, foeHp: Math.max(0, foeHp) });
+        const hit = strike(hero, foeA);
+        foeHp -= hit.dmg;
+        steps.push({ side: 'foe', dmg: hit.dmg, miss: hit.miss, crit: hit.crit, foeHp: Math.max(0, foeHp) });
         if (foeHp <= 0) break;
-        const taken = Math.max(1, Math.round((foe.atk + Math.floor(Math.random() * 5)) * (1 - wife.def)));
-        heroHp -= taken;
-        steps.push({ side: 'hero', dmg: taken, heroHp: Math.max(0, heroHp) });
+        const taken = strike(foeA, hero);
+        heroHp -= taken.dmg;
+        steps.push({ side: 'hero', dmg: taken.dmg, miss: taken.miss, crit: taken.crit, heroHp: Math.max(0, heroHp) });
       }
       const won = foeHp <= 0 && heroHp > 0;
+      /* XP: risco recompensado, farm de monstro fraco rende pouco.
+         Sorte: ouro extra e chance de saque dobrado. */
+      const diff = foeA.level - (st.level || 1);
+      const xpFactor = diff >= 0 ? 1 + Math.min(0.5, diff * 0.1)
+        : Math.max(0.1, 1 + diff * 0.15);
+      const goldBonus = 1 + Math.min(30, hero.sorte / 2) / 100;
+      const lootDouble = won && Math.random() * 100 < Math.min(25, hero.sorte * 0.5);
       return json({ won: won, steps: steps, heroHp: Math.max(1, heroHp),
-        foeHp: foe.hp, xp: won ? foe.xp : 0, gold: won ? foe.gold : 0 });
+        foeHp: foeA.hp, foeLevel: foeA.level, elite: !!foeA.elite, lootDouble,
+        xp: won ? Math.round(foeA.xp * xpFactor) : 0,
+        gold: won ? Math.round(foeA.gold * goldBonus) : 0 });
     }
 
     if (route === 'admin/claim' && method === 'POST') {
@@ -453,7 +551,7 @@ export async function onRequest(context) {
       if (body.action === 'edit') {
         const row = await db.prepare('SELECT state FROM saves WHERE user_id = ?').bind(target.id).first();
         let st = {}; try { st = JSON.parse(row ? row.state : '{}'); } catch (e) {}
-        if (body.level != null) st.level = Math.max(1, Math.min(100, Math.floor(body.level)));
+        if (body.level != null) st.level = Math.max(1, Math.min(50, Math.round(body.level * 10) / 10));
         if (body.gold != null) st.gold = Math.max(0, Math.min(1000000, Math.floor(body.gold)));
         if (body.hp != null) st.hp = Math.max(1, Math.min(10000, Math.floor(body.hp)));
         if (body.energy != null) st.energy = Math.max(0, Math.min(600, Math.floor(body.energy)));
