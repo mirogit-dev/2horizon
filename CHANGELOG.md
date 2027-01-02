@@ -1,3 +1,9 @@
+## 20.5 — marcador no lugar certo
+- Pontos fixos reposicionados a cada atualização do mapa: o
+  nascimento carrega depois e o marcador ficava no lugar velho,
+  com o cartão mostrando distância de outro ponto (Templo da Lua
+  do lado do herói marcando 4.070 m).
+
 ## 20.4 — fora o Viajar agora
 - Teletransporte instantâneo removido (decisão do Diretor): longe
   é só Caminhar até o objetivo pela metade da energia; perto

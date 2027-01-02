@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.4';
+  var GAME_VERSION = '20.5';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -2904,7 +2904,14 @@
   function refreshMarkers() {
     if (!map) return;
     allNodes().forEach(function (n) {
-      if (nodeMarkers[n.id]) setPinHtml(nodeMarkers[n.id], pinHtml(n));
+      if (nodeMarkers[n.id]) {
+        /* Reposiciona sempre: o nascimento pode carregar depois do
+           mapa e os pontos fixos mudam de lugar com ele — marcador
+           parado no lugar velho engana a distância do cartão. */
+        var np = nodePos(n);
+        nodeMarkers[n.id].setLngLat([np.lng, np.lat]);
+        setPinHtml(nodeMarkers[n.id], pinHtml(n));
+      }
     });
     declutter();
   }
