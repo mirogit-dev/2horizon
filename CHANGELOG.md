@@ -1,4 +1,5 @@
-## 0.20.1 — Velocidade e atributos não treináveis
+## 20.1 — Velocidade e atributos não treináveis
+- Versão no formato XX.X (regra do Diretor): 20.1, não 0.20.1.
 - Novo atributo Velocidade (base 100, +0,4/nível, Freya +10): só
   muda o tempo de caminhar até o objetivo; equipamentos mexerão
   um pouco e montaria, de forma pesada (regra do Diretor).
@@ -6,7 +7,7 @@
   nível e, no futuro, equipamentos, poções temporárias, esposa e
   pets. Pontos de atributo da 0.20.0 removidos.
 
-## 0.20.0 — nível decimal e atributos
+## 20 — nível decimal e atributos
 - Nível XX.X de 1.0 a 50.0 (regra do Diretor), guardado em décimos;
   XP por décimo crescente, migração sem reset (4 vira 4.0).
 - Atributos HP/Ataque/Precisão/Defesa/Crítico/Chance de Crítico/
