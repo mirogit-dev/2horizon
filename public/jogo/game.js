@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.20.0';
+  var GAME_VERSION = '0.20.1';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -284,7 +284,7 @@
       bonus:'+15% Ataque e +25% dano crítico', def:0, atk:7,
       lore:'Sacerdotisa dos templos de Hikaria que trocou o altar pela estrada. Diz que o mapa inteiro é uma oração esperando ser caminhada.' },
     { id:'archer', name:'Freya', role:'Exploradora', img:'companion_archer.webp', portrait:'companion_archer_portrait.webp',
-      bonus:'+8 Precisão, +8 Esquiva, +5% crítico', def:0.10, atk:5,
+      bonus:'+8 Precisão, +8 Esquiva, +5% crítico, +10 Velocidade', def:0.10, atk:5,
       lore:'Exploradora das florestas de Zahara, já mapeou lugares que nem nome têm. Escolheu você como o único destino que não quer deixar para trás.' }
   ];
 
@@ -496,30 +496,26 @@
     return Math.round(6 + 3 * L + 0.35 * L * L);
   }
   function heroAttrs() {
-    var L = levelTenths() / 10, g = L - 1, alloc = S.attrAlloc || {};
+    var L = levelTenths() / 10, g = L - 1;
     var a = {
       hp: Math.round(100 + 14 * g),
-      atk: 12 + 2.2 * g + (alloc.atk || 0),
-      def: 2 + 0.9 * g + (alloc.def || 0),
-      prec: 20 + 0.8 * g + (alloc.prec || 0),
-      esq: 10 + 0.6 * g + (alloc.esq || 0),
+      atk: 12 + 2.2 * g,
+      def: 2 + 0.9 * g,
+      prec: 20 + 0.8 * g,
+      esq: 10 + 0.6 * g,
       critDmg: 150 + g,
-      critChance: 5 + 0.25 * g + 0.5 * (alloc.critChance || 0),
-      sorte: 10 + 0.5 * g + 2 * (alloc.sorte || 0)
+      critChance: 5 + 0.25 * g,
+      sorte: 10 + 0.5 * g,
+      /* Velocidade: só o tempo de caminhar até o objetivo.
+         Equipamentos mexem um pouco; montaria, de forma pesada. */
+      velocidade: 100 + 0.4 * g
     };
     if (S.companion === 'knight') { a.hp = Math.round(a.hp * 1.15); a.def *= 1.20; }
     if (S.companion === 'mage') { a.atk *= 1.15; a.critDmg += 25; }
-    if (S.companion === 'archer') { a.prec += 8; a.esq += 8; a.critChance += 5; }
+    if (S.companion === 'archer') { a.prec += 8; a.esq += 8; a.critChance += 5; a.velocidade += 10; }
     return a;
   }
   function maxHp() { return heroAttrs().hp; }
-  function attrPointsEarned() { return Math.max(0, Math.floor(levelTenths() / 10) - 1); }
-  function attrPointsSpent() {
-    var alloc = S.attrAlloc || {}, total = 0;
-    Object.keys(alloc).forEach(function (k) { total += alloc[k] || 0; });
-    return total;
-  }
-  function attrPointsFree() { return Math.max(0, attrPointsEarned() - attrPointsSpent()); }
   /* Monstros com nível e perfil por espécie (espelho do servidor).
      O ponto do mapa varia o nível de forma fixa: todo jogador vê o
      mesmo monstro no mesmo lugar. Elite: borda dourada, +5.0, saque x3. */
@@ -672,7 +668,7 @@
       S.level = (before + 1) / 10;
       if ((before + 1) % 10 === 0) {
         S.hp = maxHp();
-        addLog('⭐ <b>Nível ' + fmtLevel() + '!</b> Vida restaurada, +1 ponto de atributo para distribuir em Personagem.');
+        addLog('⭐ <b>Nível ' + fmtLevel() + '!</b> Vida restaurada e atributos mais altos.');
         toast('Nível ' + fmtLevel() + ' alcançado!', hero().portrait);
       }
     }
@@ -703,7 +699,7 @@
     var d = distFromHero(n), cost = Math.ceil(energyCost(d) / (S.nation === 'pelagia' ? 4 : 2));
     if (S.energy < cost) { toast('⚡ Energia insuficiente para caminhar.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
-    var secs = Math.max(5, Math.min(60, Math.round(d / 25)));
+    var secs = Math.max(3, Math.min(60, Math.round(d / 25 * 100 / heroAttrs().velocidade)));
     var now = Date.now();
     S.expedition = { pendingAct: pendingAct || null, from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
     addLog('🧭 Caminhando para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
@@ -1801,7 +1797,7 @@
   }
 
   function attrsHtml() {
-    var a = heroAttrs(), free = attrPointsFree(), alloc = S.attrAlloc || {};
+    var a = heroAttrs();
     var rows = [
       ['❤️ HP', Math.round(a.hp), null],
       ['⚔️ Ataque', Math.round(a.atk), 'atk'],
@@ -1810,20 +1806,16 @@
       ['💨 Esquiva', Math.round(a.esq), 'esq'],
       ['💥 Crítico', Math.round(a.critDmg) + '%', null],
       ['🍀 Chance de Crítico', a.critChance.toFixed(1).replace('.', ',') + '%', 'critChance'],
-      ['✨ Sorte', Math.round(a.sorte), 'sorte']
+      ['✨ Sorte', Math.round(a.sorte), 'sorte'],
+      ['👟 Velocidade', Math.round(a.velocidade), null]
     ];
     var html = '<h3>📊 Atributos (Nv. ' + fmtLevel() + ' / 50.0)</h3>' +
-      '<p class="muted">Esposa ao lado: <b>' + companion().name + '</b> (' + companion().bonus + ').' +
-      (free > 0 ? ' Você tem <b>' + free + ' ponto(s)</b> para distribuir!' :
-        ' A cada nível inteiro, +1 ponto para distribuir.') + '</p>';
+      '<p class="muted">Esposa ao lado: <b>' + companion().name + '</b> (' + companion().bonus + '). ' +
+      'Atributos sobem com o nível e com equipamentos, poções temporárias, esposa e pets — não são treináveis. ' +
+      'Velocidade só muda o tempo de caminhar até o objetivo; montaria é quem mais acelera.</p>';
     rows.forEach(function (r) {
-      html += '<div class="stat-line"><span>' + r[0] + '</span><b>' + r[1] +
-        (r[2] && free > 0 && (alloc[r[2]] || 0) < 20
-          ? ' <button class="btn btn-primary" data-attr="' + r[2] + '" type="button">+</button>' : '') +
-        '</b></div>';
+      html += '<div class="stat-line"><span>' + r[0] + '</span><b>' + r[1] + '</b></div>';
     });
-    if (attrPointsSpent() > 0)
-      html += '<button class="btn btn-ghost btn-block" data-respec="1" type="button">↩️ Redistribuir pontos (100 ouro)</button>';
     return html;
   }
   function sheetInventario() {
@@ -2256,11 +2248,12 @@
     ]},
     { cat:'⚔️ Batalhas', items:[
       { id:'niveis-atributos', icon:'📈', title:'Nível decimal e atributos', sub:'Do 1.0 ao 50.0, décimo a décimo',
-        body:'<p>Seu nível vai de <b>1.0 a 50.0</b> com casa decimal: 1.1, 1.2 … 2.0. Cada décimo já fortalece seus atributos, e a cada nível inteiro você ganha <b>1 ponto</b> para distribuir em Personagem (Ataque, Defesa, Precisão, Esquiva, Chance de Crítico ou Sorte).</p>' +
+        body:'<p>Seu nível vai de <b>1.0 a 50.0</b> com casa decimal: 1.1, 1.2 … 2.0. Cada décimo já fortalece seus atributos. Eles sobem com o nível e com equipamentos, poções temporárias, esposa e pets — <b>não são treináveis</b>.</p>' +
           '<ul><li><b>Precisão × Esquiva</b> decide o acerto (MISS quando erra).</li>' +
           '<li><b>Defesa</b> amortece o dano: Ataque × 100 ÷ (100 + Defesa).</li>' +
           '<li><b>Crítico</b> é o multiplicador do golpe; <b>Chance de Crítico</b>, a probabilidade.</li>' +
-          '<li><b>Sorte</b> dá chance de saque dobrado e ouro extra.</li></ul>' +
+          '<li><b>Sorte</b> dá chance de saque dobrado e ouro extra.</li>' +
+          '<li><b>Velocidade</b> só muda o tempo de caminhar até o objetivo — equipamentos ajudam um pouco, montaria acelera de verdade.</li></ul>' +
           '<p>Monstros também têm nível (aparece no marcador) e perfil próprio: Morcego desvia, Golem aguenta, Goblin crita. <b>⭐ Elite</b> é raro, +5 níveis e saque triplo. Encarar monstro acima do seu nível rende XP bônus; farmar muito abaixo rende pouco.</p>' },
       { id:'monstros', icon:'⚔️', title:'Monstros, raridade e spawn', sub:'Quanto mais raro, mais demora para voltar',
         body:'<p>Cada monstro tem <b>espécie</b>, <b>tipo</b> (Monstro ou Semi-humano) e <b>raridade</b>. A raridade manda no <b>tempo de spawn</b>: derrotado, outro da espécie só aparece no mesmo ponto depois desse tempo.</p>' +
@@ -2767,24 +2760,6 @@
         S.reactions[nick] = 'like';
         toast('👍 @' + nick + ' adicionado com aura azul!');
         save(); renderSheet(); refreshBuildings();
-      });
-    });
-    root.querySelectorAll('[data-attr]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var k = b.dataset.attr;
-        if (attrPointsFree() <= 0) return;
-        S.attrAlloc = S.attrAlloc || {};
-        if ((S.attrAlloc[k] || 0) >= 20) { toast('Máximo de 20 pontos num atributo.'); return; }
-        S.attrAlloc[k] = (S.attrAlloc[k] || 0) + 1;
-        save(); renderSheet();
-      });
-    });
-    root.querySelectorAll('[data-respec]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (S.gold < 100) { toast('🪙 Ouro insuficiente (100).'); return; }
-        S.gold -= 100; S.attrAlloc = {};
-        addLog('↩️ Pontos de atributo redistribuídos.');
-        save(); renderSheet(); renderHud();
       });
     });
     root.querySelectorAll('[data-companion]').forEach(function (b) {

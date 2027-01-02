@@ -199,20 +199,21 @@ function nodeHash(str) {
   return Math.abs(h);
 }
 function heroAttrs(st) {
-  const L = Math.max(1, Math.min(50, st.level || 1)), g = L - 1, alloc = st.attrAlloc || {};
+  const L = Math.max(1, Math.min(50, st.level || 1)), g = L - 1;
   const a = {
     hp: Math.round(100 + 14 * g),
-    atk: 12 + 2.2 * g + (alloc.atk || 0),
-    def: 2 + 0.9 * g + (alloc.def || 0),
-    prec: 20 + 0.8 * g + (alloc.prec || 0),
-    esq: 10 + 0.6 * g + (alloc.esq || 0),
+    atk: 12 + 2.2 * g,
+    def: 2 + 0.9 * g,
+    prec: 20 + 0.8 * g,
+    esq: 10 + 0.6 * g,
     critDmg: 150 + g,
-    critChance: 5 + 0.25 * g + 0.5 * (alloc.critChance || 0),
-    sorte: 10 + 0.5 * g + 2 * (alloc.sorte || 0)
+    critChance: 5 + 0.25 * g,
+    sorte: 10 + 0.5 * g,
+    velocidade: 100 + 0.4 * g
   };
   if (st.companion === 'knight') { a.hp = Math.round(a.hp * 1.15); a.def *= 1.20; }
   if (st.companion === 'mage') { a.atk *= 1.15; a.critDmg += 25; }
-  if (st.companion === 'archer') { a.prec += 8; a.esq += 8; a.critChance += 5; }
+  if (st.companion === 'archer') { a.prec += 8; a.esq += 8; a.critChance += 5; a.velocidade += 10; }
   return a;
 }
 function foeAttrs(foeId, nodeId, catalogFoe) {
