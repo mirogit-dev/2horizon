@@ -1,3 +1,8 @@
+## 20.8 — pontos famosos viram marcos
+- Atrações, mirantes, monumentos, castelos, teatros, cinemas e
+  prefeituras do mapa real entram como marcos fixos globais
+  (serviço Visitar marco, +15 XP), registrados para todos.
+
 ## 20.7 — POIs do mundo compartilhado
 - POI real descoberto é registrado no servidor e passa a existir
   para todos os jogadores no mesmo lugar (base para dominar

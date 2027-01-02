@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.7';
+  var GAME_VERSION = '20.8';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -138,7 +138,9 @@
     market: { label:'Comprar ração',  emoji:'🛒', gold:20, cd:0,
               effect:'+1 Ração de Viagem (+60⚡ ao usar)', desc:'Prateleiras cheias: compre ração para a jornada.' },
     forge:  { label:'Forjar lingote', emoji:'⚒️', gold:10, iron:2, xp:4, cd:0,
-              effect:'+1 Lingote e +4 XP', desc:'A forja transforma seu ferro bruto em lingote, sem gastar madeira.' }
+              effect:'+1 Lingote e +4 XP', desc:'A forja transforma seu ferro bruto em lingote, sem gastar madeira.' },
+    visit:  { label:'Visitar marco',  emoji:'🏛️', energy:10, xp:15, cd:2 * 60 * 60,
+              effect:'+15 XP', desc:'Um ponto famoso do mapa real. Visitar rende experiência — e quem domina o marco manda na região.' }
   };
   function serviceOf(n) { return n && n.service ? SERVICES[n.service] : null; }
   function serviceCdLeft(n) {
@@ -2962,6 +2964,12 @@
      e mercearia continuam spawn de ração. Oficina mantém o spawn de
      ferro e ganha o serviço de forja no mesmo ponto. */
   var POI_CATEGORIES = [
+    { key:'marco', label:'Ponto famoso', service:'visit', img:'site_old_guild.webp',
+      test:function (t) {
+        return /^(attraction|viewpoint|zoo|theme_park|aquarium)$/.test(t.tourism || '') ||
+          /^(monument|memorial|castle|fort|ruins)$/.test(t.historic || '') ||
+          /^(theatre|cinema|townhall)$/.test(t.amenity || '');
+      } },
     { key:'hospital', label:'Hospital / clínica', service:'heal', img:'place_loja_pocoes.webp',
       test:function (t) { return /^(hospital|clinic|doctors)$/.test(t.amenity || ''); } },
     { key:'delegacia', label:'Delegacia', service:'patrol', img:'place_torre_vigia.webp',
@@ -3133,10 +3141,11 @@
     lastPoiFetch = c; lastPoiFetchTs = Date.now();
     var around = '(around:800,' + c.lat + ',' + c.lng + ')';
     var q = '[out:json][timeout:20];(' +
-      'nwr["amenity"~"^(bar|pub|restaurant|cafe|fast_food|biergarten|place_of_worship|pharmacy|grave_yard|school|library|university|college|hospital|clinic|doctors|police|marketplace)$"]' + around + ';' +
+      'nwr["amenity"~"^(bar|pub|restaurant|cafe|fast_food|biergarten|place_of_worship|pharmacy|grave_yard|school|library|university|college|hospital|clinic|doctors|police|marketplace|theatre|cinema|townhall)$"]' + around + ';' +
       'nwr["shop"~"^(bakery|supermarket|mall|convenience|greengrocer|chemist|doityourself|hardware|trade|building_materials|stone|tiles)$"]' + around + ';' +
       'nwr["leisure"~"^(park|garden|nature_reserve|stadium|sports_centre|fitness_centre)$"]' + around + ';' +
-      'nwr["tourism"~"^(hotel|hostel|guest_house|museum)$"]' + around + ';' +
+      'nwr["tourism"~"^(hotel|hostel|guest_house|museum|attraction|viewpoint|zoo|theme_park|aquarium)$"]' + around + ';' +
+      'nwr["historic"~"^(monument|memorial|castle|fort|ruins)$"]' + around + ';' +
       'nwr["craft"]' + around + ';' +
       'nwr["landuse"~"^(cemetery|quarry|forest)$"]' + around + ';' +
       'nwr["natural"="wood"]' + around + ';' +
