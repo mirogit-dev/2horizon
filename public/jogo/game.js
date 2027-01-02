@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.5';
+  var GAME_VERSION = '20.6';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -2862,7 +2862,7 @@
     function pinPriority(n) {
       if (battleState && battleState.nodeId === n.id) return 100;
       if (n.id === selectedId) return 90;
-      if (n.type === 'monster' && (S.cooldowns[n.id] || 0) > Date.now()) return 80;
+      if ((S.cooldowns[n.id] || 0) > Date.now()) return 80;
       if (n.type === 'monster') return 70;
       if (n.type === 'site') return 60;
       if (serviceOf(n)) return 50;
@@ -3205,12 +3205,22 @@
   }
   function refreshWorld() {
     var fresh = generateWorldNodes();
+    /* Ponto em uso é intocável: alvo da batalha, destino da caminhada,
+       selecionado e ponto em recarga (monstro morto/coletado) nunca
+       somem do mapa na regeneração do mundo ao redor. */
+    var keep = WORLD_NODES.filter(function (n) {
+      if (fresh.some(function (f) { return f.id === n.id; })) return false;
+      return (battleState && battleState.nodeId === n.id) ||
+        (S.expedition && S.expedition.to === n.id) ||
+        n.id === selectedId || (S.cooldowns[n.id] || 0) > Date.now();
+    });
     WORLD_NODES.forEach(function (n) {
-      if (!fresh.some(function (f) { return f.id === n.id; }) && nodeMarkers[n.id]) {
+      if (!fresh.some(function (f) { return f.id === n.id; }) &&
+          keep.indexOf(n) < 0 && nodeMarkers[n.id]) {
         nodeMarkers[n.id].remove(); delete nodeMarkers[n.id];
       }
     });
-    WORLD_NODES = fresh;
+    WORLD_NODES = fresh.concat(keep);
     WORLD_NODES.forEach(addNodeMarker);
     if (map) updateHeroMarker();
   }

@@ -1,3 +1,8 @@
+## 20.6 — ponto em uso nunca some
+- Nova abordagem: alvo da batalha, destino da caminhada,
+  selecionado e ponto em recarga (monstro morto/coletado) são
+  intocáveis na regeneração do mundo e no agrupamento do mapa.
+
 ## 20.5 — marcador no lugar certo
 - Pontos fixos reposicionados a cada atualização do mapa: o
   nascimento carrega depois e o marcador ficava no lugar velho,
