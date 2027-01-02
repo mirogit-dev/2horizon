@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.2';
+  var GAME_VERSION = '0.19.3';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -2769,6 +2769,18 @@
     });
     declutter();
   }
+  function showConfirm(n) {
+    var btn = document.getElementById('confirm-action');
+    if (!btn) return;
+    btn.hidden = false;
+    btn.textContent = n.type === 'monster' ? '⚔️ Lutar' : '🎒 Coletar';
+    btn.onclick = function () {
+      btn.hidden = true;
+      var d = distFromHero(n);
+      if (d <= 100) { if (n.type === 'monster') fightMonster(n); else collect(n); }
+      else startExpedition(n, n.type === 'monster' ? 'fight' : 'collect');
+    };
+  }
   function addNodeMarker(n) {
     if (!map || nodeMarkers[n.id]) return;
     var np = nodePos(n);
@@ -2777,6 +2789,7 @@
       e.stopPropagation();
       var group = clusterGroups[n.id] || [n.id];
       if (group.length > 1) { clusterList = group.slice(); openSheet('cluster'); }
+      else if (n.type === 'monster' || n.type === 'res') { selectedId = n.id; showConfirm(n); }
       else { selectedId = n.id; openSheet(n.type === 'camp' ? 'node' : 'resumo'); }
       refreshMarkers();
     });
