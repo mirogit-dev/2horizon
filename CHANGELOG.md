@@ -1,3 +1,8 @@
+## 20.4 — fora o Viajar agora
+- Teletransporte instantâneo removido (decisão do Diretor): longe
+  é só Caminhar até o objetivo pela metade da energia; perto
+  (até 300 m) continua indo direto. Resumo rápido com custo certo.
+
 ## 20.3 — HP do monstro acompanha a luta e rota no personagem
 - Barrinha de vida do marcador desce golpe a golpe durante a
   batalha (relato do Diretor, 2027-01-02).

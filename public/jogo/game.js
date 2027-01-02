@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.3';
+  var GAME_VERSION = '20.4';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -1266,12 +1266,11 @@
     if (S.expedition) action = '<p class="muted">🧭 Caminhando — aguarde a chegada.</p>';
     else if (!here) {
       var goLabel = n.type === 'res' ? '🎒 Ir e coletar ' + RES[n.res].name
-        : n.type === 'monster' ? '⚔️ Ir e lutar' : '🚶 Viajar até lá';
-      var goAct = n.type === 'res' ? 'goto-collect' : n.type === 'monster' ? 'goto-fight' : 'travel';
+        : n.type === 'monster' ? '⚔️ Ir e lutar' : '🚶 Caminhar até lá';
+      var goAct = n.type === 'res' ? 'goto-collect' : n.type === 'monster' ? 'goto-fight'
+        : d > 300 ? 'expedition' : 'travel';
       action = '<button class="btn btn-primary btn-block" data-act="' + goAct +
-        '" type="button">' + goLabel + ' (' + cost + '⚡)</button>' +
-        (d > 300 ? '<button class="btn btn-ghost btn-block" data-act="expedition" type="button">🧭 Caminhar (' +
-          Math.ceil(cost / 2) + '⚡)</button>' : '');
+        '" type="button">' + goLabel + ' (' + (d > 300 ? Math.ceil(cost / 2) : cost) + '⚡)</button>';
     }
     else if (n.type === 'monster') {
       var mcd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
@@ -1324,9 +1323,9 @@
       '<p class="entity-desc">' + esc(n.desc) + '</p><div class="stat-pills">';
     if (here) html += '<span>📍 Você está aqui</span>';
     else {
-      html += '<span>Distância <b>' + d + ' m</b></span>' +
-        '<span>Viagem <b>' + cost + '⚡</b></span>';
+      html += '<span>Distância <b>' + d + ' m</b></span>';
       if (d > 300) html += '<span>Caminhar <b>' + Math.ceil(cost / 2) + '⚡</b></span>';
+      else html += '<span>Ir até lá <b>' + cost + '⚡</b></span>';
     }
     if (n.type === 'res') {
       var cd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
@@ -1401,9 +1400,7 @@
     } else if (!here) {
       if (d > 300) {
         html += '<button class="btn btn-primary btn-block" data-act="expedition" type="button">' +
-          '🚶 Caminhar até o objetivo (' + Math.ceil(cost / 2) + '⚡)</button>' +
-          '<div class="btn-row"><button class="btn btn-ghost" data-act="travel" type="button">' +
-          '🚶 Viajar agora (' + cost + '⚡)</button></div>';
+          '🚶 Caminhar até o objetivo (' + Math.ceil(cost / 2) + '⚡)</button>';
       } else {
         html += '<button class="btn btn-primary btn-block" data-act="travel" type="button">' +
           '🚶 Viajar até lá (' + cost + '⚡)</button>';
@@ -2211,8 +2208,8 @@
           '<li>Serviços de lugares reais também gastam ou devolvem energia: treinar na escola custa 20⚡, descansar no hotel enche os 600⚡ por 50 de ouro.</li></ul>' }
     ]},
     { cat:'🧭 Explorando o mapa', items:[
-      { id:'viajar-expedicao', icon:'🚶', title:'Viajar × Caminhar', sub:'Ir agora ou caminhar até o objetivo',
-        body:'<p>Para destinos de até <b>300 m</b>, você <b>viaja na hora</b> pagando o custo cheio de energia.</p>' +
+      { id:'viajar-expedicao', icon:'🚶', title:'Perto × Caminhar', sub:'Sem teletransporte: quem anda é o herói',
+        body:'<p>Para destinos de até <b>300 m</b>, você vai direto pagando o custo cheio de energia. <b>Não há teletransporte</b> — só a rede de portais pula distância.</p>' +
           '<p><b>Pressione e segure qualquer ponto do mapa</b> para marcar um destino livre e viajar até lá. Ao chegar, novos pontos de coleta, monstros e lugares reais aparecem ao redor do herói — sempre há o que fazer a até <b>500 m</b>.</p>' +
           '<p>Acima de 300 m abre o <b>Caminhar até o objetivo</b>: custa <b>metade da energia</b> e o herói caminha pela rota desenhada no mapa, no ritmo certinho do cronômetro (de <b>5 s a 1 min</b>, conforme a distância). Ao chegar, ele age no destino ou o cartão do local abre automaticamente.</p>' +
           '<ul><li>Durante a caminhada você pode fechar o jogo: ao voltar, o herói está no ponto certo da rota — ou já chegou.</li>' +
@@ -3216,7 +3213,7 @@
     if (S.expedition) { toast('🚶 Caminhada em andamento — aguarde a chegada.'); return; }
     TRAVEL_NODE = { id:'travel-point', type:'travel', name:'Ponto escolhido no mapa',
       img:'marker_player_flag.webp', lat:lat, lng:lng,
-      desc:'Você marcou este ponto pressionando o mapa. Viaje agora ou caminhe até o objetivo — ao chegar, novos pontos aparecem ao redor (até 500 m e além).' };
+      desc:'Você marcou este ponto pressionando o mapa. Caminhe até o objetivo — ao chegar, novos pontos aparecem ao redor (até 500 m e além).' };
     if (nodeMarkers['travel-point']) { nodeMarkers['travel-point'].remove(); delete nodeMarkers['travel-point']; }
     addNodeMarker(TRAVEL_NODE);
     selectedId = 'travel-point';
