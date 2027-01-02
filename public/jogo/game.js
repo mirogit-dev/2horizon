@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.5';
+  var GAME_VERSION = '0.19.6';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -624,7 +624,7 @@
     var d = distFromHero(n), cost = Math.ceil(energyCost(d) / (S.nation === 'pelagia' ? 4 : 2));
     if (S.energy < cost) { toast('⚡ Energia insuficiente para a expedição.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
-    var secs = Math.max(15, Math.min(180, Math.round(d / 8)));
+    var secs = Math.max(5, Math.min(60, Math.round(d / 25)));
     var now = Date.now();
     S.expedition = { pendingAct: pendingAct || null, from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
     addLog('🧭 Caminhando para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');

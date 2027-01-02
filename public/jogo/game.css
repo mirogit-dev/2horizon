@@ -438,7 +438,7 @@ h3{font-size:.98rem;margin:20px 0 9px;color:#c6c0e8}
 /* Caveira do pin acima do disco, entre herói e companheira que flanqueiam o ponto */
 .pin .dead-badge{left:50%;right:auto;transform:translateX(-50%);top:-14px}
 /* Barra de expedição acima da pilha de botões da esquerda (3 botões) */
-.expedition-bar{bottom:calc(196px + env(safe-area-inset-bottom))}
+.expedition-bar{bottom:calc(196px + env(safe-area-inset-bottom));left:76px;transform:none;width:calc(100vw - 88px)}
 
 /* Wiki: índice por categoria, busca e artigos curtos */
 .menu-grid .menu-item:last-child{grid-column:2/4}
