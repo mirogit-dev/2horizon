@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.0';
+  var GAME_VERSION = '0.19.1';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -332,7 +332,7 @@
       points:140, produces:'crystal', desc:'Vigia o território e atrai cristais.' },
     { id:'portal', name:'Portal Gêmeo', hp:300, img:'place_portal_ruinas.webp', cost:{ bricks:6, crystal:3, ingot:2 },
       points:160, produces:null, max:2,
-      desc:'Construa dois: entre por um e saia pelo outro, onde quer que ele esteja. Se um cair, o par quebra.' }
+      desc:'Entre e escolha onde sair: a rede liga os portais de todos os jogadores pelo mundo. Custo em energia pela distância.' }
   ];
 
   var MISSIONS = [
@@ -394,6 +394,7 @@
 
   var account = null, cloudTimer = null, serverPlayers = null, serverNations = null;
   var onlineCount = 1;
+  var portalFrom = null;
   function save() {
     if (account) {
       clearTimeout(cloudTimer);
@@ -1572,6 +1573,23 @@
   }
 
 
+  function sheetPortal() {
+    var exits = (S.buildings || []).filter(function (x) { return x.id === 'portal' && x.uid !== portalFrom; })
+      .map(function (x) { return { lat:x.lat, lng:x.lng, label:'Seu portal', place:x.place || '' }; })
+      .concat((S.rivalBuildings || []).filter(function (x) { return x.id === 'portal' && x.real; })
+        .map(function (x) { return { lat:x.lat, lng:x.lng, label:'Portal de ' + esc(x.ownerName || 'jogador'), place:x.place || '' }; }));
+    var html = screenHead('🌀 Rede de Portais') +
+      '<p class="muted">Escolha onde sair. Portais de todos os jogadores fazem parte da rede — o custo em energia cresce com a distância (máx. 120).</p>';
+    if (!exits.length) html += '<p class="muted">Nenhum outro portal no mundo ainda. Construa o segundo ou espere outros jogadores.</p>';
+    exits.forEach(function (e) {
+      var km = Math.round(haversineM(heroPos(), e) / 1000);
+      var cost = Math.min(120, Math.max(10, Math.round(haversineM(heroPos(), e) / 100000)));
+      html += '<div class="row"><img src="' + ART + 'place_portal_ruinas.webp" alt=""><div class="grow"><b>' + e.label +
+        '</b><small>' + esc(e.place) + ' · ' + km + ' km · ' + cost + '⚡</small></div>' +
+        '<button class="btn btn-primary" data-portal-exit="' + e.lat + '|' + e.lng + '" type="button">Sair aqui</button></div>';
+    });
+    return html;
+  }
   function sheetOnline() {
     var PAGE = 8;
     var all = [{ me: true, heroName: S.heroName || 'Você', level: S.level }].concat(worldPlayers);
@@ -1730,7 +1748,7 @@
               costText(upgradeCost(bb, built)) + ')</button>' : '<span class="tag">Nv. máximo 🏰</span>') +
           (built.hp < buildingMaxHp(bb, built)
             ? '<button class="btn btn-ghost" data-repair="' + (built.uid || built.id) + '" type="button">Reparar (15 ouro)</button>' : '') +
-          (bb.id === 'portal' && S.buildings.filter(function (x) { return x.id === 'portal'; }).length === 2
+          (bb.id === 'portal'
             ? '<button class="btn btn-primary" data-portal="' + built.uid + '" type="button">🌀 Entrar no portal</button>' : '') +
           '</div>';
       });
@@ -2531,12 +2549,21 @@
     root.querySelectorAll('[data-portal]').forEach(function (b) {
       b.addEventListener('click', function () {
         var from = S.buildings.filter(function (x) { return x.uid === b.getAttribute('data-portal'); })[0];
-        var to = S.buildings.filter(function (x) { return x.id === 'portal' && x.uid !== b.getAttribute('data-portal'); })[0];
-        if (!from || !to) { toast('🌀 O par do portal quebrou.'); return; }
+        if (!from) return;
         if (Math.round(haversineM(heroPos(), from)) > 250) { toast('🌀 Chegue perto do portal para entrar (250 m).'); return; }
-        S.heroAt = { lat: to.lat, lng: to.lng }; S.pos = 'travel-point';
-        addLog('🌀 Você entrou no <b>Portal Gêmeo</b> e saiu do outro lado do mundo.');
-        toast('🌀 Você atravessou o portal!');
+        portalFrom = from.uid; openSheet('portal');
+      });
+    });
+    root.querySelectorAll('[data-portal-exit]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var parts = b.getAttribute('data-portal-exit').split('|');
+        var to = { lat: parseFloat(parts[0]), lng: parseFloat(parts[1]) };
+        var cost = Math.min(120, Math.max(10, Math.round(haversineM(heroPos(), to) / 100000)));
+        if (S.energy < cost) { toast('⚡ Energia insuficiente para atravessar (' + cost + ').'); return; }
+        S.energy -= cost; S.energyTs = Date.now();
+        S.heroAt = to; S.pos = 'travel-point';
+        addLog('🌀 Você atravessou a <b>rede de portais</b> (-' + cost + '⚡).');
+        toast('🌀 Você saiu do outro lado do mundo!');
         save(); closeSheet(); render();
         if (map) map.jumpTo({ center:[to.lng, to.lat], zoom:15 });
       });
