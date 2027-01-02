@@ -54,3 +54,7 @@
 - Prototype first for visual/UI changes; the Director judges on his phone.
 - Approval-gated: branch/PR first, merge only with the Director's authorization.
 - Every pushed change documented (CHANGELOG + this roadmap when scope moves).
+
+## Futuro
+- **Montaria**: pets de montaria para acelerar o deslocamento pelo mapa (não ativado ainda).
+- **Expedição** fica reservado para as **Masmorras**; deslocamento no mapa é **Caminhar/Caminhando**.

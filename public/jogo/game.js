@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.6';
+  var GAME_VERSION = '0.19.7';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -181,7 +181,7 @@
       motto:'A terra lembra quem a respeita.', bonus:'+1 recurso em coletas da natureza',
       lore:'Reis e rainhas da savana, caravanas guiadas pelas estrelas. Conhece cada fonte, sombra e atalho.' },
     { id:'pelagia', name:'Pelagia', continent:'Oceania', color:'#2fb3a8', crest:'ui_brasoes_estrela.webp',
-      motto:'O mar liga o que a terra separa.', bonus:'Expedições custam metade da energia',
+      motto:'O mar liga o que a terra separa.', bonus:'Caminhadas custam metade da energia',
       lore:'Povos do mar aberto que leem o céu como livro. Seus elos cruzam águas que ninguém ousa ligar.' },
     { id:'glacien', name:'Glacien', continent:'Antártida', color:'#cfe6f5', crest:'ui_brasoes_lua.webp', sealed:true,
       motto:'O silêncio guarda o fim do mundo.', bonus:'Nação selada',
@@ -622,7 +622,7 @@
   }
   function startExpedition(n, pendingAct) {
     var d = distFromHero(n), cost = Math.ceil(energyCost(d) / (S.nation === 'pelagia' ? 4 : 2));
-    if (S.energy < cost) { toast('⚡ Energia insuficiente para a expedição.'); return; }
+    if (S.energy < cost) { toast('⚡ Energia insuficiente para caminhar.'); return; }
     S.energy -= cost; S.energyTs = Date.now();
     var secs = Math.max(5, Math.min(60, Math.round(d / 25)));
     var now = Date.now();
@@ -944,7 +944,7 @@
   function build(b) {
     var count = S.buildings.filter(function (x) { return x.id === b.id; }).length;
     if (count >= (b.max || 1)) { toast('Limite de ' + (b.max || 1) + ' por personagem.'); return; }
-    if (S.expedition) { toast('🧭 Aguarde a expedição chegar para construir.'); return; }
+    if (S.expedition) { toast('🧭 Aguarde a caminhada chegar para construir.'); return; }
     if (S.buildings.length >= buildingCap()) {
       toast('🏗️ Limite de construções: ' + buildingCap() + ' no seu nível. Suba de nível para liberar mais.');
       return;
@@ -1179,14 +1179,14 @@
   function sheetResumo(n) {
     var d = distFromHero(n), cost = energyCost(d), here = d <= 250 && !S.expedition;
     var action = '';
-    if (S.expedition) action = '<p class="muted">🧭 Expedição a caminho — aguarde a chegada.</p>';
+    if (S.expedition) action = '<p class="muted">🧭 Caminhando — aguarde a chegada.</p>';
     else if (!here) {
       var goLabel = n.type === 'res' ? '🎒 Ir e coletar ' + RES[n.res].name
         : n.type === 'monster' ? '⚔️ Ir e lutar' : '🚶 Viajar até lá';
       var goAct = n.type === 'res' ? 'goto-collect' : n.type === 'monster' ? 'goto-fight' : 'travel';
       action = '<button class="btn btn-primary btn-block" data-act="' + goAct +
         '" type="button">' + goLabel + ' (' + cost + '⚡)</button>' +
-        (d > 300 ? '<button class="btn btn-ghost btn-block" data-act="expedition" type="button">🧭 Expedição idle (' +
+        (d > 300 ? '<button class="btn btn-ghost btn-block" data-act="expedition" type="button">🧭 Caminhar (' +
           Math.ceil(cost / 2) + '⚡)</button>' : '');
     }
     else if (n.type === 'monster') {
@@ -1239,7 +1239,7 @@
     else {
       html += '<span>Distância <b>' + d + ' m</b></span>' +
         '<span>Viagem <b>' + cost + '⚡</b></span>';
-      if (d > 300) html += '<span>Expedição idle <b>' + Math.ceil(cost / 2) + '⚡</b></span>';
+      if (d > 300) html += '<span>Caminhar <b>' + Math.ceil(cost / 2) + '⚡</b></span>';
     }
     if (n.type === 'res') {
       var cd = Math.ceil(((S.cooldowns[n.id] || 0) - Date.now()) / 1000);
@@ -1305,7 +1305,7 @@
       }
     }
     if (S.expedition) {
-      html += '<p class="muted">🧭 Expedição a caminho de <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') +
+      html += '<p class="muted">🧭 Caminhando de <b>' + esc((node(S.expedition.to) || {}).name || S.expedition.toName || 'destino') +
         '</b> — aguarde a chegada para agir.</p>';
     } else if (!here) {
       if (d > 300) {
@@ -2093,7 +2093,7 @@
         body:'<p>Andar pelo mapa gasta <b>energia de jornada</b>: você tem <b>600</b> no máximo e cada viagem custa <b>1⚡ a cada 10 m</b> (arredondado para cima). O custo aparece no cartão antes de você confirmar.</p>' +
           '<ul><li>A energia regenera sozinha: <b>+1 a cada 30 segundos</b>, mesmo com o jogo fechado.</li>' +
           '<li><b>Ração de Viagem</b> devolve <b>+60⚡</b> na hora — toque na pílula de energia no topo ou use pelo menu/inventário.</li>' +
-          '<li>Expedições custam metade da energia da viagem normal (veja o guia de expedições).</li>' +
+          '<li>Caminhadas custam metade da energia da viagem normal (veja o guia de expedições).</li>' +
           '<li>Serviços de lugares reais também gastam ou devolvem energia: treinar na escola custa 20⚡, descansar no hotel enche os 600⚡ por 50 de ouro.</li></ul>' }
     ]},
     { cat:'🧭 Explorando o mapa', items:[
