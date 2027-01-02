@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.1';
+  var GAME_VERSION = '0.19.2';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -626,7 +626,7 @@
     var secs = Math.max(15, Math.min(180, Math.round(d / 8)));
     var now = Date.now();
     S.expedition = { pendingAct: pendingAct || null, from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
-    addLog('🧭 Expedição para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
+    addLog('🧭 Caminhando para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
     save(); closeSheet(); render();
     if (map) {
       var a = S.expedition.fromPos || nodePos(node(S.expedition.from)), b = nodePos(n);
@@ -643,7 +643,7 @@
     else { S.pos = n.id; S.heroAt = nodePos(n); }
     selectedId = n.id; discover(n);
     refreshWorld(); fetchPoisAroundHero();
-    addLog('✅ Expedição concluída: você chegou a <b>' + n.name + '</b>.');
+    addLog('✅ Chegou: você chegou a <b>' + n.name + '</b>.');
     toast('Você chegou a ' + n.name, 'ui_map_compass.webp');
     save(); render();
     if (pendingAct === 'collect') { collect(n); return; }
@@ -1061,10 +1061,10 @@
       '</span>';
     document.getElementById('top-pills').innerHTML =
       '<button class="pill" id="pill-energy" type="button" title="Energia de jornada — toque para usar uma ração (+60)">' +
-        '<img src="' + ART + 'ui_energy.webp" alt="">' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
-      '<button class="pill" id="pill-online" type="button" title="Ver quem está online">🟢 ' + onlineCount + ' online</button>' +
+        '⚡ ' + S.energy + '<small>/ ' + ENERGY_MAX + '</small></button>' +
       '<button class="pill" id="pill-gold" type="button" title="Ouro — toque para ver a Competição">' +
-        '<img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold + '<small>ouro</small></button>';
+        '<img src="' + ART + 'item_moedas_ouro.webp" alt="">' + S.gold + '<small>ouro</small></button>' +
+      '<button class="pill" id="pill-online" type="button" title="Ver quem está online">🟢 ' + onlineCount + ' online</button>';
     document.getElementById('pill-energy').addEventListener('click', function () { useItem('ration'); });
     var po = document.getElementById('pill-online');
     if (po) po.addEventListener('click', function () { openSheet('online'); });
@@ -2342,7 +2342,7 @@
       Math.ceil(left / 1000) + 's</span><span class="track"><i style="width:' + pctDone + '%"></i></span>' +
       '<button id="exp-cancel" type="button">Cancelar</button>';
     document.getElementById('exp-cancel').addEventListener('click', function () {
-      addLog('🧭 Expedição cancelada — o herói voltou ao ponto de partida. A energia gasta não volta.');
+      addLog('🧭 Caminhada cancelada — o herói voltou ao ponto de partida. A energia gasta não volta.');
       S.expedition = null; save(); render();
     });
   }
