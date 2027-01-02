@@ -1,3 +1,9 @@
+## 20.3 — HP do monstro acompanha a luta e rota no personagem
+- Barrinha de vida do marcador desce golpe a golpe durante a
+  batalha (relato do Diretor, 2027-01-02).
+- Rota da caminhada nasce onde o herói está e o retrato anda sobre
+  a linha; parado, volta para o lado do ponto.
+
 ## 20.2 — monstro da luta por cima dos retratos
 - Alvo da batalha, selecionado e caveira ganham camada acima do
   herói/esposa; retratos afastados para o trio ficar lado a lado.

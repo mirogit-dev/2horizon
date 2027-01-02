@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.2';
+  var GAME_VERSION = '20.3';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -701,7 +701,7 @@
     S.energy -= cost; S.energyTs = Date.now();
     var secs = Math.max(3, Math.min(60, Math.round(d / 25 * 100 / heroAttrs().velocidade)));
     var now = Date.now();
-    S.expedition = { pendingAct: pendingAct || null, from: S.pos, to: n.id, fromPos: heroPos(), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
+    S.expedition = { pendingAct: pendingAct || null, from: S.pos, to: n.id, fromPos: S.heroAt || nodePos(node(S.pos) || node('camp')), toPos: nodePos(n), toName: n.name, startedAt: now, endsAt: now + secs * 1000, total: secs * 1000 };
     addLog('🧭 Caminhando para <b>' + n.name + '</b> (' + d + ' m, −' + cost + '⚡, ~' + secs + 's).');
     save(); closeSheet(); render();
     if (map) {
@@ -806,6 +806,10 @@
       return;
     }
     renderHud(); renderBattleBar();
+    if (b.nodeId && nodeMarkers[b.nodeId]) {
+      var barEl = nodeMarkers[b.nodeId].getElement().querySelector('.hpbar i');
+      if (barEl) barEl.style.width = Math.max(0, Math.round(b.foeHpNow / b.foe.hp * 100)) + '%';
+    }
   }
   function hitEffect(targetId, text, side) {
     var el = null;
@@ -2788,7 +2792,7 @@
     if (n.type === 'monster') {
       var mst = monsterStats(n);
       html += '<span class="dot' + (defeated ? '' : ' ready') + '"></span>' +
-        '<span class="hpbar"><i style="width:' + (defeated ? 0 : 100) + '%"></i></span>' +
+        '<span class="hpbar"><i style="width:' + (defeated ? 0 : battleState && battleState.nodeId === n.id ? Math.max(0, Math.round(battleState.foeHpNow / battleState.foe.hp * 100)) : 100) + '%"></i></span>' +
         '<span class="pin-level' + (mst.elite ? ' elite' : '') + '">' +
         (mst.elite ? '⭐' : '') + fmtLevel(mst.level) + '</span>';
     }
@@ -3348,8 +3352,9 @@
     var a = nodePos(node(S.expedition.from || S.pos));
     var b = S.expedition.toPos || nodePos(node(S.expedition.to));
     var here = expeditionPos();
-    map.getSource('route-remaining').setData(routeData([[a.lng, a.lat], [b.lng, b.lat]]));
-    map.getSource('route-done').setData(routeData([[a.lng, a.lat], [here.lng, here.lat]]));
+    map.getSource('route-remaining').setData(routeData([[here.lng, here.lat], [b.lng, b.lat]]));
+    var from = S.expedition.fromPos || a;
+    map.getSource('route-done').setData(routeData([[from.lng, from.lat], [here.lng, here.lat]]));
     map.getSource('route-dest').setData(routeData([[b.lng, b.lat]]));
   }
   function updateHeroMarker() {
@@ -3369,6 +3374,8 @@
     } else {
       heroMarker.setLngLat([p.lng, p.lat]);
     }
+    /* Caminhando, o retrato vai sobre a rota; parado, ao lado do ponto. */
+    if (heroMarker.setOffset) heroMarker.setOffset(S.expedition ? [0, -10] : [-82, -8]);
     // A companheira fica do outro lado do ponto, também sem tampá-lo.
 var cp = base;
     if (!companionMarker) {
@@ -3380,6 +3387,7 @@ var cp = base;
         .setLngLat([cp.lng, cp.lat]).addTo(map);
     } else {
       companionMarker.setLngLat([cp.lng, cp.lat]);
+      if (companionMarker.setOffset) companionMarker.setOffset(S.expedition ? [-46, -34] : [-122, -44]);
       setPinHtml(companionMarker, companionHtml());
       companionMarker.getElement().title = companion().name;
     }
