@@ -1,3 +1,10 @@
+## 0.19.8 — aviso de Beta na landing
+- Landing avisa no topo e no rodapé que o jogo está em Beta e que
+  resetes de progresso, personagens ou do mundo podem acontecer para
+  melhorias e novas funções (decisão do Diretor, 2027-01-02).
+- Texto da landing alinhado ao termo Caminhar/Caminhando até o
+  objetivo; versão do rodapé sincronizada.
+
 ## 0.17 — presença, domínio da Casa e Instagram
 - Presença em tempo real com avatar/esposa, lista de online paginada
   (8 por página), glow suave, perfil público rico, descanso com tempo.
