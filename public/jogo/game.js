@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.4';
+  var GAME_VERSION = '0.19.5';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -2661,7 +2661,7 @@
     var cls = 'pin ' + n.type + (n.type === 'monster' ? ' portrait' : '') +
       (defeated ? ' defeated' : '') +
       (n.id === selectedId && sheet === 'node' ? ' selected' : '');
-    var html = '<div class="' + cls + '"><span class="disc"><img src="' + ART + n.img + '" alt=""></span>' +
+    var html = '<div class="' + cls + '"><span class="disc">' + (defeated ? '<span style="font-size:30px">💀</span>' : '<img src="' + ART + n.img + '" alt="">') + '</span>' +
       (defeated ? '<span class="dead-badge">💀</span>' : '');
     if (n.type === 'res') {
       var ready = (S.cooldowns[n.id] || 0) <= Date.now();
@@ -2774,6 +2774,8 @@
     var btn = document.getElementById('confirm-action');
     if (!btn) return;
     btn.hidden = false;
+    if (map && map.project) { var pp = nodePos(n); var px = map.project([pp.lng, pp.lat]);
+      btn.style.left = Math.max(8, px.x - 40) + 'px'; btn.style.top = (px.y + 34) + 'px'; }
     btn.textContent = n.type === 'monster' ? '⚔️ Lutar' : '🎒 Coletar';
     btn.onclick = function () {
       btn.hidden = true;
