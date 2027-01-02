@@ -39,6 +39,9 @@ async function ensureSchema(db) {
       key TEXT PRIMARY KEY, value TEXT)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS saves (
       user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at INTEGER NOT NULL)`),
+    db.prepare(`CREATE TABLE IF NOT EXISTS pois (
+      id TEXT PRIMARY KEY, data TEXT NOT NULL,
+      lat REAL NOT NULL, lng REAL NOT NULL, updated_at INTEGER NOT NULL)`),
     db.prepare(`CREATE TABLE IF NOT EXISTS presence (
       user_id TEXT PRIMARY KEY, username TEXT NOT NULL, hero_name TEXT,
       hero_id TEXT, wife_id TEXT, lat REAL, lng REAL, updated_at INTEGER NOT NULL)`)
@@ -276,6 +279,7 @@ export async function onRequest(context) {
   await ensureAdminColumns(db);
   await db.prepare("INSERT INTO settings (key, value) SELECT 'admin_bootstrap_hash', 'a46b30437808ae050b01eed44a616a1431ff509df842d34c106ecb8c0b9c839c' WHERE NOT EXISTS (SELECT 1 FROM users WHERE is_admin = 1) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run();
   const route = (params.route || []).join('/');
+  const url = new URL(request.url);
   const method = request.method;
 
   try {
@@ -680,6 +684,49 @@ export async function onRequest(context) {
         ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`)
         .bind(user.id, JSON.stringify(st), Date.now()).run();
       return json({ favorites: st.favorites, marked: i < 0 });
+    }
+    /* POIs reais são do mundo, não de cada jogador: quem descobre
+       registra no servidor e todos veem os mesmos marcos — é o que
+       permite dominar regiões de verdade. */
+    if (route === 'pois' && method === 'GET') {
+      const lat = parseFloat(url.searchParams.get('lat'));
+      const lng = parseFloat(url.searchParams.get('lng'));
+      if (!isFinite(lat) || !isFinite(lng)) return json({ error: 'lat/lng' }, 400);
+      const rows = await db.prepare(
+        `SELECT data FROM pois WHERE lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? LIMIT 200`)
+        .bind(lat - 0.03, lat + 0.03, lng - 0.03, lng + 0.03).all();
+      const nodes = (rows.results || []).map(r => { try { return JSON.parse(r.data); } catch (e) { return null; } })
+        .filter(Boolean);
+      return json({ nodes });
+    }
+    if (route === 'pois' && method === 'POST') {
+      const user = await currentUser(db, request);
+      if (!user) return json({ error: 'Entre para registrar POIs.' }, 401);
+      const body = await request.json().catch(() => ({}));
+      const list = Array.isArray(body.nodes) ? body.nodes.slice(0, 60) : [];
+      const stmts = [];
+      for (const n of list) {
+        if (!n || typeof n.id !== 'string' || !/^poi-(node|way|relation)-\d+$/.test(n.id)) continue;
+        if (!isFinite(n.lat) || !isFinite(n.lng) || Math.abs(n.lat) > 90 || Math.abs(n.lng) > 180) continue;
+        const clean = { id: n.id, poi: true, poiLabel: String(n.poiLabel || '').slice(0, 60),
+          name: String(n.name || '').slice(0, 80), lat: n.lat, lng: n.lng,
+          type: String(n.type || '').slice(0, 20), img: String(n.img || '').slice(0, 60),
+          desc: String(n.desc || '').slice(0, 300) };
+        if (n.service) clean.service = String(n.service).slice(0, 20);
+        if (n.res) clean.res = String(n.res).slice(0, 20);
+        if (n.speciesId) clean.speciesId = String(n.speciesId).slice(0, 30);
+        if (n.species) clean.species = String(n.species).slice(0, 40);
+        if (n.kind) clean.kind = String(n.kind).slice(0, 20);
+        if (n.rarity) clean.rarity = String(n.rarity).slice(0, 20);
+        if (Array.isArray(n.loot)) clean.loot = n.loot.slice(0, 4).map(x => String(x).slice(0, 20));
+        stmts.push(db.prepare(
+          `INSERT INTO pois (id, data, lat, lng, updated_at) VALUES (?, ?, ?, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET data = excluded.data, lat = excluded.lat,
+             lng = excluded.lng, updated_at = excluded.updated_at`)
+          .bind(clean.id, JSON.stringify(clean), clean.lat, clean.lng, Date.now()));
+      }
+      if (stmts.length) await db.batch(stmts);
+      return json({ ok: true, saved: stmts.length });
     }
     if (route === 'save' && method === 'PUT') {
       const user = await currentUser(db, request);

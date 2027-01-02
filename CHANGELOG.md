@@ -1,3 +1,9 @@
+## 20.7 — POIs do mundo compartilhado
+- POI real descoberto é registrado no servidor e passa a existir
+  para todos os jogadores no mesmo lugar (base para dominar
+  regiões). Cliente acumula POIs num raio de 2,5 km (até 80,
+  serviços primeiro) e tenta de novo se a busca falhar.
+
 ## 20.6 — ponto em uso nunca some
 - Nova abordagem: alvo da batalha, destino da caminhada,
   selecionado e ponto em recarga (monstro morto/coletado) são

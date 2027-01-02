@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '20.6';
+  var GAME_VERSION = '20.7';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -3102,6 +3102,30 @@
     if (Date.now() - lastPoiFetchTs < 45000 && lastPoiFetch) return;
     fetchPois();
   }
+  function mergePois(chosen) {
+    var hp = heroPos();
+    api('pois?lat=' + hp.lat.toFixed(4) + '&lng=' + hp.lng.toFixed(4))
+      .then(function (d) { return (d && d.nodes) || []; })
+      .catch(function () { return []; })
+      .then(function (shared) {
+        var byId = {};
+        POI_NODES.concat(shared, chosen).forEach(function (n) {
+          if (n && n.id && n.poi) byId[n.id] = n;
+        });
+        var all = Object.keys(byId).map(function (k) { return byId[k]; })
+          .filter(function (n) { return haversineM(heroPos(), n) <= 2500; });
+        all.sort(function (a, b) {
+          var sa = a.service ? 0 : 1, sb = b.service ? 0 : 1;
+          return sa - sb || haversineM(heroPos(), a) - haversineM(heroPos(), b);
+        });
+        removePoiMarkers();
+        POI_NODES = all.slice(0, 80);
+        savePoiCache();
+        POI_NODES.forEach(addNodeMarker);
+        sanitizePosition();
+        render();
+      });
+  }
   function fetchPois() {
     if (!S.spawn || typeof fetch === 'undefined') return;
     var hp = heroPos();
@@ -3130,20 +3154,15 @@
     }).then(function (data) {
       if (timer) clearTimeout(timer);
       var chosen = selectPoiNodes(data.elements, c);
-      if (!chosen.length && POI_NODES.length) return; // mantém o mundo conhecido
-      var keep = POI_NODES.filter(function (old) {
-        return haversineM(heroPos(), old) <= 1100 &&
-          !chosen.some(function (n) { return n.id === old.id; });
-      });
-      removePoiMarkers();
-      POI_NODES = keep.concat(chosen).slice(0, 36);
-      savePoiCache();
-      POI_NODES.forEach(addNodeMarker);
-      sanitizePosition();
-      render();
+      /* Registra no mundo compartilhado: POI descoberto por um
+         jogador passa a existir para todos, no mesmo lugar. */
+      if (chosen.length) api('pois', { method:'POST',
+        body: JSON.stringify({ nodes: chosen }) }).catch(function () {});
+      mergePois(chosen);
     }).catch(function () {
       if (timer) clearTimeout(timer);
-      /* Sem rede/Overpass: o mundo fixo continua jogável, sem erro na tela. */
+      lastPoiFetch = null; // falhou: tenta de novo na próxima chegada
+      mergePois([]);
     });
   }
   function sanitizePosition() {
