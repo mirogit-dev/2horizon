@@ -9,7 +9,7 @@
   var ART = '../art/';
   var SAVE_KEY = '2horizon-guest-v1';
   var CENTER = [-21.7545, -41.3244]; // Campos dos Goytacazes
-  var GAME_VERSION = '0.19.3';
+  var GAME_VERSION = '0.19.4';
   var ENERGY_MAX = 600, REGEN_MS = 30000; // +1 de energia a cada 30s parado
 
   var RES = {
@@ -455,6 +455,7 @@
       if (cm) cm.hidden = false;
     }
     showGate(false);
+    document.body.classList.add('entered');
     refreshWorld(); initSpawn(); render(); loadWorld();
     if (map && S.spawn) { var hp = heroPos(); map.jumpTo({ center:[hp.lng, hp.lat], zoom:15 }); }
     if (S.spawn) fetchPois();
